@@ -3,12 +3,12 @@ use laravel::url;
 
 use crate::models::Concept;
 
-/// `/sitemap.xml`: the home page and every simulation. A concept's bare URL is left out,
+/// `/sitemap.xml`: the home page, the about page, and every simulation. A concept's bare URL is left out,
 /// because its canonical URL is its first simulation's.
 pub async fn show() -> laravel::Result<Response> {
     let concepts = Concept::query().order_by(Concept::position.asc()).get().await?;
 
-    let mut urls = vec![entry(&url::to("/"), None)];
+    let mut urls = vec![entry(&url::to("/"), None), entry(&url::to("/about"), None)];
     for concept in &concepts {
         let modified = Some(concept.updated_at.to_string());
         for simulation in concept.simulations.iter() {

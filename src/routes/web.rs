@@ -1,10 +1,11 @@
 use laravel::http::middleware::Throttle;
 use laravel::prelude::*;
 
-use crate::http::handlers::{concept_simulations, concepts, explorations, og_cards, robots, sitemap};
+use crate::http::handlers::{about, concept_simulations, concepts, explorations, og_cards, robots, sitemap};
 
 pub fn routes(route: &mut Router) {
     route.get("/", concepts::index);
+    route.get("/about", about::show);
     route.get("/sitemap.xml", sitemap::show);
     route.get("/robots.txt", robots::show);
     route.get("/og-cards", og_cards::index);

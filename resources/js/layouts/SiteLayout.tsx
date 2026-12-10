@@ -35,8 +35,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                         </div>
                     </header>
                     {children}
-                    <SiteFooter />
                 </div>
+                <SiteFooter />
             </div>
         </>
     );

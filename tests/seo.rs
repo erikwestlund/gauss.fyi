@@ -102,3 +102,17 @@ async fn the_interaction_effects_page_has_search_and_sharing_tags(app: Applicati
         .await
         .assert_see(&format!("<loc>{}</loc>", url::to(page)));
 }
+
+#[laravel::test]
+async fn the_about_page_has_its_own_title_and_is_in_the_sitemap(app: Application) {
+    app.get("/about")
+        .await
+        .assert_ok()
+        .assert_head()
+        .title("About · gauss.fyi")
+        .link("canonical", &url::to("/about"));
+
+    app.get("/sitemap.xml")
+        .await
+        .assert_see(&format!("<loc>{}</loc>", url::to("/about")));
+}
