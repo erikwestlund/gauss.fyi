@@ -122,7 +122,7 @@ export function MeasurementWalkthrough({
             body: (
                 <p>
                     No measurement is exact. Sighting {sighting + 1} lands {signed(miss)} from the true position. Take a
-                    few more sightings, and each one misses by a different amount.
+                    few more sightings. Each one misses by a different amount.
                 </p>
             ),
             figure: <SkyRuler sighting={current} />,
@@ -234,7 +234,7 @@ export function MeasurementWalkthrough({
         },
         {
             label: 'More error sources',
-            title: 'More error sources, closer to the normal curve',
+            title: 'More error sources bring the pile closer to the normal curve',
             body: (
                 <p>
                     With one error source, every miss between −0.5″ and +0.5″ is equally likely, so the pile is flat.
@@ -266,19 +266,19 @@ export function MeasurementWalkthrough({
         },
         {
             label: 'Gauss and Ceres',
-            title: 'Why the curve is named after Gauss',
+            title: 'The curve is named after Gauss',
             body: (
                 <>
                     <p>
-                        In 1801 Giuseppe Piazzi found the dwarf planet Ceres, then lost it behind the Sun. Carl
+                        In 1801 Giuseppe Piazzi found the dwarf planet Ceres and then lost it behind the Sun. Carl
                         Friedrich Gauss, then 24, used Piazzi's few imperfect sightings to compute its orbit.
                         Astronomers found Ceres again close to where he predicted.
                     </p>
                     <p>
-                        In 1809 Gauss published the method. He tied the normal curve to measurement error: it is the
-                        error curve under which the average of many sightings is the most likely true position. That is
-                        why the normal distribution is also called the Gaussian distribution. Abraham de Moivre had
-                        found the same curve in 1733, from counts of coin flips.
+                        In 1809 Gauss published the method. He tied the normal curve to measurement error. The normal
+                        curve is the error curve under which the average of many sightings is the most likely true
+                        position. That is why the normal distribution is also called the Gaussian distribution. Abraham
+                        de Moivre had found the same curve in 1733 from counts of coin flips.
                     </p>
                     {run.sample && run.theory && (
                         <p>

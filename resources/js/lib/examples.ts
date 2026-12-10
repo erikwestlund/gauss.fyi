@@ -80,12 +80,12 @@ export const EXAMPLES: Example[] = [
         heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,
         formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
         rules: (k) => [
-            'Each source is off by any amount between −0.5″ and +0.5″, all equally likely.',
+            'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
             `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
         ],
         prose: [
             "Gauss used the normal distribution to describe errors like these. A telescope sighting is off a little because of the air, the mount, the observer's timing, and more.",
-            'One error source alone is flat: every error between −0.5″ and +0.5″ is equally likely. Add a few and the errors pile up near zero, because large total errors need many sources to miss in the same direction.',
+            'One error source alone is flat. Every error between −0.5″ and +0.5″ is equally likely. Add a few and the errors pile up near zero. Large total errors need many sources to miss in the same direction.',
         ],
     },
     {
@@ -111,8 +111,8 @@ export const EXAMPLES: Example[] = [
             'Environment adds normal variation with a standard deviation of 2.5 cm.',
         ],
         prose: [
-            'With one gene, people fall into two groups. With two genes, three groups. With twenty, the heights form a smooth, symmetric shape that peaks at the mean and thins out on both sides.',
-            'Set genes per person to 1, then raise it one step at a time.',
+            'With one gene, people fall into two groups. With two genes, they fall into three groups. With twenty genes, the heights form a smooth, symmetric shape that peaks at the mean and thins out on both sides.',
+            'Set genes per person to 1 and raise it one step at a time.',
         ],
     },
     {
@@ -133,12 +133,12 @@ export const EXAMPLES: Example[] = [
         heading: (n, k) => `${n.toLocaleString()} ink particles after ${k} ${k === 1 ? 'step' : 'steps'}`,
         formula: (k) => String.raw`\text{position} = \text{step}_1 + \cdots + \text{step}_{${k}}`,
         rules: (k) => [
-            'Each step moves a particle up to 1 mm left or right, any distance equally likely.',
+            'Each step moves a particle up to 1 mm left or right. Every distance is equally likely.',
             `The spread grows with the square root of time: 0.58 × √${k} = ${Math.sqrt(k / 3).toFixed(2)} mm.`,
         ],
         prose: [
-            'Every particle starts at 0. Each one takes its own random walk, so after a few steps they sit close together, and after many steps they have spread out.',
-            'The spread grows with the square root of time, so four times as many steps only doubles the width. The shape is a bell at every stage.',
+            'Every particle starts at 0. Each one takes its own random walk. After a few steps the particles sit close together, and after many steps they have spread out.',
+            'The spread grows with the square root of time, so four times as many steps only doubles the width. The shape is a normal curve at every stage.',
         ],
     },
 ];
