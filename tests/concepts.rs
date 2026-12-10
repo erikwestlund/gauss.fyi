@@ -13,7 +13,9 @@ async fn the_index_lists_concepts_in_order(app: Application) {
                 .equals("slug", "normal-distributions-in-nature")
                 .equals("position", 1)
                 .etc()
-        });
+        })
+        .equals("concepts.1.slug", "sampling-distributions")
+        .equals("concepts.1.position", 2);
 }
 
 #[laravel::test]
@@ -60,6 +62,39 @@ async fn each_simulation_has_its_own_url(app: Application) {
 #[laravel::test]
 async fn an_unknown_simulation_is_not_found(app: Application) {
     app.get("/concepts/normal-distributions-in-nature/weather")
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test]
+async fn the_sampling_distributions_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/sampling-distributions")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/SamplingDistributions")
+        .equals("concept.title", "Why are averages normally distributed?")
+        .equals("concept.simulations", json!(["averages"]))
+        .equals("simulation", serde_json::Value::Null)
+        .equals("exploration", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_averages_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/sampling-distributions/averages")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/SamplingDistributions")
+        .equals("simulation", "averages");
+}
+
+#[laravel::test]
+async fn a_simulation_belongs_to_its_own_concept(app: Application) {
+    app.get("/concepts/sampling-distributions/genetics")
+        .await
+        .assert_not_found();
+    app.get("/concepts/normal-distributions-in-nature/averages")
         .await
         .assert_not_found();
 }
