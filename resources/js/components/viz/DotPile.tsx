@@ -278,7 +278,7 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
     ];
 
     return (
-        <table className="absolute top-0 left-0 rounded-xl border-2 border-ink bg-card font-mono text-[11px] text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
+        <table className="absolute top-0 right-0 rounded-xl border-2 border-ink bg-card font-mono text-[11px] text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
             <caption className="sr-only">
                 Mean and standard deviation of the {item.many} shown, and the values expected in theory
             </caption>
