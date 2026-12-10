@@ -31,10 +31,19 @@ export function usePlayback(available: number, total: number, autoplay: boolean)
     useEffect(() => {
         if (!playing) return;
 
-        let frame = requestAnimationFrame(function tick() {
-            setRevealed((current) =>
-                Math.min(total, availableRef.current, current + Math.max(1, Math.ceil(current * 0.035))),
-            );
+        // Draws per second grow with the count: about 5 per second at first, so single
+        // dots are visible, then faster. 5,000 draws take about 12 seconds.
+        let last = performance.now();
+        let carry = 0;
+        let frame = requestAnimationFrame(function tick(now) {
+            const seconds = Math.min(0.1, (now - last) / 1000);
+            last = now;
+            setRevealed((current) => {
+                carry += seconds * (5 + 0.5 * current);
+                const step = Math.floor(carry);
+                carry -= step;
+                return Math.min(total, availableRef.current, current + step);
+            });
             frame = requestAnimationFrame(tick);
         });
 

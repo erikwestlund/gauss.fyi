@@ -74,7 +74,7 @@ export const EXAMPLES: Example[] = [
         digits: 2,
         axis: (k) => fittedAxis(Math.sqrt(k / 12)),
         k: { label: 'Error sources', min: 1, max: 50, default: 6 },
-        n: { label: 'Sightings', min: 50, max: 2000, default: 500, step: 50 },
+        n: { label: 'Sightings', min: 50, max: 5000, default: 5000, step: 50 },
         item: { one: 'sighting', many: 'sightings' },
         part: { one: 'error', many: 'errors' },
         heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,

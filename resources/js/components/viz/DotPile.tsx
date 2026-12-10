@@ -52,10 +52,12 @@ export function DotPile(props: Props) {
     const binWidth = fitBinWidth(domain[1] - domain[0], plotWidth, base - MARGIN.top, total, curve.sd);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
+    // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
     const maxCount = useMemo(() => {
+        const sized = Math.min(received, total);
         const all = binCounts(
-            values.subarray(0, received).map((v) => v + center),
-            received,
+            values.subarray(0, sized).map((v) => v + center),
+            sized,
             domain,
             binWidth,
         );
@@ -315,7 +317,8 @@ function Annotations(props: AnnotationProps) {
         return { x0, y, w };
     };
 
-    if (latest !== undefined && latestTop !== undefined) {
+    // Past a few hundred draws one dot is not worth pointing at.
+    if (latest !== undefined && latestTop !== undefined && shown < 200) {
         const target = { x: x(latest), y: latestTop };
         const text = `latest ${item.one}, ${format(latest)}`;
         const toRight = target.x < width * 0.6;
@@ -403,11 +406,12 @@ function fitBinWidth(span: number, plotWidth: number, plotHeight: number, total:
     return niceStep(span / bins);
 }
 
+// The 1, 2, 2.5, or 5 × 10ⁿ step closest to `raw` on a log scale.
 function niceStep(raw: number): number {
     const power = 10 ** Math.floor(Math.log10(raw));
-    const mantissa = [1, 2, 2.5, 5, 10].find((m) => m * power >= raw * 0.85) ?? 10;
+    const candidates = [1, 2, 2.5, 5, 10].map((m) => m * power);
 
-    return mantissa * power;
+    return candidates.reduce((best, c) => (Math.abs(Math.log(c / raw)) < Math.abs(Math.log(best / raw)) ? c : best));
 }
 
 function dot(context: CanvasRenderingContext2D, x: number, y: number, radius: number) {

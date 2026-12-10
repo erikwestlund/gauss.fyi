@@ -7,7 +7,6 @@ import { SkyRuler } from '@/components/viz/SkyRuler';
 import { ERROR_SOURCES, type Example, type PageState } from '@/lib/examples';
 
 import { MathCard } from './MathCard';
-import { PlaybackButtons } from './PlaybackButtons';
 import type { ExampleRun } from './useExampleRun';
 import { type Step, Walkthrough } from './Walkthrough';
 
@@ -20,11 +19,17 @@ interface Props {
     actions?: ReactNode;
 }
 
-const PILE_STEP = 3;
+// The step where sightings are added by hand, then the step where they play in.
+const HAND_STEP = 3;
+const PLAY_STEP = 4;
+// Room for sightings added by hand; dots are sized so this many fit.
+const HAND_CAPACITY = 1000;
+const BATCHES = [1, 5, 50, 500];
 
 // Gauss's example, one idea per step: a true position, one sighting that
-// misses, the miss as a sum of small errors (Hagen), many sightings, more
-// error sources, and the history that gave the curve its name.
+// misses, the miss as a sum of small errors (Hagen), sightings added by hand,
+// thousands of sightings, more error sources, and the history that gave the
+// curve its name.
 export function MeasurementWalkthrough({ example, state, update, run, reducedMotion, actions }: Props) {
     const [sighting, setSighting] = useState(0);
     const parts = run.partsOf(sighting);
@@ -39,13 +44,13 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
         </button>
     );
 
-    const pile = (options: { markers?: boolean; plain?: boolean } = {}) =>
+    const pile = (options: { markers?: boolean; plain?: boolean; total?: number } = {}) =>
         run.curve ? (
             <DotPile
                 values={run.simulation.values}
                 received={run.simulation.received}
                 shown={run.shown}
-                total={state.n}
+                total={options.total ?? state.n}
                 center={example.center}
                 domain={run.axis.domain}
                 curve={run.curve}
@@ -107,22 +112,68 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             controls: nextSighting,
         },
         {
-            title: 'Many sightings pile up',
+            title: 'Add sightings and see where they land',
             body: (
                 <p>
-                    Each dot is one sighting, placed at its total miss. Most sightings land near the true position. A
-                    large miss needs most of the errors to push the same way, and that is rare.
+                    Each dot is one sighting, placed at its total miss. Add a few at a time, then add more, and watch
+                    where they collect.
+                </p>
+            ),
+            figure: pile({ total: HAND_CAPACITY }),
+            controls: (
+                <>
+                    {BATCHES.map((batch, i) => (
+                        <button
+                            key={batch}
+                            type="button"
+                            className={i === 0 ? 'btn btn-primary' : 'btn'}
+                            onClick={() => run.playback.add(Math.min(batch, HAND_CAPACITY - run.shown))}
+                            disabled={run.shown >= HAND_CAPACITY}
+                        >
+                            Add {batch}
+                        </button>
+                    ))}
+                    <button type="button" className="btn" onClick={run.playback.reset}>
+                        Clear
+                    </button>
+                    <span className="font-mono text-xs text-ink-3" aria-live="polite">
+                        {run.shown.toLocaleString()} {run.shown === 1 ? 'sighting' : 'sightings'}
+                    </span>
+                </>
+            ),
+        },
+        {
+            title: `Watch ${state.n.toLocaleString()} sightings arrive`,
+            body: (
+                <p>
+                    Press Play. Most sightings land near the true position. A large miss needs most of the errors to
+                    push the same way, and that is rare.
                 </p>
             ),
             figure: pile(),
             controls: (
-                <PlaybackButtons
-                    playback={run.playback}
-                    shown={run.shown}
-                    total={state.n}
-                    item={example.item.one}
-                    reducedMotion={reducedMotion}
-                />
+                <>
+                    {run.playback.playing ? (
+                        <button type="button" className="btn btn-primary" onClick={run.playback.pause}>
+                            Pause
+                        </button>
+                    ) : (
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={reducedMotion ? run.playback.showAll : run.playback.play}
+                            disabled={run.shown >= state.n}
+                        >
+                            Play
+                        </button>
+                    )}
+                    <button type="button" className="btn" onClick={run.playback.reset}>
+                        Reset
+                    </button>
+                    <span className="font-mono text-xs text-ink-3" aria-live="polite">
+                        {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
+                    </span>
+                </>
             ),
         },
         {
@@ -184,15 +235,11 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
         },
     ];
 
+    // Both pile steps start empty; later steps show every sighting.
     const go = (next: number) => {
         update({ step: next });
-        if (next === PILE_STEP) {
-            run.playback.reset();
-            if (reducedMotion) run.playback.showAll();
-            else run.playback.play();
-        } else if (next > PILE_STEP) {
-            run.playback.showAll();
-        }
+        if (next === HAND_STEP || next === PLAY_STEP) run.playback.reset();
+        else if (next > PLAY_STEP) run.playback.showAll();
     };
 
     return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
