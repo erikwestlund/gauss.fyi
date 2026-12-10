@@ -75,16 +75,17 @@ The app does not depend on `stats-core` yet. Adding `stats-core = { path = "crat
 
 ## Toolchain
 
-| Tool | Requirement | State on this machine |
+| Tool | Requirement | Source on this machine |
 | --- | --- | --- |
-| Rust | 1.99+ with the `wasm32-unknown-unknown` target | Homebrew `rust` 1.99.0. It ships no `wasm32-unknown-unknown` standard library. |
-| Laravel CLI | `~/.laravel/bin/laravel` | Not installed. Herd's PHP installer owns `laravel` on `PATH`. |
-| wasm-pack | 0.15.x | Not installed |
-| wasm-bindgen CLI | Must equal the `wasm-bindgen` crate version | wasm-pack downloads a matching one unless a matching binary is on `PATH` |
-| wasm-opt (binaryen) | Optional, for release size | wasm-pack downloads it unless installed |
+| Rust | 1.99+ with the `wasm32-unknown-unknown` target | rustup (Homebrew, keg-only), stable 1.100.1. `~/System` puts it ahead of Homebrew `rust`, which stays installed for phit. |
+| Laravel CLI | `~/.laravel/bin/laravel` | Installed by `~/System` without editing the shell profile |
+| `laravel` command | | `~/System`'s `config/bin/laravel` wrapper. It runs the Laravel CLI inside a Laravel Rust app and for `laravel new --rust` or `--go`, and Herd's PHP installer otherwise. `LARAVEL_CLI=rust` or `php` forces one. |
+| wasm-pack | 0.15.x | Homebrew 0.15.1 |
+| wasm-bindgen CLI | Must equal the `wasm-bindgen` crate version | Homebrew 0.2.130. The crate is pinned to `=0.2.130`. |
+| wasm-opt (binaryen) | Optional, for release size | Homebrew binaryen 134 |
 | Node | 22.18+ | 22.23.5 |
 
-This Mac's packages are managed by the `~/System` Ansible repo, so the first three rows need a decision before scaffolding. See [Open questions](#open-questions).
+The Cargo package is named `gauss`, because Cargo package names cannot contain dots. The library is `app`, as the framework requires.
 
 ## stats-core
 
@@ -199,13 +200,14 @@ await init({ module_or_path: wasmUrl });
 "dev:wasm":       "nodemon --watch crates --ext rs,toml --delay 300ms --exec \"npm run build:wasm:dev\"",
 "dev":            "concurrently ... server,queue,wasm,vite",
 "build":          "npm run build:wasm && vp build",
-"pretypes:check": "npm run build:wasm:dev"
+"pretypes:check": "npm run build:wasm:dev",
+"precheck":       "npm run build:wasm:dev"
 ```
 
 - `--out-dir` is relative to the crate, so it climbs two levels to `resources/js/wasm`.
 - `--no-pack` skips the generated `package.json`. The output is imported by path, not as an npm package.
 - `laravel dev` runs the app's `dev` script, so adding a `wasm` process to it rebuilds WASM on edits in `crates/`. Vite then reloads the changed module. The scaffold step confirms that `laravel dev` runs `npm run dev`.
-- `types:check` needs the generated `.d.ts` files, so it builds WASM first.
+- `types:check` and `check` need the generated `.d.ts` files, so they build WASM first.
 - CI's frontend job needs Rust, the wasm target, and wasm-pack. The Rust job needs nothing new.
 - The `wasm-bindgen` crate is pinned with `=`, so a CLI binary of the same version on `PATH` is used instead of a download.
 
@@ -213,11 +215,17 @@ await init({ module_or_path: wasmUrl });
 
 Heavy simulation runs in `resources/js/workers/additive.worker.ts`. Density evaluation runs on the main thread, where a 400-point `pdf_grid` call takes microseconds.
 
-The worker is created with Vite's standard pattern, and `worker.format` is set to `'es'` in `vite.config.ts`:
+Vite gives the page the worker's URL through a `?worker&url` import, and `resources/js/lib/worker.ts` starts it:
 
 ```ts
-new Worker(new URL('../workers/additive.worker.ts', import.meta.url), { type: 'module' });
+import additiveWorkerUrl from '@/workers/additive.worker?worker&url';
+
+const worker = createModuleWorker(additiveWorkerUrl, 'additive');
 ```
+
+`worker.format` is `'es'` in `vite.config.ts`, so the worker imports the wasm-bindgen glue like any other module.
+
+`createModuleWorker` exists because browsers only start a worker from a same-origin script. In dev, the page comes from the Rust server (`127.0.0.1:8000`) and Vite serves scripts from `localhost:5173`. Vite's usual `new Worker(new URL(...))` pattern fails there with a `SecurityError`, which the scaffold confirmed. The helper starts the worker from a one-line blob module that imports the real script, since module imports may cross origins. In production, the built worker is served from `/build/assets` on the app's own origin, and the helper uses its URL directly. Both paths were verified in headless Chrome.
 
 ### Message protocol
 
@@ -376,21 +384,12 @@ The design accommodates these without changing its structure:
 
 ## Open questions
 
-These need a decision before scaffolding:
+The toolchain questions were settled before scaffolding: rustup through `~/System`, the Laravel CLI behind a `laravel` wrapper, and wasm-pack, wasm-bindgen, and binaryen from Homebrew. See [Toolchain](#toolchain).
 
-1. **wasm32 target.** Homebrew `rust` has no `wasm32-unknown-unknown` standard library, and wasm-pack expects rustup. Should `~/System` switch from Homebrew `rust` to Homebrew `rustup` (keg-only, with `rustup target add wasm32-unknown-unknown`)? The Laravel docs also recommend rustup. The switch affects other Rust projects on this machine, including the phit build in `~/System`, which uses Homebrew `rust`.
-2. **Laravel CLI.** The installer adds `~/.laravel/bin` to the shell profile, and Herd's PHP installer also provides `laravel`. The new CLI handles PHP projects too (`laravel new --php`). The options are:
-   - Install it through `~/System` and put it ahead of Herd on `PATH`.
-   - Install it through `~/System` under another name or behind an alias.
-   - Skip installing it and use `cargo run --` and `npm run dev`, which the docs support.
+These remain open:
 
-   For reading the docs, I installed it into the session scratchpad without changing `PATH`.
-3. **wasm-pack, wasm-bindgen, and binaryen.** Should these be installed through `~/System` (all three have Homebrew formulas), or should wasm-pack download the matching wasm-bindgen CLI and wasm-opt on first build?
-
-These can be settled during the build:
-
-4. **Concept seeding.** A migration per concept follows the docs. An idempotent seeder is easier when editing summaries. I recommend migrations.
-5. **Share flow.** The Inertia redirect described above fits the framework. A JSON endpoint would keep the URL unchanged until the reader copies the link. I recommend the redirect.
-6. **Histogram scale.** Raw sums with the axis following kμ ± 4.5σ√k, or standardized sums (S − kμ)/(σ√k) on a fixed axis? Raw sums keep the KaTeX numbers meaningful. Standardized sums show convergence to one fixed curve. I recommend raw sums by default, with a toggle for standardized sums.
-7. **Frontend unit tests.** Vite Plus ships a test runner (`vp test`). Should v1 add unit tests for `parseState` and binning?
-8. **Bimodal shock.** Is a normal mixture right, or would a two-point (Bernoulli) shock be clearer? A two-point shock makes the sum binomial, which is a second classic route to the normal.
+1. **Concept seeding.** A migration per concept follows the docs. An idempotent seeder is easier when editing summaries. I recommend migrations.
+2. **Share flow.** The Inertia redirect described above fits the framework. A JSON endpoint would keep the URL unchanged until the reader copies the link. I recommend the redirect.
+3. **Histogram scale.** Raw sums with the axis following kμ ± 4.5σ√k, or standardized sums (S − kμ)/(σ√k) on a fixed axis? Raw sums keep the KaTeX numbers meaningful. Standardized sums show convergence to one fixed curve. I recommend raw sums by default, with a toggle for standardized sums.
+4. **Frontend unit tests.** Vite Plus ships a test runner (`vp test`). Should v1 add unit tests for `parseState` and binning?
+5. **Bimodal shock.** Is a normal mixture right, or would a two-point (Bernoulli) shock be clearer? A two-point shock makes the sum binomial, which is a second classic route to the normal.

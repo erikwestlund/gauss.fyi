@@ -6,6 +6,8 @@ A running log of rough edges found while building gauss.fyi on Laravel Rust (`la
 
 - **CLI name collision with Herd.** The installer puts `laravel` in `~/.laravel/bin` and edits the shell profile. Herd's PHP installer also provides `laravel` and appears first on this machine's `PATH`. The installer warns about this, and `installation.md` documents the fix. The new CLI also creates PHP apps (`laravel new --php`), so it can replace the Herd binary, but the default leaves two binaries competing for one name. Workaround: install with `LARAVEL_CLI_UNMANAGED_INSTALL=<dir> LARAVEL_CLI_NO_MODIFY_PATH=1` and call the binary by path.
 - **Docs assume rustup.** `installation.md` installs Rust with rustup. A Homebrew `rust` toolchain meets the 1.99 requirement and builds the app, but it cannot add targets such as `wasm32-unknown-unknown`. This does not affect a plain Laravel Rust app. It affects any app that also builds WASM.
+- **Herd re-prepends its directory.** Herd injects `export PATH=".../Herd/bin/":$PATH` into `~/.zshrc` after any user `PATH` setup, so moving the Laravel CLI's directory ahead of Herd in a sourced file is not enough. On this machine, a wrapper in `~/.bin` and a final `PATH` line at the end of `zshrc` resolve it. This is a Herd behavior, but every Herd user who installs the Laravel CLI will meet it.
+- **`laravel new` does not retry downloads.** Two runs in a row failed on GitHub 504s while fetching the starter tarball. The error was clear, but the CLI does not retry.
 - **`laravel new` without a TTY prints JSON.** With stdin closed, `laravel new probe --rust` prints `{"success":true,...}` and nothing else. That suits scripts. It also hides the build output, so a failure would be hard to diagnose.
 
 ## Docs and starter
@@ -14,3 +16,11 @@ A running log of rough edges found while building gauss.fyi on Laravel Rust (`la
 - **The docs-path script is `.mjs`.** The skill runs `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`. There is no `docs-path.sh`.
 - **`AGENTS.md` says "SQL migrations".** The starter's migrations are Rust files (`database/migrations/*.rs`) compiled in through `build.rs`, and the `database-and-models` skill describes them that way.
 - **Default features include `redis` and `sqs`.** The starter enables `["database-postgres", "redis", "sqs"]`. Switching to SQLite means deciding about the other two as well. The docs only mention replacing `database-postgres`.
+- **Each test borrows a SQLite file.** With SQLite, `refresh_database()` writes numbered copies such as `storage/app/database_1.sqlite` next to the real database. The starter's `storage/app/.gitignore` already ignores them, but `testing.md` describes the copies only for PostgreSQL and MySQL.
+
+## Frontend and WASM
+
+- **Module workers fail in dev.** `laravel dev` serves pages from `127.0.0.1:8000` and Vite serves scripts from `localhost:5173`. Vite's standard `new Worker(new URL('./x.ts', import.meta.url), { type: 'module' })` throws `SecurityError: Failed to construct 'Worker'` because the worker script is cross-origin. Production is unaffected, since built assets share the app's origin. Workaround: `resources/js/lib/worker.ts` starts the worker from a same-origin blob module that imports the Vite URL. Neither the Inertia docs nor `inertia.md` mention it.
+- **WASM assets need no configuration.** A `?url` import of the `.wasm` file works in dev and production with the starter's Vite Plus config. The `@/` alias from `tsconfig.json` also resolves in Vite without an `alias` entry.
+- **Vite's watcher stalled once.** During the first `laravel dev` session, Vite kept serving an old transform of a page after it was edited, and `touch` produced no HMR update. Restarting `laravel dev` fixed it, and it did not recur. The cause is unknown. It may involve wasm-pack rewriting `resources/js/wasm/` while Vite was starting.
+- **`laravel dev` is `npm run dev`.** The CLI runs the app's `dev` npm script, so npm `pre` scripts and extra `concurrently` processes work. Adding a WASM build and watcher needed no framework changes.
