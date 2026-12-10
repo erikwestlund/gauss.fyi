@@ -89,36 +89,6 @@ export const ERROR_SOURCES = [
 
 export const EXAMPLES: Example[] = [
     {
-        id: 'measurement',
-        title: 'Measurement',
-        scenario:
-            "Each measurement of a star's position adds up many small errors from the instrument, the air, and the observer.",
-        shock: 'uniform',
-        shocks: (k) => k,
-        center: 0,
-        scale: () => 1,
-        noiseSd: 0,
-        unit: '″',
-        digits: 2,
-        axis: (k) => fittedAxis(Math.sqrt(k / 12)),
-        k: { label: 'Sources of error', min: 1, max: 50, default: 6, presets: [1, 2, 3, 6, 12, 50] },
-        n: {
-            label: 'Sightings',
-            min: 1000,
-            max: 10_000_000,
-            default: 5000,
-            log: true,
-            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
-        },
-        item: { one: 'sighting', many: 'sightings' },
-        part: { one: 'error', many: 'errors' },
-        formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
-        rules: (k) => [
-            'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
-            `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
-        ],
-    },
-    {
         id: 'genetics',
         title: 'Genetics',
         scenario: "A person's height adds up small effects from thousands of genetic variants and their environment.",
@@ -153,6 +123,36 @@ export const EXAMPLES: Example[] = [
         rules: (k) => [
             `Each copy of a variant adds or subtracts ${formatEffect(perCopyEffect(k))} with equal chance.`,
             `Environment adds normal variation with a standard deviation of ${HEIGHT.environmentSd.toFixed(1)} cm.`,
+        ],
+    },
+    {
+        id: 'measurement',
+        title: 'Measurement',
+        scenario:
+            "Each measurement of a star's position adds up many small errors from the instrument, the air, and the observer.",
+        shock: 'uniform',
+        shocks: (k) => k,
+        center: 0,
+        scale: () => 1,
+        noiseSd: 0,
+        unit: '″',
+        digits: 2,
+        axis: (k) => fittedAxis(Math.sqrt(k / 12)),
+        k: { label: 'Sources of error', min: 1, max: 50, default: 6, presets: [1, 2, 3, 6, 12, 50] },
+        n: {
+            label: 'Sightings',
+            min: 1000,
+            max: 10_000_000,
+            default: 5000,
+            log: true,
+            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
+        },
+        item: { one: 'sighting', many: 'sightings' },
+        part: { one: 'error', many: 'errors' },
+        formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
+        rules: (k) => [
+            'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
+            `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
         ],
     },
     {
@@ -204,7 +204,7 @@ export const DEFAULT_SEED = 20_260_101;
 
 export const MAX_STEPS = 12;
 
-export function defaultState(id: ExampleId = 'measurement'): PageState {
+export function defaultState(id: ExampleId = EXAMPLES[0].id): PageState {
     const e = example(id);
     return { example: e.id, k: e.k.default, n: e.n.default, step: 0 };
 }
