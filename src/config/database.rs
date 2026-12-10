@@ -7,8 +7,8 @@ fn database(env: &Env) -> Database {
 
     database
         .add_connection(
-            "sqlite",
-            ConnectionConfig::new("sqlite://storage/app/database.sqlite?mode=rwc"),
+            "postgres",
+            ConnectionConfig::new("postgres://root@127.0.0.1/gauss"),
         )
         .apply_env(env);
 

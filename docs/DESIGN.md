@@ -28,7 +28,7 @@ Browser                                              Server (Laravel Rust)
 │                       │   pdf_grid, moments  │ GET │ handlers/explorations.rs│
 │                       └─ Web Worker          │     │ models/{concept,        │
 │                           simulate_additive  │     │   exploration}.rs       │
-│                           (chunks, transfer) │────▶│ SQLite                  │
+│                           (chunks, transfer) │────▶│ PostgreSQL              │
 │   Canvas histogram + SVG density + KaTeX     │POST │                         │
 └──────────────────────────────────────────────┘     └─────────────────────────┘
 ```
@@ -297,7 +297,7 @@ All controls have visible focus styles and work in light and dark mode.
 
 ## Data model
 
-SQLite (`features = ["database-sqlite"]`), with migrations written with the schema builder.
+PostgreSQL 17 (`features = ["database-postgres"]`), with migrations written with the schema builder. Development uses Herd's PostgreSQL. Production uses PostgreSQL on the `apps` Forge server (`flint`). The project started on SQLite and switched before any models existed, to match production.
 
 ### `concepts`
 

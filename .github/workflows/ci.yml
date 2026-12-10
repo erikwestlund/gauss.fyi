@@ -16,12 +16,26 @@ jobs:
     rust:
         name: Rust
         runs-on: ubuntu-latest
+        services:
+            # Matches the PostgreSQL 17 that Forge provisions in production.
+            postgres:
+                image: postgres:17-alpine
+                env:
+                    POSTGRES_PASSWORD: password
+                    POSTGRES_DB: gauss
+                ports:
+                    - 5432:5432
+                options: >-
+                    --health-cmd "pg_isready -U postgres"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 10
         env:
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: sqlite://storage/app/database.sqlite?mode=rwc
+            DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/gauss
         steps:
             - uses: actions/checkout@v7
 
