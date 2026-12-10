@@ -1,122 +1,43 @@
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import { NumberControl } from '@/components/controls/NumberControl';
-import { Stepper } from '@/components/controls/Stepper';
 import { Tex } from '@/components/math/Tex';
-import { DotPile } from '@/components/viz/DotPile';
 import { SkyRuler } from '@/components/viz/SkyRuler';
-import { ERROR_SOURCES, type Example, type PageState } from '@/lib/examples';
+import { ERROR_SOURCES } from '@/lib/examples';
 
 import { MathCard } from './MathCard';
-import type { ExampleRun } from './useExampleRun';
+import {
+    CountControl,
+    HAND_SIZING,
+    HandControls,
+    KControl,
+    PLAY_DEFAULT,
+    PileFigure,
+    PlayControls,
+    usePileSteps,
+} from './pile';
 import { type Step, Walkthrough } from './Walkthrough';
-
-interface Props {
-    example: Example;
-    state: PageState;
-    update: (change: Partial<PageState>) => void;
-    run: ExampleRun;
-    reducedMotion: boolean;
-    actions?: ReactNode;
-    speed: number;
-    setSpeed: (speed: number) => void;
-}
-
-// The step where sightings are added by hand, then the step where they play in.
-const HAND_STEP = 3;
-const PLAY_STEP = 4;
-// The hand step sizes dots for at least this many sightings, then shrinks them as the pile grows.
-const HAND_SIZING = 1000;
-const BATCHES = [1, 5, 50, 500, 5_000, 50_000, 500_000];
-// Kept in the browser as 8-byte numbers: 10 million sightings use 80 MB.
-const MAX_SIGHTINGS = 10_000_000;
-const PLAY_DEFAULT = 5_000;
-
-// Speed halves or doubles with each press, from ¼× to 16×.
-const MIN_SPEED = 0.25;
-const MAX_SPEED = 16;
-const formatSpeed = (value: number) => (value < 1 ? `1/${1 / value}×` : `${value}×`);
+import type { WalkthroughProps } from './walkthrough-props';
 
 // Gauss's example, one idea per step: a true position, one sighting that
 // misses, the miss as a sum of small errors (Hagen), sightings added by hand,
 // thousands of sightings, more error sources, and the history that gave the
 // curve its name.
-export function MeasurementWalkthrough({
-    example,
-    state,
-    update,
-    run,
-    reducedMotion,
-    actions,
-    speed,
-    setSpeed,
-}: Props) {
+export function MeasurementWalkthrough(props: WalkthroughProps) {
+    const { example, state, update, run, actions } = props;
     const [sighting, setSighting] = useState(0);
-    const handTarget = useRef(run.playback.revealed);
+    const go = usePileSteps(run, state, update, { hand: 3, play: 4 });
 
-    useEffect(() => {
-        handTarget.current = run.playback.revealed;
-    }, [run.playback.revealed]);
     const parts = run.partsOf(sighting);
     const errors = parts ? Array.from(parts.subarray(1)) : [];
     const miss = errors.reduce((sum, error) => sum + error, 0);
     const current = { number: sighting + 1, errors };
-
     const signed = (value: number) => `${value >= 0 ? '+' : '−'}${run.format(Math.abs(value))}`;
+    const description = `${run.shown} sightings stacked by how far they missed, with the normal curve that has the same mean and standard deviation.`;
+
     const nextSighting = (
         <button type="button" className="btn btn-primary" onClick={() => setSighting((n) => n + 1)}>
             Take another sighting
         </button>
-    );
-
-    const pile = (options: { markers?: boolean; plain?: boolean; total?: number } = {}) =>
-        run.curve ? (
-            <DotPile
-                values={run.simulation.values}
-                received={run.simulation.received}
-                shown={run.shown}
-                total={options.total ?? state.n}
-                center={example.center}
-                domain={run.axis.domain}
-                curve={run.curve}
-                unit={example.unit}
-                digits={example.digits}
-                item={example.item}
-                redrawKey={run.redrawKey}
-                plain={options.plain}
-                summary={run.theory && { sample: run.sample, curve: run.theory }}
-                markers={
-                    options.markers && run.sample
-                        ? [
-                              { value: 0, label: 'true position', tone: 'gold' },
-                              { value: run.sample.mean, label: `average: ${signed(run.sample.mean)}`, tone: 'ink' },
-                          ]
-                        : undefined
-                }
-                description={`${run.shown} sightings stacked by how far they missed, with the normal curve that has the same mean and standard deviation.`}
-            />
-        ) : (
-            <div className="h-[300px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />
-        );
-
-    // Reset clears the pile and restores the step's settings: count, error sources, and speed.
-    const resetPlay = () => {
-        run.playback.reset();
-        update({ k: example.k.default, n: PLAY_DEFAULT });
-        setSpeed(1);
-    };
-
-    const countControl = (
-        <NumberControl
-            label={example.n.label}
-            value={state.n}
-            min={example.n.min}
-            max={example.n.max}
-            log={example.n.log}
-            presets={example.n.presets}
-            stepper
-            onChange={(n) => update({ n })}
-        />
     );
 
     const steps: Step[] = [
@@ -169,31 +90,8 @@ export function MeasurementWalkthrough({
                     where they collect.
                 </p>
             ),
-            figure: pile({ total: Math.max(HAND_SIZING, run.shown) }),
-            controls: (
-                <div className="flex w-full flex-col gap-2">
-                    <div className="flex flex-wrap gap-2.5">
-                        {BATCHES.map((batch, i) => (
-                            <button
-                                key={batch}
-                                type="button"
-                                className={i === 0 ? 'btn btn-primary' : 'btn'}
-                                onClick={() => addByHand(batch)}
-                                disabled={run.playback.revealed >= MAX_SIGHTINGS}
-                            >
-                                Add {batch.toLocaleString()}
-                            </button>
-                        ))}
-                        <button type="button" className="btn" onClick={run.playback.reset}>
-                            Clear
-                        </button>
-                    </div>
-                    <span className="font-mono text-xs text-ink-3" aria-live="polite">
-                        {run.shown.toLocaleString()} {run.shown === 1 ? 'sighting' : 'sightings'}
-                        {run.playback.revealed > run.shown ? ', computing more…' : ''}
-                    </span>
-                </div>
-            ),
+            figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
+            controls: <HandControls {...props} />,
         },
         {
             label: 'Watch them arrive',
@@ -204,44 +102,8 @@ export function MeasurementWalkthrough({
                     push the same way, and that is rare. Set how many sightings to collect and how fast they arrive.
                 </p>
             ),
-            figure: pile(),
-            controls: (
-                <div className="flex w-full flex-col gap-3">
-                    <div className="flex flex-wrap items-center gap-2.5">
-                        {run.playback.playing ? (
-                            <button type="button" className="btn btn-primary" onClick={run.playback.pause}>
-                                Pause
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                className="btn btn-primary"
-                                onClick={reducedMotion ? run.playback.showAll : run.playback.play}
-                                disabled={run.shown >= state.n}
-                            >
-                                Play
-                            </button>
-                        )}
-                        <button type="button" className="btn" onClick={resetPlay}>
-                            Reset
-                        </button>
-                        <span className="font-mono text-xs text-ink-3" aria-live="polite">
-                            {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
-                        </span>
-                    </div>
-                    {countControl}
-                    <Stepper
-                        label="Speed"
-                        value={formatSpeed(speed)}
-                        onDecrease={() => setSpeed(speed / 2)}
-                        onIncrease={() => setSpeed(speed * 2)}
-                        canDecrease={speed > MIN_SPEED}
-                        canIncrease={speed < MAX_SPEED}
-                        decreaseLabel="Slower"
-                        increaseLabel="Faster"
-                    />
-                </div>
-            ),
+            figure: <PileFigure {...props} description={description} />,
+            controls: <PlayControls {...props} />,
         },
         {
             label: 'More error sources',
@@ -255,7 +117,7 @@ export function MeasurementWalkthrough({
             ),
             figure: (
                 <div className="flex flex-col gap-4">
-                    {pile()}
+                    <PileFigure {...props} description={description} />
                     <MathCard
                         example={example}
                         k={state.k}
@@ -267,15 +129,8 @@ export function MeasurementWalkthrough({
             ),
             controls: (
                 <div className="flex w-full flex-col gap-2">
-                    <NumberControl
-                        label={example.k.label}
-                        value={state.k}
-                        min={example.k.min}
-                        max={example.k.max}
-                        presets={example.k.presets}
-                        onChange={(k) => update({ k })}
-                    />
-                    {countControl}
+                    <KControl {...props} />
+                    <CountControl {...props} />
                     <div>
                         <button
                             type="button"
@@ -313,32 +168,23 @@ export function MeasurementWalkthrough({
                     )}
                 </>
             ),
-            figure: pile({ markers: true, plain: true }),
+            figure: (
+                <PileFigure
+                    {...props}
+                    plain
+                    markers={
+                        run.sample
+                            ? [
+                                  { value: 0, label: 'true position', tone: 'gold' },
+                                  { value: run.sample.mean, label: `average: ${signed(run.sample.mean)}`, tone: 'ink' },
+                              ]
+                            : undefined
+                    }
+                    description={description}
+                />
+            ),
         },
     ];
-
-    // Quick clicks land before the next render, so the running target lives in a ref.
-    const addByHand = (batch: number) => {
-        const before = handTarget.current;
-        const target = Math.min(MAX_SIGHTINGS, before + batch);
-        handTarget.current = target;
-        if (target > state.n) update({ n: target });
-        run.playback.add(target - before);
-    };
-
-    // Past the play step every sighting is shown, so a new count shows all of them too.
-    useEffect(() => {
-        if (state.step > PLAY_STEP) run.playback.showAll();
-        // showAll reads the latest count; only a count or step change should trigger it.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [state.n, state.step]);
-
-    // Both pile steps start empty; the play step collects at least 5,000. Later steps show every sighting.
-    const go = (next: number) => {
-        update(next === PLAY_STEP ? { step: next, n: Math.max(state.n, PLAY_DEFAULT) } : { step: next });
-        if (next === HAND_STEP || next === PLAY_STEP) run.playback.reset();
-        else if (next > PLAY_STEP) run.playback.showAll();
-    };
 
     return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
 }

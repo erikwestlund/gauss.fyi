@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { type ComponentType, useCallback, useState } from 'react';
 
+import { DiffusionWalkthrough } from '@/components/concept/DiffusionWalkthrough';
 import { ExampleCard } from '@/components/concept/ExampleCard';
-import { FreePlay } from '@/components/concept/FreePlay';
+import { GeneticsWalkthrough } from '@/components/concept/GeneticsWalkthrough';
 import { MeasurementWalkthrough } from '@/components/concept/MeasurementWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { useExampleRun } from '@/components/concept/useExampleRun';
+import type { WalkthroughProps } from '@/components/concept/walkthrough-props';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { usePrefersReducedMotion } from '@/hooks/useMediaQuery';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -20,25 +22,28 @@ import {
 } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
+const WALKTHROUGHS: Record<ExampleId, ComponentType<WalkthroughProps>> = {
+    measurement: MeasurementWalkthrough,
+    genetics: GeneticsWalkthrough,
+    diffusion: DiffusionWalkthrough,
+};
+
 export default function NormalInNature({ concept, exploration }: ConceptPageProps) {
     const reducedMotion = usePrefersReducedMotion();
     const [state, setState] = useState<PageState>(() => parseState(exploration?.state));
-    const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
+    const [seed] = useState(() => parseSeed(exploration?.seed));
     const [speed, setSpeed] = useState(1);
     const example = findExample(state.example);
-    const walkthrough = example.id === 'measurement';
+    const Walkthrough = WALKTHROUGHS[example.id];
 
-    // Free play starts with draws dropping in; a walkthrough starts them at its pile step.
-    const run = useExampleRun(example, state, seed, !exploration && !reducedMotion && !walkthrough, speed);
-    const update = (change: Partial<PageState>) => setState((current) => ({ ...current, ...change }));
-
-    const share = <ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />;
+    // Draws start dropping in at each walkthrough's pile step, not on load.
+    const run = useExampleRun(example, state, seed, false, speed);
+    const update = useCallback((change: Partial<PageState>) => setState((current) => ({ ...current, ...change })), []);
 
     const choose = (id: ExampleId) => {
         setState(defaultState(id));
-        run.playback.reset();
-        if (id === 'measurement' || reducedMotion) run.playback.showAll();
-        else run.playback.play();
+        setSpeed(1);
+        run.playback.showAll();
     };
 
     return (
@@ -63,38 +68,18 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
             </div>
 
             <Stage label={example.title}>
-                {walkthrough ? (
-                    <MeasurementWalkthrough
-                        example={example}
-                        state={state}
-                        update={update}
-                        run={run}
-                        reducedMotion={reducedMotion}
-                        actions={share}
-                        speed={speed}
-                        setSpeed={setSpeed}
-                    />
-                ) : (
-                    <FreePlay
-                        example={example}
-                        state={state}
-                        seed={seed}
-                        update={update}
-                        setSeed={setSeed}
-                        run={run}
-                        reducedMotion={reducedMotion}
-                        actions={share}
-                    />
-                )}
+                <Walkthrough
+                    key={example.id}
+                    example={example}
+                    state={state}
+                    update={update}
+                    run={run}
+                    reducedMotion={reducedMotion}
+                    speed={speed}
+                    setSpeed={setSpeed}
+                    actions={<ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />}
+                />
             </Stage>
-
-            {!walkthrough && (
-                <article className="flex max-w-2xl flex-col gap-3 text-[17px] leading-relaxed text-ink-2">
-                    {example.prose.map((paragraph) => (
-                        <p key={paragraph}>{paragraph}</p>
-                    ))}
-                </article>
-            )}
         </SiteLayout>
     );
 }

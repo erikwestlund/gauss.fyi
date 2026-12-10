@@ -20,6 +20,8 @@ export const sketch = {
     line: (x1: number, y1: number, x2: number, y2: number, options?: Options) =>
         generator.line(x1, y1, x2, y2, marked(options)),
     curve: (points: [number, number][], options?: Options) => generator.curve(points, marked(options)),
+    // Straight segments between points, for paths that should look jagged.
+    path: (points: [number, number][], options?: Options) => generator.linearPath(points, marked(options)),
     circle: (x: number, y: number, diameter: number, options?: Options) =>
         generator.circle(x, y, diameter, marked(options)),
     rectangle: (x: number, y: number, width: number, height: number, options?: Options) =>

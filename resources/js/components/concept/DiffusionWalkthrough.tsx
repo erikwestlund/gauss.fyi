@@ -1,0 +1,244 @@
+import { useEffect, useState } from 'react';
+
+import { Tex } from '@/components/math/Tex';
+import { InkTank } from '@/components/viz/InkTank';
+import { WalkTrace } from '@/components/viz/WalkTrace';
+
+import {
+    CountControl,
+    HAND_SIZING,
+    HandControls,
+    KControl,
+    PLAY_DEFAULT,
+    PileFigure,
+    PlayControls,
+    usePileSteps,
+} from './pile';
+import { type Step, Walkthrough } from './Walkthrough';
+import type { WalkthroughProps } from './walkthrough-props';
+
+const BUMP_STEP = 1;
+const TIME_TICK_MS = 80;
+
+// Ink spreading in still water: one drop, one bump, one particle's random
+// walk, many particles, time passing, the square-root law, and the history
+// of Brownian motion.
+export function DiffusionWalkthrough(props: WalkthroughProps) {
+    const { example, state, update, run, actions, reducedMotion } = props;
+    const [particle, setParticle] = useState(0);
+    const [bumps, setBumps] = useState(0);
+    const [timePlaying, setTimePlaying] = useState(false);
+    const go = usePileSteps(run, state, update, { hand: 3, play: 4 });
+
+    const parts = run.partsOf(particle);
+    const moves = parts ? Array.from(parts.subarray(1)) : [];
+    const position = (upTo: number) => moves.slice(0, upTo).reduce((sum, move) => sum + move, 0);
+    const signedMm = (value: number) => `${value >= 0 ? '+' : '−'}${run.format(Math.abs(value))}`;
+    const description = `${run.shown} ink particles stacked by position, with the normal curve that has the same mean and standard deviation.`;
+
+    // Time advances a few steps per tick. Each particle keeps its own path,
+    // so the cloud spreads instead of starting over.
+    useEffect(() => {
+        if (!timePlaying) return;
+        if (state.k >= example.k.max) {
+            setTimePlaying(false);
+            return;
+        }
+        const timer = setTimeout(
+            () => update({ k: Math.min(example.k.max, state.k + Math.max(1, Math.round(state.k * 0.04))) }),
+            TIME_TICK_MS,
+        );
+        return () => clearTimeout(timer);
+    }, [timePlaying, state.k, example.k.max, update]);
+
+    const playTime = () => {
+        if (reducedMotion) {
+            update({ k: example.k.max });
+            return;
+        }
+        if (state.k >= example.k.max) update({ k: 1 });
+        setTimePlaying(true);
+    };
+
+    const steps: Step[] = [
+        {
+            label: 'A drop of ink',
+            title: 'A drop of ink spreads by itself',
+            body: (
+                <p>
+                    Put a drop of ink in still water and it spreads, even though nothing stirs it. Each speck of ink is
+                    pushed around by water molecules, which are always moving.
+                </p>
+            ),
+            figure: <InkTank positions={STARTING_DROP} />,
+        },
+        {
+            label: 'One bump',
+            title: 'Each bump moves a particle a little',
+            body: (
+                <p>
+                    When water molecules hit an ink particle, it moves a short distance. In this simulation each bump
+                    moves it up to 1 mm left or right, and every distance in that range is equally likely. Bumps come
+                    from every direction, so they do not add up to a steady drift. After {bumps}{' '}
+                    {bumps === 1 ? 'bump' : 'bumps'}, this particle is {signedMm(position(bumps))} from where it
+                    started.
+                </p>
+            ),
+            figure: <WalkTrace steps={moves} upTo={bumps} format={signedMm} />,
+            controls: (
+                <>
+                    <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => setBumps((b) => Math.min(moves.length, b + BUMP_STEP))}
+                        disabled={bumps >= moves.length}
+                    >
+                        Bump it
+                    </button>
+                    <button
+                        type="button"
+                        className="btn"
+                        onClick={() => setBumps((b) => Math.min(moves.length, b + 10))}
+                        disabled={bumps >= moves.length}
+                    >
+                        Bump it 10 times
+                    </button>
+                    <button type="button" className="btn" onClick={() => setBumps(0)}>
+                        Start over
+                    </button>
+                </>
+            ),
+        },
+        {
+            label: "One particle's path",
+            title: 'Follow one particle',
+            body: (
+                <>
+                    <p>
+                        After {state.k} bumps, particle {particle + 1} has wandered {signedMm(position(moves.length))}{' '}
+                        from where it started. Its path is a random walk: every move is random, so where it ends up is a
+                        sum of many small, random moves.
+                    </p>
+                    <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
+                </>
+            ),
+            figure: <WalkTrace steps={moves} format={signedMm} />,
+            controls: (
+                <button type="button" className="btn btn-primary" onClick={() => setParticle((p) => p + 1)}>
+                    Follow another particle
+                </button>
+            ),
+        },
+        {
+            label: 'Release particles',
+            title: 'Release particles and see where they end up',
+            body: (
+                <p>
+                    Each dot is one particle, placed where it is after {state.k} bumps. Add a few at a time, then add
+                    more, and watch where they collect.
+                </p>
+            ),
+            figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
+            controls: <HandControls {...props} />,
+        },
+        {
+            label: 'Watch the cloud form',
+            title: `Watch ${state.n.toLocaleString()} particles spread`,
+            body: (
+                <p>
+                    Press Play. Most particles stay near where the drop started, because their left and right moves
+                    roughly cancel. A particle far out needs most of its moves to go the same way, and that is rare.
+                </p>
+            ),
+            figure: <PileFigure {...props} description={description} />,
+            controls: <PlayControls {...props} />,
+        },
+        {
+            label: 'Let time pass',
+            title: 'As time passes, the cloud spreads',
+            body: (
+                <p>
+                    Every particle keeps its own path as time passes, so the cloud spreads out instead of starting over.
+                    At every moment it has the shape of a normal curve, only wider.
+                </p>
+            ),
+            figure: <PileFigure {...props} description={description} />,
+            controls: (
+                <div className="flex w-full flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {timePlaying ? (
+                            <button type="button" className="btn btn-primary" onClick={() => setTimePlaying(false)}>
+                                Pause time
+                            </button>
+                        ) : (
+                            <button type="button" className="btn btn-primary" onClick={playTime}>
+                                Let time pass
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={() => {
+                                setTimePlaying(false);
+                                update({ k: example.k.default, n: PLAY_DEFAULT });
+                            }}
+                        >
+                            Reset
+                        </button>
+                    </div>
+                    <KControl {...props} />
+                    <CountControl {...props} />
+                </div>
+            ),
+        },
+        {
+            label: 'Square-root spreading',
+            title: 'Four times the time, twice the width',
+            body: (
+                <p>
+                    The spread grows with the square root of time. After 25 steps the standard deviation is about 2.9
+                    mm, after 100 steps about 5.8 mm, and after 400 steps about 11.5 mm. Each fourfold increase in time
+                    doubles the width. Try the 25, 100, and 400 presets and compare the SD in the corner.
+                </p>
+            ),
+            figure: <PileFigure {...props} description={description} />,
+            controls: <KControl {...props} />,
+        },
+        {
+            label: 'Brownian motion',
+            title: 'Brown, Einstein, and the reality of molecules',
+            body: (
+                <>
+                    <p>
+                        In 1827 the botanist Robert Brown watched tiny particles from pollen grains jiggle in water
+                        under a microscope. Nothing seemed to push them, and the motion never stopped.
+                    </p>
+                    <p>
+                        In 1905 Albert Einstein explained the jiggling as the result of countless collisions with water
+                        molecules, and he predicted that the spread would grow with the square root of time. Around 1908
+                        Jean Perrin confirmed the prediction in experiments, which helped settle that atoms and
+                        molecules are real.
+                    </p>
+                </>
+            ),
+            figure: <PileFigure {...props} plain description={description} />,
+        },
+    ];
+
+    // Leaving the time step stops the clock.
+    const change = (next: number) => {
+        setTimePlaying(false);
+        go(next);
+    };
+
+    return <Walkthrough steps={steps} current={state.step} onChange={change} actions={actions} />;
+}
+
+// A tight cluster where the drop went in, in mm.
+const STARTING_DROP = Array.from({ length: 90 }, (_, i) => {
+    const u = (seed: number) => {
+        const v = Math.sin(seed) * 43758.5453;
+        return v - Math.floor(v) - 0.5;
+    };
+    return (u(i * 1.7) + u(i * 3.1) + u(i * 5.3)) * 1.6;
+});

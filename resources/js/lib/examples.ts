@@ -23,8 +23,11 @@ export interface Example {
     title: string;
     scenario: string;
     shock: Shock;
+    // How many shocks the engine draws for setting k: one per error source or
+    // time step, two per gene (one copy from each parent).
+    shocks: (k: number) => number;
     center: number;
-    // Per-nudge size for k nudges. Genetics keeps the total spread fixed so only the shape changes.
+    // Size of each shock for setting k. Genetics keeps the total spread fixed so only the shape changes.
     scale: (k: number) => number;
     noiseSd: number;
     unit: string;
@@ -36,11 +39,19 @@ export interface Example {
     n: Range;
     item: { one: string; many: string };
     part: { one: string; many: string };
-    heading: (n: number, k: number) => string;
     formula: (k: number) => string;
     rules: (k: number) => string[];
-    prose: string[];
 }
+
+// Illustrative heights for adult women in one population: a mean of 164 cm and
+// an SD of 7 cm, about 80% of the variance genetic (twin-study heritability in
+// well-nourished populations) and 20% environmental.
+export const HEIGHT = {
+    mean: 164,
+    sd: 7,
+    geneticSd: 7 * Math.sqrt(0.8),
+    environmentSd: 7 * Math.sqrt(0.2),
+};
 
 export interface Axis {
     domain: [number, number];
@@ -71,6 +82,7 @@ export const EXAMPLES: Example[] = [
         title: 'Measurement',
         scenario: "A star's position: each sighting includes many small errors.",
         shock: 'uniform',
+        shocks: (k) => k,
         center: 0,
         scale: () => 1,
         noiseSd: 0,
@@ -88,15 +100,10 @@ export const EXAMPLES: Example[] = [
         },
         item: { one: 'sighting', many: 'sightings' },
         part: { one: 'error', many: 'errors' },
-        heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,
         formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
         rules: (k) => [
             'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
             `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
-        ],
-        prose: [
-            "Gauss used the normal distribution to describe errors like these. A telescope sighting is off a little because of the air, the mount, the observer's timing, and more.",
-            'One error source alone is flat. Every error between −0.5″ and +0.5″ is equally likely. Add a few and the errors pile up near zero. Large total errors need many sources to miss in the same direction.',
         ],
     },
     {
@@ -104,26 +111,29 @@ export const EXAMPLES: Example[] = [
         title: 'Genetics',
         scenario: 'Height: many genes each add or subtract a small amount.',
         shock: 'coin',
-        center: 170,
-        scale: (k) => 6.5 / Math.sqrt(k),
-        noiseSd: 2.5,
+        shocks: (k) => 2 * k,
+        center: HEIGHT.mean,
+        scale: (k) => HEIGHT.geneticSd / Math.sqrt(2 * k),
+        noiseSd: HEIGHT.environmentSd,
         unit: 'cm',
         digits: 0,
-        axis: fixedAxis([140, 200]),
-        k: { label: 'Genes per person', min: 1, max: 100, default: 20, presets: [1, 2, 5, 20, 50, 100] },
-        n: { label: 'People', min: 50, max: 2000, default: 500, step: 50, presets: [100, 500, 1000, 2000] },
+        axis: fixedAxis([130, 200]),
+        k: { label: 'Genes', min: 1, max: 500, default: 20, presets: [1, 2, 5, 20, 100, 500] },
+        n: {
+            label: 'People',
+            min: 1000,
+            max: 10_000_000,
+            default: 5000,
+            log: true,
+            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
+        },
         item: { one: 'person', many: 'people' },
         part: { one: 'gene', many: 'genes' },
-        heading: (n, k) => `${n.toLocaleString()} people, ${k} ${k === 1 ? 'gene' : 'genes'} each`,
         formula: (k) =>
-            String.raw`\text{height} = 170 + \text{gene}_1 + \cdots + \text{gene}_{${k}} + \text{environment}`,
+            String.raw`\text{height} = ${HEIGHT.mean} + \text{gene}_1 + \cdots + \text{gene}_{${k}} + \text{environment}`,
         rules: (k) => [
-            `Each gene adds or subtracts ${(6.5 / Math.sqrt(k)).toFixed(2)} cm with equal chance.`,
-            'Environment adds normal variation with a standard deviation of 2.5 cm.',
-        ],
-        prose: [
-            'With one gene, people fall into two groups. With two genes, they fall into three groups. With twenty genes, the heights form a smooth, symmetric shape that peaks at the mean and thins out on both sides.',
-            'Set genes per person to 1 and raise it one step at a time.',
+            `Each copy of a gene adds or subtracts ${(HEIGHT.geneticSd / Math.sqrt(2 * k)).toFixed(2)} cm with equal chance.`,
+            `Environment adds normal variation with a standard deviation of ${HEIGHT.environmentSd.toFixed(1)} cm.`,
         ],
     },
     {
@@ -131,25 +141,28 @@ export const EXAMPLES: Example[] = [
         title: 'Diffusion',
         scenario: 'Ink in water: molecules push each particle in random directions.',
         shock: 'uniform',
+        shocks: (k) => k,
         center: 0,
         scale: () => 2,
         noiseSd: 0,
         unit: 'mm',
         digits: 1,
-        axis: fixedAxis([-50, 50]),
-        k: { label: 'Time steps', min: 1, max: 400, default: 60, presets: [1, 10, 60, 200, 400] },
-        n: { label: 'Particles', min: 50, max: 3000, default: 1000, step: 50, presets: [100, 1000, 3000] },
+        axis: fixedAxis([-60, 60]),
+        k: { label: 'Time steps', min: 1, max: 400, default: 100, presets: [1, 25, 100, 400] },
+        n: {
+            label: 'Particles',
+            min: 1000,
+            max: 10_000_000,
+            default: 5000,
+            log: true,
+            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
+        },
         item: { one: 'particle', many: 'particles' },
         part: { one: 'step', many: 'steps' },
-        heading: (n, k) => `${n.toLocaleString()} ink particles after ${k} ${k === 1 ? 'step' : 'steps'}`,
         formula: (k) => String.raw`\text{position} = \text{step}_1 + \cdots + \text{step}_{${k}}`,
         rules: (k) => [
             'Each step moves a particle up to 1 mm left or right. Every distance is equally likely.',
             `The spread grows with the square root of time: 0.58 × √${k} = ${Math.sqrt(k / 3).toFixed(2)} mm.`,
-        ],
-        prose: [
-            'Every particle starts at 0. Each one takes its own random walk. After a few steps the particles sit close together, and after many steps they have spread out.',
-            'The spread grows with the square root of time, so four times as many steps only doubles the width. The shape is a normal curve at every stage.',
         ],
     },
 ];

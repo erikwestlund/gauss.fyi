@@ -37,6 +37,7 @@ export function useExampleRun(
     const stats = useStats();
     const dark = usePrefersDark();
     const scale = example.scale(state.k);
+    const shocks = example.shocks(state.k);
     const kind = toShockKind(example.shock);
     const axis = useMemo(() => example.axis(state.k), [example, state.k]);
 
@@ -53,9 +54,9 @@ export function useExampleRun(
 
     const theory = useMemo(() => {
         if (!stats) return undefined;
-        const [, sd, skewness] = stats.process_moments(kind, state.k, scale, example.noiseSd);
+        const [, sd, skewness] = stats.process_moments(kind, shocks, scale, example.noiseSd);
         return { mean: example.center, sd, skewness };
-    }, [stats, kind, state.k, scale, example]);
+    }, [stats, kind, shocks, scale, example]);
 
     const curve = useMemo(() => {
         if (!stats || !theory) return undefined;
@@ -71,7 +72,7 @@ export function useExampleRun(
     }, [simulation, shown, example]);
 
     const partsOf = (draw: number) =>
-        stats ? stats.draw_parts(kind, state.k, scale, example.noiseSd, draw, seed) : undefined;
+        stats ? stats.draw_parts(kind, shocks, scale, example.noiseSd, draw, seed) : undefined;
 
     const format = (value: number, digits = example.digits) =>
         example.unit === '″' ? `${value.toFixed(digits)}″` : `${value.toFixed(digits)} ${example.unit}`;

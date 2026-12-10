@@ -46,7 +46,8 @@ export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationC
 
         const key = JSON.stringify([shock, k, scale, noiseSd, seed]);
         const current = store.current;
-        if (current.key !== key) {
+        const fresh = current.key !== key;
+        if (fresh) {
             store.current = { key, values: new Float64Array(n), received: 0 };
         } else if (current.values.length < n) {
             // Grow by at least doubling, so adding a few draws at a time stays cheap.
@@ -66,7 +67,9 @@ export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationC
 
         const id = ++runId.current;
         const start = state.received;
-        publish();
+        // A fresh run keeps the previous draws on screen until its first chunk
+        // arrives, so stepping a parameter (time in the diffusion example) does not flicker.
+        if (!fresh) publish();
 
         instance.onmessage = (event: MessageEvent<FromWorker>) => {
             const message = event.data;
@@ -83,8 +86,9 @@ export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationC
         instance.onerror = (event) =>
             publish({ done: true, error: event.message || 'The simulation worker failed to load.' });
 
-        // About 40 updates per run, so a million draws do not mean 2,000 re-renders.
-        const chunkSize = Math.min(200_000, Math.max(500, Math.ceil((n - start) / 40)));
+        // About two million shocks per chunk: small runs arrive in one message, and
+        // a million draws do not mean thousands of re-renders.
+        const chunkSize = Math.min(200_000, Math.max(500, Math.round(2_000_000 / Math.max(1, k))));
         send(instance, { type: 'run', runId: id, shock, k, scale, noiseSd, start, n, seed, chunkSize });
 
         return () => send(instance, { type: 'cancel', runId: id });
