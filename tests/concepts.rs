@@ -77,6 +77,9 @@ async fn the_sampling_distributions_concept_renders_its_own_page(app: Applicatio
             "concept.title",
             "Why are sample means normally distributed for any population?",
         )
+        .satisfies("concept.summary", |summary: String| {
+            summary.starts_with("Means of random samples")
+        })
         .equals("concept.simulations", json!(["averages"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
