@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
-import { AveragesWalkthrough } from '@/components/concept/AveragesWalkthrough';
+import { AveragesWalkthrough, INTERVAL_STEPS_FROM } from '@/components/concept/AveragesWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { useSamplingRun } from '@/components/concept/useSamplingRun';
 import { ShareButton } from '@/components/controls/ShareButton';
@@ -27,7 +27,7 @@ export default function SamplingDistributions({ concept, simulation, exploration
     const [seed] = useState(() => parseSeed(exploration?.seed));
     const [speed, setSpeed] = useState(1);
 
-    const run = useSamplingRun(state, seed, speed);
+    const run = useSamplingRun(state, seed, speed, state.step >= INTERVAL_STEPS_FROM);
     const update = useCallback(
         (change: Partial<SamplingState>) => setState((current) => ({ ...current, ...change })),
         [],

@@ -1,27 +1,32 @@
 import { Link } from '@inertiajs/react';
-import { type ReactNode, useMemo, useState } from 'react';
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from 'react';
 
 import { Cite } from '@/components/cite/Cite';
 import { NumberControl } from '@/components/controls/NumberControl';
 import { Tex } from '@/components/math/Tex';
+import { type Interval, IntervalLadder } from '@/components/viz/IntervalLadder';
 import { PopulationChart } from '@/components/viz/PopulationChart';
+import { QQPlot } from '@/components/viz/QQPlot';
 import { type SampleRow, SampleRows } from '@/components/viz/SampleRows';
-import type { Moments } from '@/lib/examples';
 import {
-    POPULATIONS,
+    DATA_POPULATIONS,
     type Population,
     type PopulationId,
     QUADRUPLING_PRESETS,
+    RunningCoverage,
     SAMPLE_SIZE,
     SAMPLE_SIZE_PRESETS,
     SAMPLES,
     SHAPES,
     type SamplingState,
+    type Shape,
     heightsOf,
     population as findPopulation,
     shapeHeights,
 } from '@/lib/populations';
+import { DistKind } from '@/lib/stats';
 
+import { ContextBar, type ContextFact } from './ContextBar';
 import {
     CountControl,
     HAND_SIZING,
@@ -29,6 +34,7 @@ import {
     KControl,
     type PileExample,
     PileFigure,
+    type PileRun,
     PlayControls,
     usePileSteps,
 } from './pile';
@@ -46,19 +52,46 @@ interface Props {
     actions?: ReactNode;
 }
 
+// The steps other code needs by position.
+const HAND_STEP = 4;
+const PLAY_STEP = 5;
+const STANDARDIZE_STEP = 8;
+// From this step on the page streams each sample's t statistic for the intervals.
+export const INTERVAL_STEPS_FROM = 9;
+const POLLS_STEP = 12;
+
 // Samples shown side by side in the "Several samples" step.
-const ROWS = 6;
+const ROWS = 10;
+// Intervals drawn at a time in the interval steps.
+const LADDER = 100;
+// The standardized charts use at most this many sample means, so sorting them stays quick.
+const Z_CAP = 50_000;
+const Z_DOMAIN: [number, number] = [-4.5, 4.5];
+const QQ_POINTS = 199;
 const POLL_SIZES = [100, 400, 1000, 4000];
 // Half the width of the central 95% of a normal distribution, in standard deviations.
 const Z_95 = 1.96;
 
-// The sampling distribution of the mean, one idea per step: a population the
-// reader can redraw, one sample, several samples, a pile of sample averages
-// added by hand, thousands of them, the sample size, the square-root rule,
-// and a poll's margin of error.
+const tex = (source: string) => <Tex>{source}</Tex>;
+const MU = tex(String.raw`\mu`);
+const SIGMA = tex(String.raw`\sigma`);
+const N = tex('n');
+const XBAR = tex(String.raw`\bar{x}`);
+const S = tex('s');
+const SE = tex(String.raw`\sigma/\sqrt{n}`);
+const SE_HAT = tex(String.raw`s/\sqrt{n}`);
+
+// The sampling distribution of the mean, one idea per step. First why it is
+// normal: a population the reader can redraw, one sample, several samples, the
+// mean as a sum, a pile of sample means added by hand, thousands of them, the
+// sample size, the square-root rule, and the standardized mean. Then how it
+// supports inference: one sample with μ unknown, confidence intervals, where
+// they fall short, and a poll's margin of error.
 export function AveragesWalkthrough(props: Props) {
     const { state, update, run, actions } = props;
     const [sample, setSample] = useState(0);
+    const [batch, setBatch] = useState(0);
+    const [useT, setUseT] = useState(false);
 
     // Step 1 follows every stroke of a drag. The later steps use the run's
     // population, which settles a moment after the drag stops.
@@ -67,8 +100,8 @@ export function AveragesWalkthrough(props: Props) {
     const drawnMoments = useMemo(() => momentsOf(run.stats, drawn, drawnHeights), [run.stats, drawn, drawnHeights]);
     const edited = state.heights !== null;
 
-    const { population, heights, populationMoments: moments, theory } = run;
-    const { member, quantity } = population;
+    const { population, heights, populationMoments: moments, theory, stats, intervalSize } = run;
+    const { member, quantity, valueOf } = population;
     const size = state.k;
     const show = (value: number, extra = 0) => population.format(value, population.digits + extra);
     const members = (count: number) => `${count.toLocaleString()} ${count === 1 ? member.one : member.many}`;
@@ -78,12 +111,12 @@ export function AveragesWalkthrough(props: Props) {
         unit: '',
         digits: population.digits,
         format: population.format,
-        item: { one: 'sample average', many: 'sample averages' },
+        item: { one: 'sample mean', many: 'sample means' },
         k: { ...SAMPLE_SIZE, presets: SAMPLE_SIZE_PRESETS },
         n: SAMPLES,
     };
     const pile = { ...props, example };
-    const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
+    const go = usePileSteps(example, run, state, update, { hand: HAND_STEP, play: PLAY_STEP });
 
     const rows: SampleRow[] = Array.from({ length: ROWS }, (_, i) => {
         const values = run.sampleOf(sample + i) ?? new Float64Array(0);
@@ -91,11 +124,111 @@ export function AveragesWalkthrough(props: Props) {
     });
     const current = rows[0];
 
-    const description = `${run.shown.toLocaleString()} sample averages stacked by value, with the normal curve that has the same mean and standard deviation.`;
-    const populationDescription = (of: Population, m: Moments | undefined) =>
+    // One sample as the reader would have it: its values, x̄, and s, with at least two values.
+    const lone = useMemo(() => {
+        const values = run.sampleOf(sample, intervalSize) ?? new Float64Array(0);
+        const summary = run.sampleStats(sample, 1);
+        return { values, average: summary?.means[0] ?? 0, sd: summary?.sds[0] ?? 0 };
+        // The run's sampling functions change with the values listed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stats, population, heights, intervalSize, sample]);
+    const loneError = lone.sd / Math.sqrt(intervalSize);
+
+    // The multiplier for a 95% interval: 1.96, or the t(n − 1) quantile that allows for estimating σ with s.
+    const tMultiplier = useMemo(
+        () =>
+            stats
+                ? stats.quantile_grid(DistKind.StudentT, Float64Array.of(intervalSize - 1), Float64Array.of(0.975))[0]
+                : Z_95,
+        [stats, intervalSize],
+    );
+    const multiplier = useT ? tMultiplier : Z_95;
+
+    const ladder: Interval[] = useMemo(() => {
+        const summary = run.sampleStats(batch * LADDER, LADDER);
+        if (!summary) return [];
+        const root = Math.sqrt(intervalSize);
+        return Array.from(summary.means, (center, i) => ({ center, half: (multiplier * summary.sds[i]) / root }));
+        // The run's sampling functions change with the values listed.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [stats, population, heights, intervalSize, batch, multiplier]);
+    const ladderHits = moments
+        ? ladder.filter(({ center, half }) => Math.abs(center - moments.mean) <= half).length
+        : 0;
+
+    const counters = useRef({ z: new RunningCoverage(), t: new RunningCoverage() });
+    const counted = run.tStatistics.received;
+    const coverage = useMemo(
+        () => ({
+            z: counters.current.z.of(run.tStatistics.values, counted, Z_95),
+            t: counters.current.t.of(run.tStatistics.values, counted, tMultiplier),
+        }),
+        [run.tStatistics, counted, tMultiplier],
+    );
+
+    // z = (x̄ − μ)/(σ/√n) for the sample means shown, with their moments and quantiles.
+    const standardizing = state.step === STANDARDIZE_STEP;
+    const standardError = theory?.sd;
+    const zCount = standardizing ? Math.min(run.shown, Z_CAP) : 0;
+    const standardized = useMemo(() => {
+        const values = new Float64Array(zCount);
+        if (!standardError) return { values, sample: undefined, quantiles: new Float64Array(0) };
+        let [sum, squares] = [0, 0];
+        for (let i = 0; i < zCount; i++) {
+            const z = run.simulation.values[i] / standardError;
+            values[i] = z;
+            sum += z;
+            squares += z * z;
+        }
+        const average = zCount ? sum / zCount : 0;
+        const sd = zCount > 1 ? Math.sqrt(Math.max(0, (squares - zCount * average * average) / (zCount - 1))) : 0;
+        const sorted = Float64Array.from(values).sort();
+        const points = Math.min(QQ_POINTS, zCount);
+        const quantiles = Float64Array.from(
+            { length: points },
+            (_, i) => sorted[Math.floor(((i + 0.5) / points) * zCount)],
+        );
+
+        return { values, sample: zCount >= 3 ? { mean: average, sd, skewness: 0 } : undefined, quantiles };
+    }, [run.simulation, zCount, standardError]);
+
+    const normalQuantiles = useMemo(() => {
+        const points = standardized.quantiles.length;
+        if (!stats || points === 0) return new Float64Array(0);
+        const ps = Float64Array.from({ length: points }, (_, i) => (i + 0.5) / points);
+        return stats.quantile_grid(DistKind.Normal, Float64Array.of(0, 1), ps);
+    }, [stats, standardized.quantiles.length]);
+
+    const standardCurve = useMemo(() => {
+        if (!stats) return undefined;
+        const xs = Float64Array.from({ length: 181 }, (_, i) => Z_DOMAIN[0] + (i * (Z_DOMAIN[1] - Z_DOMAIN[0])) / 180);
+        return { xs, density: stats.pdf_grid(DistKind.Normal, Float64Array.of(0, 1), xs), mean: 0, sd: 1 };
+    }, [stats]);
+
+    const zRun: PileRun = {
+        simulation: { values: standardized.values, received: zCount, done: true },
+        playback: run.playback,
+        shown: zCount,
+        axis: { domain: Z_DOMAIN },
+        // No corner panel: this pile shares its row with the Q–Q plot, and its label carries the mean and SD.
+        theory: undefined,
+        curve: standardCurve,
+        sample: standardized.sample,
+        redrawKey: `${run.redrawKey}:z`,
+    };
+    const zExample: PileExample = {
+        ...example,
+        center: 0,
+        digits: 2,
+        format: (value, places) => value.toFixed(Math.min(places, 3)).replace('-', '−'),
+        item: { one: 'standardized sample mean', many: 'standardized sample means' },
+    };
+
+    const description = `${run.shown.toLocaleString()} sample means stacked by value, with the normal curve that has the same mean and standard deviation.`;
+    const populationDescription = (of: Population, m: Shape | undefined) =>
         `The distribution of ${of.quantity.many} in the population.${m ? ` The mean is ${of.format(m.mean, of.digits)} and the standard deviation is ${of.format(m.sd, of.digits)}.` : ''}`;
 
-    // The population over the pile of averages, on one x axis.
+    // The population over the pile of sample means, on one x axis.
     const stacked = (options: { total?: number; plain?: boolean } = {}) => (
         <div className="flex flex-col gap-1">
             <ChartLabel>
@@ -111,13 +244,95 @@ export function AveragesWalkthrough(props: Props) {
                 description={populationDescription(population, moments)}
             />
             <ChartLabel>
-                Averages of samples of {size.toLocaleString()} {size === 1 ? member.one : member.many}
+                Means of samples of n = {size.toLocaleString()} {size === 1 ? member.one : member.many}
             </ChartLabel>
             <PileFigure {...pile} total={options.total} plain={options.plain} description={description} />
         </div>
     );
 
     const picker = <PopulationPicker state={state} update={update} />;
+    const anotherSample = (
+        <button type="button" className="btn btn-primary" onClick={() => setSample((index) => index + 1)}>
+            Take another sample
+        </button>
+    );
+    const sizeControl = (min: number, presets = SAMPLE_SIZE_PRESETS) => (
+        <NumberControl
+            label={SAMPLE_SIZE.label}
+            value={Math.max(min, size)}
+            min={min}
+            max={SAMPLE_SIZE.max}
+            log
+            stepper
+            presets={presets.filter((preset) => preset >= min)}
+            onChange={(k) => update({ k })}
+        />
+    );
+
+    const percent = (count: number) => (counted ? `${((100 * count) / counted).toFixed(1)}%` : '–');
+    const intervals = (
+        <div className="flex flex-col gap-3">
+            <ChartLabel>
+                95% intervals from {LADDER} samples of n = {intervalSize.toLocaleString()}: {multiplier.toFixed(3)} ×
+                s/√n on each side of x̄
+            </ChartLabel>
+            {moments && theory && (
+                <IntervalLadder
+                    intervals={ladder}
+                    mu={moments.mean}
+                    span={(5 * moments.sd) / Math.sqrt(intervalSize)}
+                    format={(value) => show(value)}
+                    description={`${LADDER} confidence intervals, one per sample. ${ladderHits} contain the population's mean and ${ladder.length - ladderHits} miss it.`}
+                />
+            )}
+            <CoverageTable
+                rows={[
+                    {
+                        label: `These ${LADDER} intervals`,
+                        hits: `${ladderHits} of ${ladder.length}`,
+                        share: ladder.length ? `${((100 * ladderHits) / ladder.length).toFixed(0)}%` : '–',
+                        active: false,
+                    },
+                    {
+                        label: `All samples, multiplier ${Z_95}`,
+                        hits: `${coverage.z.toLocaleString()} of ${counted.toLocaleString()}`,
+                        share: percent(coverage.z),
+                        active: !useT,
+                    },
+                    {
+                        label: `All samples, multiplier t = ${tMultiplier.toFixed(3)}`,
+                        hits: `${coverage.t.toLocaleString()} of ${counted.toLocaleString()}`,
+                        share: percent(coverage.t),
+                        active: useT,
+                    },
+                ]}
+            />
+        </div>
+    );
+    const moreIntervals = (
+        <button type="button" className="btn btn-primary" onClick={() => setBatch((index) => index + 1)}>
+            Take {LADDER} more samples
+        </button>
+    );
+    const multiplierControl = (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Multiplier">
+            <span className="pr-1 text-sm font-semibold text-ink-2">Multiplier</span>
+            {[
+                { label: `${Z_95}`, t: false },
+                { label: `t = ${tMultiplier.toFixed(3)}`, t: true },
+            ].map((option) => (
+                <button
+                    key={option.label}
+                    type="button"
+                    className={chip(option.t === useT)}
+                    aria-pressed={option.t === useT}
+                    onClick={() => setUseT(option.t)}
+                >
+                    {option.label}
+                </button>
+            ))}
+        </div>
+    );
 
     const steps: Step[] = [
         {
@@ -127,9 +342,10 @@ export function AveragesWalkthrough(props: Props) {
                 <>
                     <p>
                         A population is the full set of values in question, such as the commute time of every worker in
-                        the United States. The chart below shows how one population's values are distributed. Its mean,
-                        standard deviation (SD), and skewness are listed under it. Skewness measures asymmetry. It is 0
-                        for a symmetric distribution and positive when the longer tail is on the right.
+                        the United States. The chart below shows how one population's values are distributed. Its mean
+                        is written {MU} and its standard deviation (SD) is written {SIGMA}. Both are listed under the
+                        chart with the skewness. Skewness measures asymmetry. It is 0 for a symmetric distribution and
+                        positive when the longer tail is on the right.
                     </p>
                     <PopulationCaption id={drawn.id} edited={edited} />
                     <p>
@@ -138,7 +354,7 @@ export function AveragesWalkthrough(props: Props) {
                     </p>
                 </>
             ),
-            sources: [drawn.source],
+            sources: drawn.source ? [drawn.source] : [],
             figure: (
                 <PopulationChart
                     population={drawn}
@@ -154,14 +370,15 @@ export function AveragesWalkthrough(props: Props) {
         },
         {
             label: 'One sample',
-            title: "A sample's average differs from the population's mean",
+            title: "A sample's mean differs from the population's mean",
             body: (
                 <p>
-                    A sample is a set of values drawn at random from the population. Sample {current.number} below has{' '}
-                    {members(size)}. Each dot represents one value. The sample's average is {show(current.average)}. The
-                    population's mean is {moments ? show(moments.mean) : '…'}. This simulation draws each value
-                    independently from the population's distribution. Click “Take another sample” below to see how each
-                    sample's average differs.
+                    A sample is a set of values drawn at random from the population. The number of values is the sample
+                    size, written {N}. The mean of the sample's values is the sample mean, written {XBAR}. Sample{' '}
+                    {current.number} below has {members(size)}. Each dot represents one value. Its sample mean is{' '}
+                    {show(current.average)} and {MU} is {moments ? show(moments.mean) : '…'}. This simulation draws each
+                    value independently from the population's distribution. Click “Take another sample” below to see how{' '}
+                    {XBAR} differs from sample to sample. Use “Sample size” below to change {N}.
                 </p>
             ),
             figure: (
@@ -170,22 +387,23 @@ export function AveragesWalkthrough(props: Props) {
                     heights={heights}
                     moments={moments}
                     sample={current}
-                    description={`Sample ${current.number} of ${members(size)} against the population. The sample's average is ${show(current.average)}.`}
+                    description={`Sample ${current.number} of ${members(size)} against the population. The sample mean is ${show(current.average)}.`}
                 />
             ),
             controls: (
-                <button type="button" className="btn btn-primary" onClick={() => setSample((n) => n + 1)}>
-                    Take another sample
-                </button>
+                <div className="flex w-full flex-col gap-2.5">
+                    <div>{anotherSample}</div>
+                    {sizeControl(1, [...SAMPLE_SIZE_PRESETS, SAMPLE_SIZE.max])}
+                </div>
             ),
         },
         {
             label: 'Several samples',
-            title: 'The average varies from sample to sample',
+            title: 'The sample mean varies from sample to sample',
             body: (
                 <p>
-                    Each row below is a separate sample of {members(size)}. The dots are its values and the bar marks
-                    its average. Every sample has a different average. The averages vary less than the single values do
+                    Each row below is a separate sample of {members(size)}. The dots are its values and the bar marks{' '}
+                    {XBAR}. Every sample has a different {XBAR}. The sample means vary less than the single values do
                     because each one combines high and low values. Click “Take {ROWS} more samples” below to see another
                     set.
                 </p>
@@ -203,19 +421,58 @@ export function AveragesWalkthrough(props: Props) {
                 </div>
             ),
             controls: (
-                <button type="button" className="btn btn-primary" onClick={() => setSample((n) => n + ROWS)}>
+                <button type="button" className="btn btn-primary" onClick={() => setSample((index) => index + ROWS)}>
                     Take {ROWS} more samples
                 </button>
             ),
         },
         {
-            label: 'Add sample averages',
-            title: 'Add sample averages to see their distribution',
+            label: 'The mean as a sum',
+            title: 'A sample mean is a sum of independent values divided by n',
+            body: (
+                <>
+                    <p>
+                        The values of a sample are written {tex('X_1, X_2, \\ldots, X_n')}. The sample mean adds them
+                        and divides by {N}. Each value is an independent draw from the same population. The first topic,{' '}
+                        <Link
+                            href="/concepts/normal-distributions-in-nature"
+                            className="text-series-1 underline underline-offset-2"
+                        >
+                            Why do normal distributions show up in nature?
+                        </Link>
+                        , shows that a sum of many small independent pieces follows a distribution close to normal. A
+                        sample mean is a sum of that kind. This is the reason its distribution is close to normal.
+                    </p>
+                    <p>
+                        The sum also gives the mean and the spread of {XBAR}. The expected value of a sum is the sum of
+                        the expected values. The variances of independent values add as well. Dividing a quantity by {N}{' '}
+                        divides its variance by {tex('n^2')}. The SD of {XBAR} is therefore {SE}.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-4">
+                    <SumCard values={current.values} average={current.average} show={show} />
+                    <PopulationChart
+                        population={population}
+                        heights={heights}
+                        moments={moments}
+                        sample={current}
+                        height={200}
+                        description={`Sample ${current.number} of ${members(size)} against the population. The sample mean is ${show(current.average)}.`}
+                    />
+                </div>
+            ),
+            controls: anotherSample,
+        },
+        {
+            label: 'Add sample means',
+            title: 'Add sample means to see their distribution',
             body: (
                 <p>
-                    Each dot below represents the average of one sample of {members(size)}. Click “Add 1” or “Add 5”
-                    below to add several at a time. Then use the larger buttons to add more and see how the averages are
-                    distributed. The distribution of the averages of all possible samples is called the sampling
+                    Each dot below represents the mean {XBAR} of one sample of {members(size)}. Click “Add 1” or “Add 5”
+                    below to add several at a time. Then use the larger buttons to add more and see how the sample means
+                    are distributed. The distribution of {XBAR} over all possible samples is called the sampling
                     distribution of the mean.
                 </p>
             ),
@@ -223,15 +480,15 @@ export function AveragesWalkthrough(props: Props) {
             controls: <HandControls {...pile} />,
         },
         {
-            label: 'Watch averages accumulate',
-            title: `Watch the averages of ${state.n.toLocaleString()} samples accumulate`,
+            label: 'Watch sample means accumulate',
+            title: `Watch the means of ${state.n.toLocaleString()} samples accumulate`,
             body: (
                 <p>
-                    Click “Play” below to watch the sample averages accumulate. Their distribution is centered on the
-                    population's mean. It is narrower than the population's distribution and closer to a normal curve
-                    even when the population is far from normal. An average far from the population's mean needs most of
-                    a sample's values to be high or most to be low, which is rare. Use “Population” below to switch
-                    populations or go back to the first step to draw one.
+                    Click “Play” below to watch the sample means accumulate. Their distribution is centered on {MU}. It
+                    is narrower than the population's distribution and closer to a normal curve even when the population
+                    is far from normal. A sample mean far from {MU} needs most of a sample's values to be high or most
+                    to be low, which is rare. Use “Population” below to switch populations or go back to the first step
+                    to draw one.
                 </p>
             ),
             figure: stacked(),
@@ -244,19 +501,27 @@ export function AveragesWalkthrough(props: Props) {
         },
         {
             label: 'Sample size',
-            title: 'Larger samples make the averages vary less and follow a normal distribution more closely',
+            title: 'Larger samples make the sample means vary less and follow a normal distribution more closely',
             body: (
                 <>
                     <p>
-                        With a sample size of 1, each average is a single value. The averages then follow the
-                        population's own distribution. As the sample size increases, the distribution of the averages
-                        narrows and its shape converges to a normal distribution. The convergence of the shape is the
-                        central limit theorem. Use “Sample size” below to change the number of values in each sample.
+                        With a sample size of 1, each sample mean is a single value. The sample means then follow the
+                        population's own distribution. As the sample size increases, the distribution of the sample
+                        means narrows and its shape converges to a normal distribution. The convergence of the shape is
+                        the central limit theorem. Use “Sample size” below to change the number of values in each
+                        sample.
                     </p>
                     <p>
-                        The SD of the sample averages measures how far a typical sample's average is from the
-                        population's mean. It equals the population's SD divided by the square root of the sample size.
-                        This quantity is called the standard error of the mean.
+                        The SD of {XBAR} measures how far a typical sample mean is from {MU}. It equals {SE} and is
+                        called the standard error of the mean.
+                    </p>
+                    <p>
+                        The shape converges at a known rate. The skewness of {XBAR} is the population's skewness divided
+                        by {tex('\\sqrt{n}')}. Excess kurtosis measures how heavy a distribution's tails are. It is 0
+                        for a normal distribution. The excess kurtosis of {XBAR} is the population's divided by {N}.
+                        Both go to 0 as {N} increases. Skewness approaches 0 more slowly. Four times the sample size
+                        only halves it. The table under the chart compares these expected values with the simulated
+                        sample means.
                     </p>
                 </>
             ),
@@ -289,10 +554,10 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The standard error decreases with the square root of the sample size. A sample four times as
-                        large has half the standard error.{' '}
+                        The standard error {SE} decreases with the square root of the sample size. A sample four times
+                        as large has half the standard error.{' '}
                         {moments &&
-                            `With this population the standard error is ${show(moments.sd / 2, 1)} at a sample size of 4, ${show(moments.sd / 4, 1)} at 16, and ${show(moments.sd / 8, 1)} at 64. `}
+                            `With this population the standard error is ${show(moments.sd / 2, 1)} at n = 4, ${show(moments.sd / 4, 1)} at n = 16, and ${show(moments.sd / 8, 1)} at n = 64. `}
                         Click the 4, 16, and 64 presets under “Sample size” below and compare the SD in the corner of
                         the chart.
                     </p>
@@ -322,34 +587,238 @@ export function AveragesWalkthrough(props: Props) {
             ),
         },
         {
+            label: 'Standardized means',
+            title: 'Standardized sample means approach the same standard normal distribution for every population',
+            body: (
+                <>
+                    <p>
+                        The sampling distribution of {XBAR} has a different center and width for each population and
+                        sample size. Standardizing removes those differences. Subtracting {MU} and dividing by the
+                        standard error gives {tex('z')}. Its mean is 0 and its SD is 1 for every population and every{' '}
+                        {N}.
+                    </p>
+                    <Tex className="text-[17px] text-ink">{String.raw`z = \dfrac{\bar{x} - \mu}{\sigma / \sqrt{n}}`}</Tex>
+                    <p>
+                        The first chart below shows the distribution of {tex('z')} with the standard normal
+                        distribution, {tex('N(0, 1)')}. The second is a normal Q–Q plot. Each point pairs a quantile of{' '}
+                        {tex('z')} with the same quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the two
+                        distributions agree. With a small {N} and a skewed population the points bend away from the line
+                        in the tails. As {N} increases they move onto the line for every population. Use “Sample size”
+                        and “Population” below to compare. Both charts use at most the first {Z_CAP.toLocaleString()}{' '}
+                        sample means.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <ChartLabel>
+                            z for samples of n = {size.toLocaleString()} {size === 1 ? member.one : member.many}
+                            {standardized.sample &&
+                                `: mean ${standardized.sample.mean.toFixed(2).replace('-', '−')}, SD ${standardized.sample.sd.toFixed(2)}`}
+                        </ChartLabel>
+                        <PileFigure
+                            example={zExample}
+                            run={zRun}
+                            state={state}
+                            total={Math.min(state.n, Z_CAP)}
+                            description={`${zCount.toLocaleString()} standardized sample means stacked by value, with the standard normal curve.`}
+                        />
+                    </div>
+                    <div className="flex min-w-0 flex-col gap-1">
+                        <ChartLabel>Normal Q–Q plot of z</ChartLabel>
+                        <QQPlot
+                            theoretical={normalQuantiles}
+                            observed={standardized.quantiles}
+                            description="A normal Q–Q plot of the standardized sample means against the standard normal distribution."
+                        />
+                    </div>
+                </div>
+            ),
+            controls: (
+                <div className="flex w-full flex-col gap-2">
+                    <KControl {...pile} />
+                    {picker}
+                </div>
+            ),
+        },
+        {
+            label: 'One sample, μ unknown',
+            title: 'One sample estimates both the mean and the standard error',
+            body: (
+                <>
+                    <p>
+                        The steps so far used {MU} and {SIGMA}, which are known here because the whole population is. A
+                        study usually observes one sample and nothing else. The sample mean {XBAR} estimates {MU}. The
+                        sample's standard deviation is written {S}. It estimates {SIGMA}.
+                    </p>
+                    <Tex className="text-[17px] text-ink">
+                        {String.raw`s = \sqrt{\dfrac{(X_1 - \bar{x})^2 + \cdots + (X_n - \bar{x})^2}{n - 1}}`}
+                    </Tex>
+                    <p>
+                        Replacing {SIGMA} with {S} gives the estimated standard error {SE_HAT}. The population is hidden
+                        below. Sample {sample + 1} of {members(intervalSize)} has a sample mean of {show(lone.average)}{' '}
+                        and an {S} of {show(lone.sd)}. Its estimated standard error is {show(loneError, 1)}. The bar
+                        marks {XBAR} plus and minus that amount. Click “Take another sample” below to see how the
+                        estimates change. A sample needs at least 2 values to have an {S}.
+                    </p>
+                </>
+            ),
+            figure: (
+                <PopulationChart
+                    population={population}
+                    heights={heights}
+                    hidden
+                    sample={lone}
+                    interval={{
+                        from: lone.average - loneError,
+                        to: lone.average + loneError,
+                        label: 'x̄ ± s/√n',
+                    }}
+                    description={`Sample ${sample + 1} of ${members(intervalSize)} with the population hidden. The sample mean is ${show(lone.average)} and its estimated standard error is ${show(loneError, 1)}.`}
+                />
+            ),
+            controls: (
+                <div className="flex w-full flex-col gap-2.5">
+                    <div>{anotherSample}</div>
+                    {sizeControl(2)}
+                </div>
+            ),
+        },
+        {
+            label: 'Confidence intervals',
+            title: 'For large samples about 95% of the intervals x̄ ± 1.96 s/√n contain μ',
+            body: (
+                <>
+                    <p>
+                        For a large enough {N} the sampling distribution of {XBAR} is close to normal with mean {MU} and
+                        SD {SE}. In a normal distribution 95% of values are within {Z_95} SDs of the mean. About 95% of
+                        samples therefore have {XBAR} within {Z_95} standard errors of {MU}. For each of those samples
+                        the interval below contains {MU} as long as {S} is close to {SIGMA}.
+                    </p>
+                    <Tex className="text-[17px] text-ink">{String.raw`\bar{x} \pm 1.96 \, \dfrac{s}{\sqrt{n}}`}</Tex>
+                    <p>
+                        This is a 95% confidence interval. It uses only the sample. Each bar below represents the
+                        interval from one sample. Its dot marks {XBAR}. Red bars miss {MU}. The 95% describes the
+                        procedure over many samples. A single interval either contains {MU} or does not. Click “Take{' '}
+                        {LADDER} more samples” below for another set. The table counts the intervals from all{' '}
+                        {state.n.toLocaleString()} samples. With a small {N} the share is below 95%. It approaches 95%
+                        as {N} increases. Use “Sample size” below to compare 10 with 100.
+                    </p>
+                </>
+            ),
+            figure: intervals,
+            controls: (
+                <div className="flex w-full flex-col gap-2.5">
+                    <div>{moreIntervals}</div>
+                    {sizeControl(2)}
+                    <CountControl {...pile} />
+                    {picker}
+                </div>
+            ),
+        },
+        {
+            label: 'Small samples',
+            title: 'Intervals from small samples of a skewed population contain μ less often than 95%',
+            body: (
+                <>
+                    <p>
+                        The interval rests on two approximations. The sampling distribution of {XBAR} is close to
+                        normal. The sample's standard deviation {S} is close to {SIGMA}. Both are poor for a small
+                        sample from a skewed population. Click “Household income, n = 5” below. With the multiplier{' '}
+                        {Z_95} the share of intervals that contain {MU} is then well below 95%.
+                    </p>
+                    <p>
+                        A partial fix replaces {Z_95} with a larger multiplier from Student's t distribution with{' '}
+                        {tex('n - 1')} degrees of freedom. For samples of {intervalSize.toLocaleString()} the multiplier
+                        is {tMultiplier.toFixed(3)}. It allows for the error in estimating {SIGMA} with {S}. It makes
+                        the coverage exactly 95% when the population is normal. It does not allow for skewness. Use
+                        “Multiplier” below to compare the two. Increasing {N} with “Sample size” brings the coverage of
+                        both toward 95%.
+                    </p>
+                </>
+            ),
+            figure: intervals,
+            controls: (
+                <div className="flex w-full flex-col gap-2.5">
+                    <div className="flex flex-wrap gap-2.5">
+                        <button
+                            type="button"
+                            className="btn btn-primary"
+                            onClick={() => update({ population: 'income', heights: null, k: 5 })}
+                        >
+                            Household income, n = 5
+                        </button>
+                        {moreIntervals}
+                    </div>
+                    {multiplierControl}
+                    {sizeControl(2)}
+                    {picker}
+                </div>
+            ),
+        },
+        {
             label: 'Polls',
-            title: "A poll's margin of error comes from the standard error",
+            title: "A poll's margin of error is half the width of a 95% confidence interval",
             body: (
                 <>
                     <p>
                         A poll is a sample. Each answer counts as 1 if it supports a candidate and 0 if it does not. The
-                        candidate's share in the poll is the average of those values. The margin of sampling error
+                        candidate's share in the poll is the sample mean of those values. The margin of sampling error
                         describes how close a poll's result is expected to be to the value in the full population. At
                         the 95% confidence level, about 95 of 100 polls run the same way would be within the margin{' '}
                         <Cite id="mercer2016" />.
                     </p>
                     <p>
-                        In a normal distribution 95% of values are within {Z_95} SDs of the mean. The margin of error is
-                        therefore {Z_95} standard errors. When support is near 50%, a single answer has an SD of 0.5. A
-                        poll of 1,000 people then has a standard error of 0.5 / √1,000, or{' '}
+                        The margin of error is the {Z_95} standard errors on each side of the sample mean in a 95%
+                        confidence interval. When support is near 50%, the answers have an SD close to 0.5. A poll of
+                        1,000 people then has a standard error of 0.5 / √1,000, or{' '}
                         {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of error is{' '}
                         {marginOfError(1000)} points. This calculation assumes a simple random sample.
                     </p>
-                    <PollMargins />
                 </>
             ),
             sources: ['mercer2016'],
-            figure: stacked({ plain: true }),
+            figure: <PollMargins />,
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
+    const dot =
+        state.step >= POLLS_STEP
+            ? undefined
+            : state.step > INTERVAL_STEPS_FROM
+              ? "bar = one sample's 95% interval"
+              : state.step === STANDARDIZE_STEP
+                ? 'dot = one standardized sample mean'
+                : state.step >= HAND_STEP && state.step < STANDARDIZE_STEP
+                  ? `dot = the mean of ${size.toLocaleString()} ${size === 1 ? valueOf.one : valueOf.many}`
+                  : `dot = one ${valueOf.one}`;
+    const facts: ContextFact[] = [
+        { name: 'Population', value: `${population.label}${edited ? ' (edited)' : ''}` },
+        { name: 'Unit', value: population.unit },
+        {
+            name: 'Sample size',
+            value: `n = ${(state.step >= INTERVAL_STEPS_FROM ? intervalSize : size).toLocaleString()}`,
+        },
+        ...(dot ? [{ name: 'Mark', value: dot }] : []),
+    ];
+
+    return (
+        <>
+            <ContextBar facts={facts} />
+            <div style={WALKTHROUGH_OFFSETS}>
+                <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />
+            </div>
+        </>
+    );
 }
+
+// The step list sticks just under the context bar. A scrolled-to heading stops
+// lower, so the step count and the Share button above it stay in view.
+const WALKTHROUGH_OFFSETS = { '--walkthrough-top': '3.25rem', '--walkthrough-scroll-top': '7.5rem' } as CSSProperties;
+
+const chip = (active: boolean) =>
+    `rounded-full border-2 px-3 py-0.5 text-sm font-semibold ${active ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`;
 
 const standardErrorOfShare = (size: number) => 0.5 / Math.sqrt(size);
 const marginOfError = (size: number) => (100 * Z_95 * standardErrorOfShare(size)).toFixed(1);
@@ -394,12 +863,13 @@ function PopulationCaption({ id, edited }: { id: PopulationId; edited: boolean }
                 µg/dL or more.
             </>
         ),
+        lol: <>A made-up population shaped like the letters LOL. Its values are counts of laughs.</>,
     };
 
     return (
         <p>
             {captions[id]}
-            {edited && ' The chart below has been edited and no longer shows these data.'}
+            {edited && ' The chart below has been edited and no longer shows this population.'}
         </p>
     );
 }
@@ -414,14 +884,12 @@ interface PickerProps {
 function PopulationPicker({ state, update }: PickerProps) {
     const edited = state.heights !== null;
     const bins = findPopulation(state.population).heights.length;
-    const chip = (active: boolean) =>
-        `rounded-full border-2 px-3 py-0.5 text-sm font-semibold ${active ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`;
 
     return (
         <div className="flex w-full flex-col gap-2">
             <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Population">
                 <span className="pr-1 text-sm font-semibold text-ink-2">Population</span>
-                {POPULATIONS.map((option) => (
+                {DATA_POPULATIONS.map((option) => (
                     <button
                         key={option.id}
                         type="button"
@@ -445,10 +913,51 @@ function PopulationPicker({ state, update }: PickerProps) {
                         {shape.label}
                     </button>
                 ))}
+                <button
+                    type="button"
+                    className={chip(state.population === 'lol' && !edited)}
+                    aria-pressed={state.population === 'lol' && !edited}
+                    onClick={() => update({ population: 'lol', heights: null })}
+                >
+                    LOL
+                </button>
                 <button type="button" className="btn ml-2" onClick={() => update({ heights: null })} disabled={!edited}>
                     Restore the data
                 </button>
             </div>
+        </div>
+    );
+}
+
+interface SumCardProps {
+    values: ArrayLike<number>;
+    average: number;
+    show: (value: number, extra?: number) => string;
+}
+
+// The sample mean written out as a sum, and what the sum implies for its mean and spread.
+function SumCard({ values, average, show }: SumCardProps) {
+    const shown = Array.from({ length: Math.min(3, values.length) }, (_, i) => show(values[i]));
+    const sum = shown.join(' + ') + (values.length > 3 ? ` + … + ${show(values[values.length - 1])}` : '');
+    const lines = [
+        String.raw`\bar{x} = \dfrac{X_1 + X_2 + \cdots + X_n}{n}`,
+        String.raw`E[\bar{x}] = \dfrac{E[X_1] + \cdots + E[X_n]}{n} = \dfrac{n\mu}{n} = \mu`,
+        String.raw`\operatorname{Var}(\bar{x}) = \dfrac{\operatorname{Var}(X_1) + \cdots + \operatorname{Var}(X_n)}{n^2} = \dfrac{n\sigma^2}{n^2} = \dfrac{\sigma^2}{n}`,
+        String.raw`\operatorname{SD}(\bar{x}) = \sqrt{\dfrac{\sigma^2}{n}} = \dfrac{\sigma}{\sqrt{n}}`,
+    ];
+
+    return (
+        <div className="flex flex-col gap-3 rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
+            {lines.map((line) => (
+                <div key={line} className="overflow-x-auto overflow-y-hidden py-0.5">
+                    <Tex className="text-[16px] text-ink">{line}</Tex>
+                </div>
+            ))}
+            {values.length > 0 && (
+                <p className="font-mono text-xs">
+                    This sample: ({sum}) / {values.length.toLocaleString()} = {show(average)}
+                </p>
+            )}
         </div>
     );
 }
@@ -459,53 +968,125 @@ interface CardProps {
     show: (value: number, extra?: number) => string;
 }
 
-// The standard error's formula with this population's numbers, and the
-// expected moments of the averages against those of the averages shown.
+// The standard error with this population's numbers, and the expected moments
+// of the sample mean against those of the simulated sample means.
 function StandardErrorCard({ run, size, show }: CardProps) {
     const { populationMoments: moments, theory, sample } = run;
     if (!moments || !theory) return null;
 
-    const rows: [string, keyof Moments][] = [
-        ['Mean', 'mean'],
-        ['Standard deviation', 'sd'],
-        ['Skewness', 'skewness'],
+    const number = (value: number) => value.toFixed(2).replace('-', '−');
+    const rows: { label: string; formula: string; expected: string; shown: string }[] = [
+        {
+            label: 'Mean',
+            formula: String.raw`\mu`,
+            expected: show(theory.mean, 1),
+            shown: sample ? show(sample.mean, 1) : '–',
+        },
+        {
+            label: 'SD',
+            formula: String.raw`\sigma/\sqrt{n}`,
+            expected: show(theory.sd, 1),
+            shown: sample ? show(sample.sd, 1) : '–',
+        },
+        {
+            label: 'Skewness',
+            formula: String.raw`\text{population's}/\sqrt{n}`,
+            expected: number(theory.skewness),
+            shown: sample ? number(sample.skewness) : '–',
+        },
+        {
+            label: 'Excess kurtosis',
+            formula: String.raw`\text{population's}/n`,
+            expected: number(theory.kurtosis),
+            shown: sample ? number(sample.kurtosis) : '–',
+        },
     ];
-    const display = (key: keyof Moments, value: number) =>
-        key === 'skewness' ? value.toFixed(2).replace('-', '−') : show(value, 1);
 
     return (
         <div className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-4 py-3 text-[15px] text-ink-2">
-            <Tex className="text-[17px] leading-relaxed text-ink">
-                {String.raw`\text{standard error} = \frac{\text{population SD}}{\sqrt{\text{sample size}}}`}
-            </Tex>
             <p>
-                The population's SD is {show(moments.sd, 1)} and the sample size is {size.toLocaleString()}. The
-                standard error is {show(moments.sd, 1)} / √{size.toLocaleString()} = {show(theory.sd, 1)}.
+                The population has σ = {show(moments.sd, 1)}, skewness {number(moments.skewness)}, and excess kurtosis{' '}
+                {number(moments.kurtosis)}. With n = {size.toLocaleString()} the standard error is {show(moments.sd, 1)}{' '}
+                / √{size.toLocaleString()} = {show(theory.sd, 1)}.
             </p>
-            <table className="mt-1 w-full font-mono text-xs tabular-nums">
-                <caption className="sr-only">
-                    Expected mean, standard deviation, and skewness of the sample averages compared with the sample
-                    averages shown
-                </caption>
+            <div className="overflow-x-auto">
+                <table className="mt-1 w-full font-mono text-xs tabular-nums">
+                    <caption className="sr-only">
+                        Expected mean, standard deviation, skewness, and excess kurtosis of the sample mean compared
+                        with the simulated sample means
+                    </caption>
+                    <thead>
+                        <tr className="text-left text-ink-3">
+                            <th scope="col" className="py-0.5 font-normal">
+                                sample mean
+                            </th>
+                            <th scope="col" className="hidden px-2 py-0.5 text-left font-normal sm:table-cell">
+                                formula
+                            </th>
+                            <th scope="col" className="py-0.5 text-right font-normal">
+                                expected
+                            </th>
+                            <th scope="col" className="py-0.5 pl-3 text-right font-normal">
+                                simulated
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map((row) => (
+                            <tr key={row.label} className="border-t border-rule">
+                                <th scope="row" className="py-0.5 text-left font-normal">
+                                    {row.label}
+                                </th>
+                                <td className="hidden px-2 py-0.5 text-ink sm:table-cell">
+                                    <Tex>{row.formula}</Tex>
+                                </td>
+                                <td className="py-0.5 text-right text-ink">{row.expected}</td>
+                                <td className="py-0.5 pl-3 text-right text-ink">{row.shown}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    );
+}
+
+interface CoverageRow {
+    label: string;
+    hits: string;
+    share: string;
+    // The row for the multiplier the bars above are drawn with.
+    active: boolean;
+}
+
+// How many intervals contain μ: among the bars shown, and among every sample under each multiplier.
+function CoverageTable({ rows }: { rows: CoverageRow[] }) {
+    return (
+        <div className="overflow-x-auto">
+            <table className="font-mono text-xs text-ink-2 tabular-nums">
+                <caption className="sr-only">Intervals that contain the population's mean</caption>
                 <thead>
                     <tr className="text-left text-ink-3">
-                        <th scope="col" className="py-0.5 font-normal" />
-                        <th scope="col" className="py-0.5 text-right font-normal">
-                            expected
+                        <th scope="col" className="py-0.5 pr-4 font-normal" />
+                        <th scope="col" className="py-0.5 pr-4 text-right font-normal">
+                            contain μ
                         </th>
                         <th scope="col" className="py-0.5 text-right font-normal">
-                            shown
+                            share
                         </th>
                     </tr>
                 </thead>
-                <tbody>
-                    {rows.map(([label, key]) => (
-                        <tr key={key} className="border-t border-rule">
-                            <th scope="row" className="py-0.5 text-left font-normal">
-                                {label}
+                <tbody aria-live="off">
+                    {rows.map((row) => (
+                        <tr key={row.label} className={`border-t border-rule ${row.active ? 'text-ink' : ''}`}>
+                            <th
+                                scope="row"
+                                className={`py-1 pr-4 text-left ${row.active ? 'font-semibold' : 'font-normal'}`}
+                            >
+                                {row.label}
                             </th>
-                            <td className="py-0.5 text-right text-ink">{display(key, theory[key])}</td>
-                            <td className="py-0.5 text-right text-ink">{sample ? display(key, sample[key]) : '–'}</td>
+                            <td className="py-1 pr-4 text-right">{row.hits}</td>
+                            <td className={`py-1 text-right ${row.active ? 'font-semibold' : ''}`}>{row.share}</td>
                         </tr>
                     ))}
                 </tbody>
