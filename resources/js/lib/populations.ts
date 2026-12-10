@@ -91,25 +91,33 @@ const LEAD = [
 ].map((count, bin) => ({ from: bin / 10, to: (bin + 1) / 10, count }));
 
 // A made-up population whose histogram spells LOL, in bins of 1 laugh from 0
-// to 120. Each L is a tall narrow stem with a low foot to its right. The O is
-// two tall walls with a low middle, since a histogram cannot enclose a hole.
+// to 120. Each L is a tall narrow stem with a low foot to its right. The O is a
+// wide block with rounded top corners.
 const LOL_STEM = 0.95;
 const LOL_FOOT = 0.2;
-const LOL_MIDDLE = 0.32;
-const LOL_LETTERS: [width: number, height: number][] = [
-    [9, 0],
-    [7, LOL_STEM],
-    [17, LOL_FOOT],
-    [10, 0],
-    [7, LOL_STEM],
-    [15, LOL_MIDDLE],
-    [7, LOL_STEM],
-    [10, 0],
-    [7, LOL_STEM],
-    [17, LOL_FOOT],
-    [14, 0],
+const O_WIDTH = 29;
+// The corners round over this many bins and drop this share of the height at the edge.
+const O_CORNER = 6;
+const O_CORNER_DROP = 0.45;
+const roundedBlock = (width: number, height: number) =>
+    Array.from({ length: width }, (_, i) => {
+        const fromEdge = Math.min(i, width - 1 - i) + 0.5;
+        if (fromEdge >= O_CORNER) return height;
+        const dx = (O_CORNER - fromEdge) / O_CORNER;
+        return height * (1 - O_CORNER_DROP * (1 - Math.sqrt(1 - dx * dx)));
+    });
+const run = (width: number, height: number) => Array.from({ length: width }, () => height);
+const LOL = [
+    ...run(9, 0),
+    ...run(7, LOL_STEM),
+    ...run(17, LOL_FOOT),
+    ...run(10, 0),
+    ...roundedBlock(O_WIDTH, LOL_STEM),
+    ...run(10, 0),
+    ...run(7, LOL_STEM),
+    ...run(17, LOL_FOOT),
+    ...run(14, 0),
 ];
-const LOL = LOL_LETTERS.flatMap(([width, height]) => Array.from({ length: width }, () => height));
 
 export const POPULATIONS: Population[] = [
     {
