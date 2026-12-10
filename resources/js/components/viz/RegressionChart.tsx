@@ -249,33 +249,39 @@ export function RegressionChart(props: Props) {
                             />
                         ))}
                     </g>
-                    {shapes.map(
-                        ({ slice, px, direction, peak }) =>
-                            slice.caption && (
-                                <text
-                                    key={slice.key}
-                                    textAnchor={direction > 0 ? 'start' : 'end'}
-                                    className="fill-ink stroke-card font-mono text-[11px] [paint-order:stroke]"
-                                    strokeWidth={3}
-                                >
-                                    {slice.caption.map((line, i) => (
-                                        <tspan
-                                            key={line}
-                                            x={px + direction * (peak + 6)}
-                                            y={
-                                                Math.max(
-                                                    top + 10,
-                                                    Math.min(bottom - 18, y(slice.mean + 1.5 * slice.sd)),
-                                                ) +
-                                                i * 13
-                                            }
-                                        >
-                                            {line}
-                                        </tspan>
-                                    ))}
-                                </text>
-                            ),
-                    )}
+                    {shapes.map(({ slice, px, direction, peak }) => {
+                        if (!slice.caption) return null;
+                        const left = px + direction * (peak + 6);
+                        const clamp = (value: number) => Math.max(top + 10, Math.min(bottom - 18, value));
+                        // Above the line by default. Below the curve when a handle would sit under the text.
+                        const above = clamp(y(slice.mean + 1.5 * slice.sd));
+                        const width = 7 * Math.max(...slice.caption.map((line) => line.length));
+                        const hitsHandle = handles.some((handle) => {
+                            const hx = x(handle.x);
+                            const inX =
+                                direction > 0
+                                    ? hx > left - 10 && hx < left + width + 10
+                                    : hx < left + 10 && hx > left - width - 10;
+                            const hy = y(handle.y);
+                            return inX && hy > above - 22 && hy < above + 13 * slice.caption!.length + 8;
+                        });
+                        const firstLine = hitsHandle ? clamp(y(slice.mean - 2.2 * slice.sd)) : above;
+
+                        return (
+                            <text
+                                key={slice.key}
+                                textAnchor={direction > 0 ? 'start' : 'end'}
+                                className="fill-ink stroke-card font-mono text-[11px] [paint-order:stroke]"
+                                strokeWidth={3}
+                            >
+                                {slice.caption.map((line, i) => (
+                                    <tspan key={line} x={left} y={firstLine + i * 13}>
+                                        {line}
+                                    </tspan>
+                                ))}
+                            </text>
+                        );
+                    })}
                 </svg>
                 {onSliceMove &&
                     sliceRange &&
