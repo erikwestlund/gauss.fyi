@@ -18,6 +18,8 @@ interface Props {
     curve: { xs: Float64Array; density: Float64Array; mean: number; sd: number };
     unit: string;
     digits: number;
+    // Formats a value with its unit, for units that are not a plain suffix (such as dollars).
+    format?: (value: number, places: number) => string;
     item: { one: string; many: string };
     redrawKey: string;
     description: string;
@@ -51,9 +53,8 @@ export function DotPile(props: Props) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const [hoverBin, setHoverBin] = useState<number>();
 
-    const plotWidth = width - MARGIN.left - MARGIN.right;
     const base = HEIGHT - MARGIN.bottom;
-    const binWidth = fitBinWidth(domain[1] - domain[0], plotWidth, base - MARGIN.top, total, curve.sd);
+    const { plotWidth, binWidth, bins, binPx, x } = pileScale(domain, width, total, curve.sd);
 
     // The y scale holds the tallest pile of the full run, so dots keep their size while they arrive.
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
@@ -64,13 +65,9 @@ export function DotPile(props: Props) {
         return Math.max(Math.max(0, ...all) * 1.05, expected * 1.2, 10);
     }, [values, received, center, domain, binWidth, total, curve.sd]);
 
-    const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
-    const binPx = plotWidth / bins;
     const dotStep = Math.min(binPx, (base - MARGIN.top) / Math.max(1, maxCount));
     const radius = Math.min(binPx, dotStep) * 0.46;
 
-    // Bin b is centered on domain[0] + b·width.
-    const x = (value: number) => MARGIN.left + ((value - domain[0]) / binWidth + 0.5) * binPx;
     const binX = (bin: number) => MARGIN.left + (bin + 0.5) * binPx;
     const pileTop = (count: number) => base - dotStep * count;
 
@@ -134,12 +131,17 @@ export function DotPile(props: Props) {
         [curve, shown, dotStep, binWidth, width, domain],
     );
 
-    const ticks = tickValues(domain);
-    const tickDigits = ticks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
-    const tickLabel = (value: number) => format(value, tickDigits);
     const narrow = width < NARROW;
     const format = (value: number, places = digits) =>
-        unit === '″' ? `${value.toFixed(places)}″` : `${value.toFixed(places)} ${unit}`;
+        props.format
+            ? props.format(value, places)
+            : unit === '″'
+              ? `${value.toFixed(places)}″`
+              : `${value.toFixed(places)} ${unit}`;
+    const allTicks = tickValues(domain);
+    const tickDigits = allTicks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
+    const tickLabel = (value: number) => format(value, tickDigits);
+    const ticks = fitTicks(allTicks, tickLabel, plotWidth);
 
     const onPointerMove = (event: PointerEvent<SVGRectElement>) => {
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -442,6 +444,19 @@ function nearestIndex(points: [number, number][], targetX: number): number {
     return best;
 }
 
+// The pile's horizontal layout for a chart `width` pixels wide. A figure drawn
+// above or below the pile uses the same `x` to line up with it.
+export function pileScale(domain: [number, number], width: number, total: number, sd: number) {
+    const plotWidth = width - MARGIN.left - MARGIN.right;
+    const binWidth = fitBinWidth(domain[1] - domain[0], plotWidth, HEIGHT - MARGIN.bottom - MARGIN.top, total, sd);
+    const bins = Math.round((domain[1] - domain[0]) / binWidth) + 1;
+    const binPx = plotWidth / bins;
+    // Bin b is centered on domain[0] + b·width.
+    const x = (value: number) => MARGIN.left + ((value - domain[0]) / binWidth + 0.5) * binPx;
+
+    return { plotWidth, binWidth, bins, binPx, x };
+}
+
 // Picks a bin width so dots in neighboring bins roughly touch: wide bins with
 // tiny dots look like thin columns, and narrow bins make ragged piles.
 function fitBinWidth(span: number, plotWidth: number, plotHeight: number, total: number, sd: number): number {
@@ -466,9 +481,29 @@ function dot(context: CanvasRenderingContext2D, x: number, y: number, radius: nu
     context.fill();
 }
 
-function tickValues([lo, hi]: [number, number]): number[] {
+// For spans past 400 (dollars, say): the smallest 1, 2, or 5 × 10ⁿ step that gives at most 8 ticks.
+function wideStep(span: number): number {
+    for (let power = 100; ; power *= 10) {
+        const step = [1, 2, 5].map((m) => m * power).find((candidate) => span / candidate <= 8);
+        if (step) return step;
+    }
+}
+
+// Drops every other tick until the labels fit side by side.
+export function fitTicks(ticks: number[], label: (tick: number) => string, plotWidth: number): number[] {
+    const widest = Math.max(...ticks.map((tick) => label(tick).length)) * TICK_CHAR + 10;
+    let fitted = ticks;
+    while (fitted.length > 2 && fitted.length * widest > plotWidth) fitted = fitted.filter((_, i) => i % 2 === 0);
+
+    return fitted;
+}
+
+// The width of one character of an 11px monospace tick label.
+const TICK_CHAR = 6.7;
+
+export function tickValues([lo, hi]: [number, number]): number[] {
     const span = hi - lo;
-    const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50].find((candidate) => span / candidate <= 8) ?? 100;
+    const step = [0.25, 0.5, 1, 2, 5, 10, 20, 50].find((candidate) => span / candidate <= 8) ?? wideStep(span);
     const ticks = [];
     for (let t = Math.ceil(lo / step) * step; t <= hi + 1e-9; t += step) ticks.push(Math.round(t / step) * step);
 
