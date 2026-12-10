@@ -39,13 +39,24 @@ ${rules}
 
 ${projectRules}
 
+Erik's corrections in the rules above show what he rejects. Read every sentence and every heading on its own, and check each one against this list. Earlier reviews missed these, so treat them as the most important checks:
+
+1. Commas. Remove any comma the sentence reads correctly without. Split two clauses joined by ", and", ", so", or ", while" into two sentences, or join short ones with a bare "and". Keep the Oxford comma in lists of three or more.
+2. Third person. Explanations do not address the reader as "you". Imperative instructions for a control ("Click “Play” below") are fine.
+3. Staged scenarios. Sentences that open with "Put", "Imagine", "Suppose", or "Picture" and then describe the result get rewritten to describe the result directly.
+4. Personified data. Dots, draws, samples, and data do not arrive, land, end up, collect, or show up.
+5. Headings say the fact plainly ("Height is partially genetic"). No idioms or indirect phrasings ("Height runs partly in families").
+6. Roundabout subjects. Make the thing the subject ("Some variants are linked to height") instead of a locator ("At some of these places").
+
+Propose an edit for every sentence that breaks a rule. Many edits are normal. Propose nothing only for text that passes every check.
+
 Return proposed edits as JSON. For each edit:
 - "file": the path exactly as given after "=== FILE:".
 - "find": an exact substring of that file, copied character for character, long enough to occur only once.
 - "replace": the replacement text.
 - "rule": the rule the edit applies, in a few words.
 
-Keep every fact, date, number, unit, and name exactly as written. Keep button and label text short enough for its place. If the text already follows the rules, propose nothing. Do not use any tools.
+Keep every fact, date, number, unit, and name exactly as written. Keep button and label text short enough for its place. Do not use any tools.
 
 ${sources}`;
 

@@ -152,7 +152,7 @@ export const EXAMPLES: Example[] = [
         formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
         rules: (k) => [
             'Each source is off by any amount between −0.5″ and +0.5″. Every amount is equally likely.',
-            `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
+            `The combined spread is √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
         ],
     },
     {

@@ -33,7 +33,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
     const miss = errors.reduce((sum, error) => sum + error, 0);
     const current = { number: sighting + 1, errors };
     const signed = (value: number) => `${value >= 0 ? '+' : '−'}${run.format(Math.abs(value))}`;
-    const description = `${run.shown} sightings stacked by how far they missed, with the normal curve that has the same mean and standard deviation.`;
+    const description = `${run.shown} sightings stacked by measurement error, with the normal curve that has the same mean and standard deviation.`;
 
     const nextSighting = (
         <button type="button" className="btn btn-primary" onClick={() => setSighting((n) => n + 1)}>
@@ -47,8 +47,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'A star has one true position',
             body: (
                 <p>
-                    Astronomers record where a star sits in the sky. This star has one true east–west position, marked
-                    at 0. Distances are in arcseconds (″), each 1/3600 of a degree.
+                    Astronomers record a star's position in the sky. This star has one true east–west position marked at
+                    0. Distances are in arcseconds (″). One arcsecond is 1/3600 of a degree.
                 </p>
             ),
             figure: <SkyRuler />,
@@ -67,15 +67,14 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Many small errors',
-            title: 'A miss is many small errors added together',
+            title: 'A measurement error is many small errors added together',
             body: (
                 <>
                     <p>
                         In 1837 the engineer Gotthilf Hagen proposed that every measurement error is the sum of many
-                        small, independent errors <Cite id="hald1998" />. Here, {state.k} sources each push the sighting
-                        by up to 0.5″ in either direction, with every amount equally likely. Some push right and some
-                        push left, so they partly cancel. Click “Take another sighting” below to see a different mix of
-                        errors.
+                        small, independent errors <Cite id="hald1998" />. Here {state.k} sources each push the sighting
+                        by up to 0.5″ in either direction. Every amount is equally likely. Some push right and some push
+                        left. They partly cancel. Click “Take another sighting” below to see a different mix of errors.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -102,9 +101,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Click “Play” below to watch how errors in each sighting accumulate into a bell shape. Most sightings
-                    are close to the star's true position, but some miss by a great deal. A large miss needs most of the
-                    errors to push the same direction, which is rare. Use “Sightings” and “Speed” below to set how many
-                    to add and how fast to show them.
+                    are close to the star's true position, but some miss by a great deal. A large total error needs most
+                    of the errors to push in the same direction, which is rare. Use “Sightings” and “Speed” below to set
+                    how many to add and how fast to show them.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -115,10 +114,10 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'As sources of error increase, the total error converges to a normal distribution',
             body: (
                 <p>
-                    With one source of error, every miss between −0.5″ and +0.5″ is equally likely, so the errors follow
-                    a uniform distribution. With two, the errors follow a triangular distribution. By six, the
-                    distribution closely follows the normal curve. More sources make the match closer still. Use
-                    “Sources of error” below to change the number of sources of error.
+                    With one source of error, every value between −0.5″ and +0.5″ is equally likely. The errors follow a
+                    uniform distribution. With two the errors follow a triangular distribution. By six the distribution
+                    closely follows the normal curve. More sources make the match closer still. Use “Sources of error”
+                    below to change the number of sources.
                 </p>
             ),
             figure: (
@@ -156,8 +155,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                 <>
                     <p>
                         In 1801 Giuseppe Piazzi found the dwarf planet Ceres and then lost it behind the Sun. Carl
-                        Friedrich Gauss, then 24, used Piazzi's few imperfect sightings to compute its orbit.
-                        Astronomers found Ceres again close to where he predicted <Cite id="teets1999" />.
+                        Friedrich Gauss was 24 at the time. He used Piazzi's few imperfect sightings to compute its
+                        orbit. Astronomers found Ceres again close to where he predicted <Cite id="teets1999" />.
                     </p>
                     <p>
                         In 1809 Gauss published the method. He tied the normal curve to measurement error. The normal
@@ -167,9 +166,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                     </p>
                     {run.sample && run.theory && (
                         <p>
-                            Here, the average of {run.shown.toLocaleString()} sightings is {signed(run.sample.mean)}{' '}
-                            from the true position. A typical single sighting misses by about{' '}
-                            {run.format(run.theory.sd)}.
+                            Here the average of {run.shown.toLocaleString()} sightings is {signed(run.sample.mean)} from
+                            the true position. A typical single sighting misses by about {run.format(run.theory.sd)}.
                         </p>
                     )}
                 </>

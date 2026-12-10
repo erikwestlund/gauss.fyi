@@ -26,7 +26,7 @@ export function PersonFigure({ height, average, range = [140, 190] }: Props) {
             width={WIDTH}
             height={HEIGHT}
             role="img"
-            aria-label={`A person ${height.toFixed(0)} cm tall; the average is ${average} cm.`}
+            aria-label={`A person is ${height.toFixed(0)} cm tall. The average is ${average} cm.`}
         >
             <Sketch drawable={sketch.line(40, TOP, 40, BOTTOM, { strokeWidth: 1.6 })} />
             {ticks.map((tick) => (

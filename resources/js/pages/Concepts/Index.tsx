@@ -13,7 +13,8 @@ export default function Index({ concepts }: Props) {
             <div className="flex max-w-2xl flex-col gap-3">
                 <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">Topics</h1>
                 <p className="text-lg text-ink-2">
-                    Each topic sets up a process that generates data. Change the process and watch what the data does.
+                    Each topic sets up a process that generates data. Change the process to see how the distribution
+                    changes.
                 </p>
             </div>
             <ol className="grid gap-3 sm:grid-cols-2">

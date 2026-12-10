@@ -67,8 +67,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: 'A drop of ink spreads by itself',
             body: (
                 <p>
-                    A drop of ink in still water spreads, even though nothing stirs it. Water molecules are always
-                    moving, and they push each particle of ink in random directions.
+                    A drop of ink in still water spreads even though nothing stirs it. Water molecules are always moving
+                    and push each particle of ink in random directions.
                 </p>
             ),
             figure: <InkTank positions={STARTING_DROP} />,
@@ -78,11 +78,11 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: 'Each bump moves a particle a little',
             body: (
                 <p>
-                    When water molecules hit an ink particle, it moves a short distance. In this simulation each bump
-                    moves it up to 1 mm left or right, and every distance in that range is equally likely. Bumps come
-                    from every direction, so they do not add up to a steady drift. After {bumps}{' '}
-                    {bumps === 1 ? 'bump' : 'bumps'}, this particle is {signedMm(position(bumps))} from where it
-                    started. Click “Bump once” below to move it one bump at a time.
+                    An ink particle moves a short distance when water molecules hit it. In this simulation each bump
+                    moves it up to 1 mm left or right. Every distance in that range is equally likely. Bumps come from
+                    every direction and so do not add up to a steady drift. After {bumps}{' '}
+                    {bumps === 1 ? 'bump' : 'bumps'} this particle is {signedMm(position(bumps))} from where it started.
+                    Click “Bump once” below to move it one bump at a time.
                 </p>
             ),
             figure: <WalkTrace steps={moves} upTo={bumps} format={signedMm} />,
@@ -112,14 +112,14 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         },
         {
             label: "One particle's path",
-            title: 'Follow one particle',
+            title: "One particle's position is the sum of many random moves",
             body: (
                 <>
                     <p>
                         After {state.k} bumps, particle {particle + 1} is {signedMm(position(moves.length))} from where
-                        it started. Every move is random, so its final position is a sum of many small random moves. A
-                        path of random moves like this is called a random walk. Click “Follow another particle” below to
-                        see a different path.
+                        it started. Its final position is the sum of many small random moves. A path of random moves
+                        like this is called a random walk. Click “Follow another particle” below to see a different
+                        path.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -145,13 +145,13 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch the cloud form',
+            label: 'Watch particles spread',
             title: `Watch ${state.n.toLocaleString()} particles spread`,
             body: (
                 <p>
-                    Click “Play” below to watch them spread. Most particles stay near where the drop started because
-                    their left and right moves roughly cancel. A particle far out needs most of its moves to go the same
-                    way, and that is rare.
+                    Click “Play” below to watch the particles spread. Most particles stay near where the drop started
+                    because their left and right moves roughly cancel. A particle far from the start needs most of its
+                    moves to go the same way, which is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -159,12 +159,12 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Let time pass',
-            title: 'As time passes, the cloud spreads',
+            title: 'The cloud spreads as time passes',
             body: (
                 <p>
-                    Every particle keeps its own path as time passes, so the cloud spreads out instead of starting over.
-                    At every moment it has the shape of a normal curve, only wider. Click “Let time pass” below to watch
-                    it spread.
+                    Every particle keeps its own path as time passes. The cloud keeps spreading from where it was
+                    instead of starting over. The cloud keeps the shape of a normal curve as it grows wider. Click “Let
+                    time pass” below to watch it spread.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -201,10 +201,10 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: 'Four times the time doubles the width',
             body: (
                 <p>
-                    The spread grows with the square root of time. After 25 steps the standard deviation is about 2.9
-                    mm, after 100 steps about 5.8 mm, and after 400 steps about 11.5 mm. Each fourfold increase in time
-                    doubles the width. Click the 25, 100, and 400 presets under “Time steps” below and compare the SD in
-                    the corner of the chart.
+                    The spread grows with the square root of time. After 25 steps the standard deviation (SD) is about
+                    2.9 mm, after 100 steps about 5.8 mm, and after 400 steps about 11.5 mm. Each fourfold increase in
+                    time doubles the width. Click the 25, 100, and 400 presets under “Time steps” below and compare the
+                    SD in the corner of the chart.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -217,12 +217,12 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                 <>
                     <p>
                         In 1827 the botanist Robert Brown watched tiny particles from pollen grains jiggle in water
-                        under a microscope. Nothing seemed to push them, and the motion never stopped{' '}
+                        under a microscope. Nothing seemed to push them and the motion never stopped{' '}
                         <Cite id="brown1828" />.
                     </p>
                     <p>
                         In 1905 Albert Einstein explained the jiggling as the result of countless collisions with water
-                        molecules, and he predicted that the spread would grow with the square root of time{' '}
+                        molecules. He predicted that the spread would grow with the square root of time{' '}
                         <Cite id="einstein1905" />. In 1908 Jean Perrin confirmed Einstein's explanation in experiments{' '}
                         <Cite id="perrinNobel" />.
                     </p>

@@ -51,14 +51,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
     const steps: Step[] = [
         {
             label: 'Genes and height',
-            title: 'Height runs partly in families',
+            title: 'Height is partially genetic',
             body: (
                 <p>
-                    Tall parents tend to have tall children, and much of the reason is DNA. In twin studies, genes
-                    account for most of the differences in height between people <Cite id="silventoinen2003" />. At many
-                    places in the genome, people carry slightly different versions of the DNA, called variants. Some
-                    variants are linked to height. One version is associated with being a little taller, and the other
-                    with being a little shorter.
+                    Tall parents tend to have tall children. Twin studies find that genes account for most of the
+                differences in height between people <Cite id="silventoinen2003" />. People's DNA differs from other people's at many spots in the genome.
+                  Each of these differences is called a variant, some of which
+                    are linked to height. Some of these variants are associated with being taller, others with being shorter.
                 </p>
             ),
             sources: ['silventoinen2003'],
@@ -75,7 +74,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        One copy comes from each parent, so at each place a person has zero, one, or two copies of the
+                        One copy comes from each parent. At each variant a person has zero, one, or two copies of the
                         taller version. A 2022 study of 5.4 million people found 12,111 variants linked to height{' '}
                         <Cite id="yengo2022" />.
                     </p>
@@ -152,13 +151,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch heights pile up',
-            title: `Watch the heights of ${state.n.toLocaleString()} people pile up`,
+            label: 'Watch heights accumulate',
+            title: `Watch the heights of ${state.n.toLocaleString()} people accumulate`,
             body: (
                 <p>
-                    Click “Play” below to watch the heights pile up into a bell shape. Most people are close to the
+                    Click “Play” below to watch the heights accumulate into a bell shape. Most people are close to the
                     average height because their taller and shorter copies roughly balance. A very tall or very short
-                    person needs far more copies of one kind than the other, and that is rare.
+                    person needs far more copies of one kind than the other, which is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -171,8 +170,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 <p>
                     Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
                     variant, people fall into three groups: zero, one, or two taller copies, each blurred a little by
-                    the environment. With ten the pile is still lumpy. With hundreds or more it follows the normal
-                    curve. The total spread stays the same here, so only the shape changes.
+                    the environment. With ten the distribution is still uneven. With hundreds or more it follows the
+                    normal curve. The total spread stays the same here. Only the shape changes.
                 </p>
             ),
             figure: (
@@ -212,20 +211,19 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         The 12,111 variants found in the 2022 study account for about 40% of the variation in height
                         among people of European ancestry <Cite id="yengo2022" />. Twin studies put the genetic share
                         higher: between 68% and 84% for women across eight countries <Cite id="silventoinen2003" />.
-                        This model assumes an 80% genetic share, spread evenly across its variants, and gives every
+                        This model assumes an 80% genetic share spread evenly across its variants. It gives every
                         variant the same effect and the same 50% chance of each version. Real variants differ in both.
                     </p>
                     <p>
                         Average height also follows living conditions. Over the century studied, women in South Korea
-                        became about 20 cm taller on average, while height changed little in some other countries{' '}
+                        became about 20 cm taller on average. Height changed little in some other countries{' '}
                         <Cite id="ncdrisc2016" />.
                     </p>
                     <p>
                         The model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
-                        Netherlands, and men averaged 177 cm and 184 cm <Cite id="silventoinen2003" />. A population of
-                        men and women together is a blend of two overlapping normal curves. Here the mean is{' '}
-                        {HEIGHT.mean} cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling
-                        choice.
+                        Netherlands. Men averaged 177 cm and 184 cm <Cite id="silventoinen2003" />. A population of men
+                        and women together is a blend of two overlapping normal curves. Here the mean is {HEIGHT.mean}{' '}
+                        cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling choice.
                     </p>
                 </>
             ),

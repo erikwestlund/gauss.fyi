@@ -53,7 +53,7 @@ export function NumberControl(props: Props) {
                         className={iconButton}
                         onClick={() => set(nextNice(value, -1))}
                         disabled={value <= min}
-                        aria-label={`Fewer: ${label}`}
+                        aria-label={`Decrease ${label}`}
                     >
                         −
                     </button>
@@ -67,7 +67,7 @@ export function NumberControl(props: Props) {
                         className={iconButton}
                         onClick={() => set(nextNice(value, 1))}
                         disabled={value >= max}
-                        aria-label={`More: ${label}`}
+                        aria-label={`Increase ${label}`}
                     >
                         +
                     </button>
