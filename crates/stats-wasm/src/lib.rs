@@ -24,6 +24,7 @@
 #![forbid(unsafe_code)]
 
 use stats_core::additive::{self, Process};
+use stats_core::marginal::{self, Coefficients, Covariates, People};
 use stats_core::{BinnedPopulation, Dist, Moments, population as binned};
 use wasm_bindgen::prelude::*;
 
@@ -161,6 +162,171 @@ pub fn simulate_sample_means(
 #[wasm_bindgen]
 pub fn draw_sample(lo: f64, hi: f64, weights: &[f64], n: u32, draw_index: u32, seed: u32) -> Result<Vec<f64>, JsError> {
     Ok(sample(lo, hi, weights, n, draw_index, seed)?)
+}
+
+// Every marginalization export describes the simulated study with flat arrays:
+// `covariates` is `[age mean, age SD, share of women, chance of treatment]`,
+// coefficients are `[intercept, x, age, female, x·age]`, and `data` is four
+// columns end to end (ages, sexes, treatments, outcomes), `4n` numbers for `n`
+// people. An empty `weights` array means every person counts equally.
+
+/// The people of one study, as four columns end to end.
+///
+/// JS: `marginal_simulate(covariates, truth, 400, 42) -> Float64Array(1600)`
+#[wasm_bindgen]
+pub fn marginal_simulate(covariates: &[f64], truth: &[f64], n: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(study(covariates, truth, n, seed)?)
+}
+
+/// The logistic regression fit to the data:
+/// `[5 coefficients, 5 standard errors, iterations, converged (1 or 0)]`.
+#[wasm_bindgen]
+pub fn marginal_fit(data: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(fit(data)?)
+}
+
+/// Every person's predicted risk with x set to 0, then with x set to 1: `2n` numbers.
+#[wasm_bindgen]
+pub fn marginal_predict(coefficients: &[f64], data: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(predictions(coefficients, data)?)
+}
+
+/// `[risk0, risk1, risk difference, risk ratio, odds ratio]` from the averaged
+/// predictions that `marginal_predict` returns.
+#[wasm_bindgen]
+pub fn marginal_quantities(predictions: &[f64], weights: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(quantities(predictions, weights)?)
+}
+
+/// The true `[risk0, risk1, risk difference, risk ratio, odds ratio]`, summed
+/// exactly over the covariate distribution.
+#[wasm_bindgen]
+pub fn marginal_exact(covariates: &[f64], truth: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(exact(covariates, truth)?)
+}
+
+/// The share of the population at each whole age, youngest first.
+#[wasm_bindgen]
+pub fn marginal_age_shares(covariates: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(covariates_from(covariates)?.age_shares())
+}
+
+/// Each person's weight for standardizing to a population whose mean age is `target_age_mean`.
+#[wasm_bindgen]
+pub fn marginal_age_weights(covariates: &[f64], target_age_mean: f64, ages: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(age_weights(covariates, target_age_mean, ages)?)
+}
+
+/// Marginal quantities from bootstrap replicates `start .. start + count`,
+/// five numbers per replicate in the order of `marginal_quantities`.
+#[wasm_bindgen]
+pub fn marginal_bootstrap(
+    data: &[f64],
+    weights: &[f64],
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(bootstrap(data, weights, start, count, seed)?)
+}
+
+/// Marginal quantities from new studies `start .. start + count`, each
+/// simulated from the true model and fit, five numbers per study.
+#[wasm_bindgen]
+pub fn marginal_resimulate(
+    covariates: &[f64],
+    truth: &[f64],
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(marginal::resimulate(
+        &covariates_from(covariates)?,
+        &coefficients_from(truth)?,
+        n,
+        start,
+        count,
+        seed,
+    )
+    .map_err(BoundaryError::from)?)
+}
+
+pub fn study(covariates: &[f64], truth: &[f64], n: u32, seed: u32) -> Result<Vec<f64>, BoundaryError> {
+    Ok(marginal::simulate(&covariates_from(covariates)?, &coefficients_from(truth)?, n, seed)?.to_columns())
+}
+
+pub fn fit(data: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    let fit = marginal::fit(&People::from_columns(data)?)?;
+
+    Ok([
+        &fit.coefficients[..],
+        &fit.standard_errors,
+        &[f64::from(fit.iterations), f64::from(u8::from(fit.converged))],
+    ]
+    .concat())
+}
+
+pub fn predictions(coefficients: &[f64], data: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    let (risk0, risk1) = marginal::predict(&coefficients_from(coefficients)?, &People::from_columns(data)?);
+
+    Ok([risk0, risk1].concat())
+}
+
+pub fn quantities(predictions: &[f64], weights: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    let (risk0, risk1) = predictions.split_at(predictions.len() / 2);
+
+    Ok(marginal::marginal(risk0, risk1, optional(weights))?.values().to_vec())
+}
+
+pub fn exact(covariates: &[f64], truth: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    Ok(
+        marginal::exact(&covariates_from(covariates)?, &coefficients_from(truth)?)?
+            .values()
+            .to_vec(),
+    )
+}
+
+pub fn age_weights(covariates: &[f64], target_age_mean: f64, ages: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    let source = covariates_from(covariates)?;
+
+    Ok(marginal::age_weights(
+        &source,
+        &source.with_age_mean(target_age_mean)?,
+        ages,
+    )?)
+}
+
+pub fn bootstrap(data: &[f64], weights: &[f64], start: u32, count: u32, seed: u32) -> Result<Vec<f64>, BoundaryError> {
+    Ok(marginal::bootstrap(
+        &People::from_columns(data)?,
+        optional(weights),
+        start,
+        count,
+        seed,
+    )?)
+}
+
+/// Builds validated covariate settings from the four numbers JS sends.
+pub fn covariates_from(values: &[f64]) -> Result<Covariates, BoundaryError> {
+    match values {
+        &[age_mean, age_sd, p_female, p_treated] => Ok(Covariates::new(age_mean, age_sd, p_female, p_treated)?),
+        _ => Err(BoundaryError::ParamCount {
+            expected: 4,
+            got: values.len(),
+        }),
+    }
+}
+
+pub fn coefficients_from(values: &[f64]) -> Result<Coefficients, BoundaryError> {
+    values.try_into().map_err(|_| BoundaryError::ParamCount {
+        expected: marginal::TERMS,
+        got: values.len(),
+    })
+}
+
+fn optional(weights: &[f64]) -> Option<&[f64]> {
+    (!weights.is_empty()).then_some(weights)
 }
 
 /// Builds a validated population from the table JS sends.
@@ -331,6 +497,59 @@ mod tests {
 
         assert_eq!(observations.len(), 10);
         assert!((observations.iter().sum::<f64>() / 10.0 - mean).abs() < 1e-12);
+    }
+
+    const COVARIATES: [f64; 4] = [50.0, 12.0, 0.5, 0.5];
+    const TRUTH: [f64; 5] = [1.5, 2.6, -0.05, 0.8, -0.03];
+
+    #[test]
+    fn a_study_crosses_as_four_columns() {
+        let data = study(&COVARIATES, &TRUTH, 300, 42).unwrap();
+
+        assert_eq!(data.len(), 1200);
+        assert!(data[..300].iter().all(|&age| (20.0..=85.0).contains(&age)));
+        assert!(data[300..].iter().all(|&value| value == 0.0 || value == 1.0));
+        assert!(matches!(
+            study(&COVARIATES[..3], &TRUTH, 300, 42),
+            Err(BoundaryError::ParamCount { expected: 4, got: 3 })
+        ));
+        assert!(matches!(
+            study(&COVARIATES, &TRUTH[..4], 300, 42),
+            Err(BoundaryError::ParamCount { expected: 5, got: 4 })
+        ));
+        assert!(matches!(
+            study(&COVARIATES, &TRUTH, 0, 42),
+            Err(BoundaryError::Invalid(_))
+        ));
+    }
+
+    #[test]
+    fn the_fit_predictions_and_quantities_chain_together() {
+        let data = study(&COVARIATES, &TRUTH, 300, 42).unwrap();
+        let fitted = fit(&data).unwrap();
+        assert_eq!(fitted.len(), 12);
+        assert_eq!(fitted[11], 1.0);
+
+        let predicted = predictions(&fitted[..5], &data).unwrap();
+        assert_eq!(predicted.len(), 600);
+
+        let values = quantities(&predicted, &[]).unwrap();
+        assert_eq!(values.len(), 5);
+        assert!((values[2] - (values[1] - values[0])).abs() < 1e-12);
+
+        let weights = age_weights(&COVARIATES, 50.0, &data[..300]).unwrap();
+        let weighted = quantities(&predicted, &weights).unwrap();
+        assert!((weighted[2] - values[2]).abs() < 1e-12);
+        assert!(matches!(quantities(&predicted, &[1.0]), Err(BoundaryError::Invalid(_))));
+        assert!(matches!(fit(&data[..7]), Err(BoundaryError::Invalid(_))));
+    }
+
+    #[test]
+    fn replicates_return_five_numbers_each() {
+        let data = study(&COVARIATES, &TRUTH, 200, 42).unwrap();
+
+        assert_eq!(bootstrap(&data, &[], 0, 8, 42).unwrap().len(), 40);
+        assert_eq!(exact(&COVARIATES, &TRUTH).unwrap().len(), 5);
     }
 
     #[test]

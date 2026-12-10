@@ -8,6 +8,7 @@
 
 pub mod additive;
 pub mod density;
+pub mod marginal;
 pub mod population;
 pub mod rng;
 pub mod shocks;
@@ -30,6 +31,8 @@ pub enum Error {
         min: f64,
         max: f64,
     },
+    #[error("the model cannot be fit: {reason}")]
+    NotEstimable { reason: &'static str },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
