@@ -250,8 +250,8 @@ export function AveragesWalkthrough(props: Props) {
                     <p>
                         With a sample size of 1, each average is a single value. The averages then follow the
                         population's own distribution. As the sample size increases, the distribution of the averages
-                        narrows and converges to a normal distribution. This result is the central limit theorem. Use
-                        “Sample size” below to change the number of values in each sample.
+                        narrows and its shape converges to a normal distribution. The convergence of the shape is the
+                        central limit theorem. Use “Sample size” below to change the number of values in each sample.
                     </p>
                     <p>
                         The SD of the sample averages measures how far a typical sample's average is from the
