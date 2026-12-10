@@ -338,7 +338,7 @@ export function AveragesWalkthrough(props: Props) {
     const steps: Step[] = [
         {
             label: 'The population',
-            title: 'A population can have any shape',
+            title: 'The population distribution does not have to be normal',
             body: (
                 <>
                     <p>
