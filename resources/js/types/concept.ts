@@ -8,7 +8,15 @@ export interface Concept {
     prerequisites: string[];
     // Slugs of the page's simulations; each has its own URL.
     simulations: string[];
+    // Topic tags as kebab-case slugs, such as `regression` or `interaction-effects`.
+    tags: string[];
     component: string;
+}
+
+export interface TagSummary {
+    slug: string;
+    label: string;
+    count: number;
 }
 
 export interface Exploration {

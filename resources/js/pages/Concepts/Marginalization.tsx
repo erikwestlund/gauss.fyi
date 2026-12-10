@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { MarginalizationWalkthrough, UNCERTAINTY_STEP } from '@/components/concept/MarginalizationWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { useMarginalStudy, useReplicates } from '@/components/concept/useMarginalStudy';
@@ -44,12 +45,7 @@ export default function Marginalization({ concept, simulation, exploration }: Co
 
     return (
         <SiteLayout>
-            <div className="flex max-w-4xl flex-col gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
-                    {concept.title}
-                </h1>
-                <p className="text-lg text-ink-2">{concept.summary}</p>
-            </div>
+            <ConceptHeader concept={concept} />
 
             <Stage label="A simulated treatment study">
                 <MarginalizationWalkthrough

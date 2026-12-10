@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { type ComponentType, useCallback, useEffect, useState } from 'react';
 
+import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { DiffusionWalkthrough } from '@/components/concept/DiffusionWalkthrough';
 import { ExampleCard } from '@/components/concept/ExampleCard';
 import { GeneticsWalkthrough } from '@/components/concept/GeneticsWalkthrough';
@@ -88,12 +89,7 @@ export default function NormalInNature({ concept, simulation, exploration }: Con
 
     return (
         <SiteLayout>
-            <div className="flex max-w-4xl flex-col gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
-                    {concept.title}
-                </h1>
-                <p className="text-lg text-ink-2">{concept.summary}</p>
-            </div>
+            <ConceptHeader concept={concept} />
 
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Simulations">
                 {EXAMPLES.map((option) => (

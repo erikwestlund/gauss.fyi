@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
 import { AveragesWalkthrough, INTERVAL_STEPS_FROM } from '@/components/concept/AveragesWalkthrough';
+import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { Stage } from '@/components/concept/Stage';
 import { useSamplingRun } from '@/components/concept/useSamplingRun';
 import { ShareButton } from '@/components/controls/ShareButton';
@@ -48,12 +49,7 @@ export default function SamplingDistributions({ concept, simulation, exploration
 
     return (
         <SiteLayout>
-            <div className="flex max-w-4xl flex-col gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
-                    {concept.title}
-                </h1>
-                <p className="text-lg text-ink-2">{concept.summary}</p>
-            </div>
+            <ConceptHeader concept={concept} />
 
             <Stage label="Sample means">
                 <AveragesWalkthrough

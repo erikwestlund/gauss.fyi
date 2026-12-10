@@ -1,9 +1,12 @@
+use std::collections::BTreeMap;
+
 use laravel::db::Json;
 use laravel::head::schema::{Breadcrumbs, Thing};
 use laravel::head::{Head, OgImage, OgType};
 use laravel::model::model;
 use laravel::time::Timestamp;
 use laravel::url;
+use serde::Serialize;
 
 /// A page in the catalog. Rows are added by migrations, one per concept.
 #[model(route_key = "slug")]
@@ -20,6 +23,9 @@ pub struct Concept {
     /// `/concepts/{concept}/{simulation}`, and the first is the default.
     #[default]
     pub simulations: Json<Vec<String>>,
+    /// Topic tags as kebab-case slugs, such as `regression` or `interaction-effects`.
+    #[default]
+    pub tags: Json<Vec<String>>,
     /// The Inertia page that renders this concept, such as `Concepts/AdditiveProcesses`.
     pub component: String,
     pub created_at: Timestamp,
@@ -66,11 +72,42 @@ impl Concept {
     }
 }
 
-/// A simulation's slug as a label: `genetics` is "Genetics".
-pub fn label(simulation: &str) -> String {
-    let mut chars = simulation.chars();
+/// A simulation or tag slug as a label: `interaction-effects` is "Interaction effects".
+pub fn label(slug: &str) -> String {
+    let mut chars = slug.chars();
     chars
         .next()
         .map(|first| first.to_uppercase().chain(chars).collect::<String>().replace('-', " "))
         .unwrap_or_default()
+}
+
+/// A tag in the topic catalog, with the count of visible concepts carrying it.
+#[derive(Clone, Debug, Serialize)]
+pub struct TagSummary {
+    pub slug: String,
+    pub label: String,
+    pub count: usize,
+}
+
+/// Aggregates visible concepts' tags, ordered by count descending then label ascending.
+pub fn summarize_tags(concepts: &[Concept]) -> Vec<TagSummary> {
+    let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+
+    for concept in concepts {
+        for tag in concept.tags.iter() {
+            *counts.entry(tag.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut summaries: Vec<TagSummary> = counts
+        .into_iter()
+        .map(|(slug, count)| TagSummary {
+            slug: slug.to_string(),
+            label: label(slug),
+            count,
+        })
+        .collect();
+
+    summaries.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.label.cmp(&b.label)));
+    summaries
 }

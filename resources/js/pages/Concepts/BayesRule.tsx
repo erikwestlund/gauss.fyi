@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { Cite } from '@/components/cite/Cite';
 import { BayesWalkthrough } from '@/components/concept/BayesWalkthrough';
+import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -34,11 +35,7 @@ export default function BayesRule({ concept, simulation, exploration }: ConceptP
 
     return (
         <SiteLayout>
-            <div className="flex max-w-4xl flex-col gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
-                    {concept.title}
-                </h1>
-                <p className="text-lg text-ink-2">{concept.summary}</p>
+            <ConceptHeader concept={concept}>
                 <p className="text-[15px] text-ink-2">
                     The grid of people on this page follows the presentation in Grant Sanderson’s 3Blue1Brown video{' '}
                     <a
@@ -51,7 +48,7 @@ export default function BayesRule({ concept, simulation, exploration }: ConceptP
                     </a>{' '}
                     <Cite id="sanderson2019" />.
                 </p>
-            </div>
+            </ConceptHeader>
 
             <Stage label="Librarian or farmer">
                 <BayesWalkthrough

@@ -5,3 +5,4 @@ pub mod explorations;
 pub mod og_cards;
 pub mod robots;
 pub mod sitemap;
+pub mod tags;
