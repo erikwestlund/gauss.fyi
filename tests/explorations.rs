@@ -102,3 +102,30 @@ async fn seed_is_required_and_must_fit_in_32_bits(app: Application) {
             .assert_invalid(&["seed"]);
     }
 }
+
+#[laravel::test]
+async fn a_drawn_population_is_saved_with_its_exploration(app: Application) -> laravel::Result<()> {
+    app.post("/explorations")
+        .json(json!({
+            "concept_slug": "sampling-distributions",
+            "state": { "version": 1, "population": "commute", "heights": [0.5, 0.0, 1.0], "k": 10, "n": 10000, "step": 4 },
+            "seed": 7,
+        }))
+        .await
+        .assert_redirect_contains("/e/");
+
+    let saved = Exploration::query()
+        .latest(Exploration::created_at)
+        .first_or_fail()
+        .await?;
+    assert_eq!(saved.state["heights"], json!([0.5, 0.0, 1.0]));
+
+    app.get(format!("/e/{}", saved.id))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/SamplingDistributions")
+        .equals("exploration.state.population", "commute");
+
+    Ok(())
+}

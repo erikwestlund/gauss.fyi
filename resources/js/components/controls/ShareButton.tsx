@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 interface Props {
     conceptSlug: string;
-    state: Record<string, string | number>;
+    state: Record<string, string | number | number[] | null>;
     seed: number;
 }
 
