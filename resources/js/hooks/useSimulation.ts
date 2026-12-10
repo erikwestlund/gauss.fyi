@@ -4,28 +4,28 @@ import { createModuleWorker } from '@/lib/worker';
 import additiveWorkerUrl from '@/workers/additive.worker?worker&url';
 import type { FromWorker, ProcessParams, ToWorker } from '@/workers/protocol';
 
-const CHUNK_SIZE = 500;
-
 export interface SimulationConfig extends ProcessParams {
     n: number;
     seed: number;
 }
 
 export interface Simulation {
-    // Draws 0 .. received - 1, without the page's center. Replaced when the config changes.
+    // Draws 0 .. received - 1, without the page's center. The array may be longer than `received`.
     values: Float64Array;
     received: number;
     done: boolean;
     error?: string;
 }
 
-// Streams draws from the worker. Every config change starts a new run and
-// drops chunks that still arrive from the previous one.
+// Streams draws from the worker. Raising `n` with the same process and seed
+// extends the existing draws instead of starting over: draw i depends only on
+// its index, so the new draws line up exactly. Any other change starts fresh.
 export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationConfig): Simulation {
     const worker = useRef<Worker>(undefined);
     const runId = useRef(0);
+    const store = useRef({ key: '', values: new Float64Array(0), received: 0 });
     const [simulation, setSimulation] = useState<Simulation>(() => ({
-        values: new Float64Array(n),
+        values: new Float64Array(0),
         received: 0,
         done: false,
     }));
@@ -44,33 +44,48 @@ export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationC
         const instance = worker.current;
         if (!instance) return;
 
+        const key = JSON.stringify([shock, k, scale, noiseSd, seed]);
+        const current = store.current;
+        if (current.key !== key) {
+            store.current = { key, values: new Float64Array(n), received: 0 };
+        } else if (current.values.length < n) {
+            // Grow by at least doubling, so adding a few draws at a time stays cheap.
+            const grown = new Float64Array(Math.max(n, current.values.length * 2));
+            grown.set(current.values.subarray(0, current.received));
+            current.values = grown;
+        }
+
+        const state = store.current;
+        const publish = (extra: Partial<Simulation> = {}) =>
+            setSimulation({ values: state.values, received: state.received, done: state.received >= n, ...extra });
+
+        if (state.received >= n) {
+            publish();
+            return;
+        }
+
         const id = ++runId.current;
-        const values = new Float64Array(n);
-        setSimulation({ values, received: 0, done: false });
+        const start = state.received;
+        publish();
 
         instance.onmessage = (event: MessageEvent<FromWorker>) => {
             const message = event.data;
             if (message.runId !== id) return;
 
             if (message.type === 'chunk') {
-                values.set(message.values, message.start);
-                setSimulation({ values, received: message.start + message.values.length, done: false });
-            } else if (message.type === 'done') {
-                setSimulation({ values, received: n, done: true });
-            } else {
-                setSimulation({ values, received: 0, done: true, error: message.message });
+                state.values.set(message.values, message.start);
+                state.received = message.start + message.values.length;
+                publish();
+            } else if (message.type === 'error') {
+                publish({ done: true, error: message.message });
             }
         };
-        instance.onerror = (event) => {
-            setSimulation({
-                values,
-                received: 0,
-                done: true,
-                error: event.message || 'The simulation worker failed to load.',
-            });
-        };
+        instance.onerror = (event) =>
+            publish({ done: true, error: event.message || 'The simulation worker failed to load.' });
 
-        send(instance, { type: 'run', runId: id, shock, k, scale, noiseSd, n, seed, chunkSize: CHUNK_SIZE });
+        // About 40 updates per run, so a million draws do not mean 2,000 re-renders.
+        const chunkSize = Math.min(200_000, Math.max(500, Math.ceil((n - start) / 40)));
+        send(instance, { type: 'run', runId: id, shock, k, scale, noiseSd, start, n, seed, chunkSize });
 
         return () => send(instance, { type: 'cancel', runId: id });
     }, [shock, k, scale, noiseSd, n, seed]);

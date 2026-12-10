@@ -74,7 +74,7 @@ export const EXAMPLES: Example[] = [
         digits: 2,
         axis: (k) => fittedAxis(Math.sqrt(k / 12)),
         k: { label: 'Error sources', min: 1, max: 50, default: 6 },
-        n: { label: 'Sightings', min: 50, max: 5000, default: 5000, step: 50 },
+        n: { label: 'Sightings', min: 50, max: 10_000_000, default: 5000, step: 50 },
         item: { one: 'sighting', many: 'sightings' },
         part: { one: 'error', many: 'errors' },
         heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,
@@ -223,12 +223,18 @@ export function sampleMoments(values: Float64Array, n: number): Moments | undefi
     };
 }
 
-// Counts per bin over the domain; values outside it are dropped.
-export function binCounts(values: Float64Array, n: number, domain: [number, number], width: number): Uint32Array {
+// Counts per bin over the domain for the first n values plus `offset`; values outside it are dropped.
+export function binCounts(
+    values: Float64Array,
+    n: number,
+    domain: [number, number],
+    width: number,
+    offset = 0,
+): Uint32Array {
     const bins = Math.round((domain[1] - domain[0]) / width) + 1;
     const counts = new Uint32Array(bins);
     for (let i = 0; i < n; i++) {
-        const bin = binOf(values[i], domain, width);
+        const bin = binOf(values[i] + offset, domain, width);
         if (bin >= 0 && bin < bins) counts[bin]++;
     }
 

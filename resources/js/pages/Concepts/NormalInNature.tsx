@@ -20,17 +20,16 @@ import {
 } from '@/lib/examples';
 import type { ConceptPageProps } from '@/types/concept';
 
-const TILTS = ['-1.2deg', '0.8deg', '-0.4deg'];
-
 export default function NormalInNature({ concept, exploration }: ConceptPageProps) {
     const reducedMotion = usePrefersReducedMotion();
     const [state, setState] = useState<PageState>(() => parseState(exploration?.state));
     const [seed, setSeed] = useState(() => parseSeed(exploration?.seed));
+    const [speed, setSpeed] = useState(1);
     const example = findExample(state.example);
     const walkthrough = example.id === 'measurement';
 
     // Free play starts with draws dropping in; a walkthrough starts them at its pile step.
-    const run = useExampleRun(example, state, seed, !exploration && !reducedMotion && !walkthrough);
+    const run = useExampleRun(example, state, seed, !exploration && !reducedMotion && !walkthrough, speed);
     const update = (change: Partial<PageState>) => setState((current) => ({ ...current, ...change }));
 
     const share = <ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />;
@@ -57,7 +56,6 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
                         key={option.id}
                         example={option}
                         number={i + 1}
-                        tilt={TILTS[i]}
                         active={option.id === example.id}
                         onSelect={() => choose(option.id)}
                     />
@@ -73,6 +71,8 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
                         run={run}
                         reducedMotion={reducedMotion}
                         actions={share}
+                        speed={speed}
+                        setSpeed={setSpeed}
                     />
                 ) : (
                     <FreePlay

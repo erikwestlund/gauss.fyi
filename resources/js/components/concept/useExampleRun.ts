@@ -27,7 +27,13 @@ export interface ExampleRun {
 
 // Everything one example needs to run: the streamed draws, playback, the
 // normal curve with matching mean and SD, and the moments to compare them.
-export function useExampleRun(example: Example, state: PageState, seed: number, autoplay: boolean): ExampleRun {
+export function useExampleRun(
+    example: Example,
+    state: PageState,
+    seed: number,
+    autoplay: boolean,
+    speed = 1,
+): ExampleRun {
     const stats = useStats();
     const dark = usePrefersDark();
     const scale = example.scale(state.k);
@@ -42,7 +48,7 @@ export function useExampleRun(example: Example, state: PageState, seed: number, 
         n: state.n,
         seed,
     });
-    const playback = usePlayback(simulation.received, state.n, autoplay);
+    const playback = usePlayback(simulation.received, state.n, autoplay, speed);
     const shown = Math.min(playback.revealed, simulation.received);
 
     const theory = useMemo(() => {

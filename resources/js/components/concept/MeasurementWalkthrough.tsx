@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { Slider } from '@/components/controls/Slider';
 import { Tex } from '@/components/math/Tex';
@@ -17,21 +17,52 @@ interface Props {
     run: ExampleRun;
     reducedMotion: boolean;
     actions?: ReactNode;
+    speed: number;
+    setSpeed: (speed: number) => void;
 }
 
 // The step where sightings are added by hand, then the step where they play in.
 const HAND_STEP = 3;
 const PLAY_STEP = 4;
-// Room for sightings added by hand; dots are sized so this many fit.
-const HAND_CAPACITY = 1000;
-const BATCHES = [1, 5, 50, 500];
+// The hand step sizes dots for at least this many sightings, then shrinks them as the pile grows.
+const HAND_SIZING = 1000;
+const BATCHES = [1, 5, 50, 500, 5_000, 50_000, 500_000];
+// Kept in the browser as 8-byte numbers: 10 million sightings use 80 MB.
+const MAX_SIGHTINGS = 10_000_000;
+const PLAY_DEFAULT = 5_000;
+
+// The count slider runs on a log scale from 1,000 to 10 million.
+const countAt = (position: number) => roundTwo(1000 * 10 ** (position / 25));
+const positionOf = (count: number) => Math.round(25 * Math.log10(count / 1000));
+// The speed slider doubles at each stop, from ¼× to 16×.
+const speedAt = (position: number) => 2 ** (position / 2 - 2);
+const speedPosition = (value: number) => Math.round(2 * (Math.log2(value) + 2));
+
+function roundTwo(value: number): number {
+    const power = 10 ** (Math.floor(Math.log10(value)) - 1);
+    return Math.round(value / power) * power;
+}
 
 // Gauss's example, one idea per step: a true position, one sighting that
 // misses, the miss as a sum of small errors (Hagen), sightings added by hand,
 // thousands of sightings, more error sources, and the history that gave the
 // curve its name.
-export function MeasurementWalkthrough({ example, state, update, run, reducedMotion, actions }: Props) {
+export function MeasurementWalkthrough({
+    example,
+    state,
+    update,
+    run,
+    reducedMotion,
+    actions,
+    speed,
+    setSpeed,
+}: Props) {
     const [sighting, setSighting] = useState(0);
+    const handTarget = useRef(run.playback.revealed);
+
+    useEffect(() => {
+        handTarget.current = run.playback.revealed;
+    }, [run.playback.revealed]);
     const parts = run.partsOf(sighting);
     const errors = parts ? Array.from(parts.subarray(1)) : [];
     const miss = errors.reduce((sum, error) => sum + error, 0);
@@ -75,6 +106,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
 
     const steps: Step[] = [
         {
+            label: 'True position',
             title: 'A star has one true position',
             body: (
                 <p>
@@ -85,6 +117,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             figure: <SkyRuler />,
         },
         {
+            label: 'One sighting',
             title: 'Each sighting misses a little',
             body: (
                 <p>
@@ -96,6 +129,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             controls: nextSighting,
         },
         {
+            label: 'Many small errors',
             title: 'A miss is many small errors added together',
             body: (
                 <>
@@ -112,6 +146,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             controls: nextSighting,
         },
         {
+            label: 'Add sightings',
             title: 'Add sightings and see where they land',
             body: (
                 <p>
@@ -119,7 +154,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
                     where they collect.
                 </p>
             ),
-            figure: pile({ total: HAND_CAPACITY }),
+            figure: pile({ total: Math.max(HAND_SIZING, run.shown) }),
             controls: (
                 <>
                     {BATCHES.map((batch, i) => (
@@ -127,10 +162,10 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
                             key={batch}
                             type="button"
                             className={i === 0 ? 'btn btn-primary' : 'btn'}
-                            onClick={() => run.playback.add(Math.min(batch, HAND_CAPACITY - run.shown))}
-                            disabled={run.shown >= HAND_CAPACITY}
+                            onClick={() => addByHand(batch)}
+                            disabled={run.playback.revealed >= MAX_SIGHTINGS}
                         >
-                            Add {batch}
+                            Add {batch.toLocaleString()}
                         </button>
                     ))}
                     <button type="button" className="btn" onClick={run.playback.reset}>
@@ -138,16 +173,18 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
                     </button>
                     <span className="font-mono text-xs text-ink-3" aria-live="polite">
                         {run.shown.toLocaleString()} {run.shown === 1 ? 'sighting' : 'sightings'}
+                        {run.playback.revealed > run.shown ? ', computing more…' : ''}
                     </span>
                 </>
             ),
         },
         {
+            label: 'Watch them arrive',
             title: `Watch ${state.n.toLocaleString()} sightings arrive`,
             body: (
                 <p>
                     Press Play. Most sightings land near the true position. A large miss needs most of the errors to
-                    push the same way, and that is rare.
+                    push the same way, and that is rare. Set how many sightings to collect and how fast they arrive.
                 </p>
             ),
             figure: pile(),
@@ -170,6 +207,25 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
                     <button type="button" className="btn" onClick={run.playback.reset}>
                         Reset
                     </button>
+                    <Slider
+                        label="Sightings"
+                        value={positionOf(state.n)}
+                        min={0}
+                        max={100}
+                        onChange={(position) => update({ n: countAt(position) })}
+                        format={() => state.n.toLocaleString()}
+                    />
+                    <Slider
+                        label="Speed"
+                        value={speedPosition(speed)}
+                        min={0}
+                        max={12}
+                        step={2}
+                        onChange={(position) => setSpeed(speedAt(position))}
+                        format={(position) =>
+                            `${speedAt(position) < 1 ? `1/${1 / speedAt(position)}` : speedAt(position)}×`
+                        }
+                    />
                     <span className="font-mono text-xs text-ink-3" aria-live="polite">
                         {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
                     </span>
@@ -177,6 +233,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             ),
         },
         {
+            label: 'More error sources',
             title: 'More error sources, closer to the normal curve',
             body: (
                 <p>
@@ -208,6 +265,7 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
             ),
         },
         {
+            label: 'Gauss and Ceres',
             title: 'Why the curve is named after Gauss',
             body: (
                 <>
@@ -235,9 +293,18 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
         },
     ];
 
-    // Both pile steps start empty; later steps show every sighting.
+    // Quick clicks land before the next render, so the running target lives in a ref.
+    const addByHand = (batch: number) => {
+        const before = handTarget.current;
+        const target = Math.min(MAX_SIGHTINGS, before + batch);
+        handTarget.current = target;
+        if (target > state.n) update({ n: target });
+        run.playback.add(target - before);
+    };
+
+    // Both pile steps start empty; the play step collects at least 5,000. Later steps show every sighting.
     const go = (next: number) => {
-        update({ step: next });
+        update(next === PLAY_STEP ? { step: next, n: Math.max(state.n, PLAY_DEFAULT) } : { step: next });
         if (next === HAND_STEP || next === PLAY_STEP) run.playback.reset();
         else if (next > PLAY_STEP) run.playback.showAll();
     };

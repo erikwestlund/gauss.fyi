@@ -25,7 +25,7 @@ async function run(request: RunRequest): Promise<void> {
     const stats = await loadStats();
 
     try {
-        for (let start = 0; start < request.n; start += request.chunkSize) {
+        for (let start = request.start; start < request.n; start += request.chunkSize) {
             if (request.runId !== activeRunId) return;
 
             const count = Math.min(request.chunkSize, request.n - start);

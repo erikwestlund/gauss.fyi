@@ -36,6 +36,8 @@ export interface Marker {
 const HEIGHT = 300;
 // Below this width the labeled arrows crowd the pile, so a legend replaces them.
 const NARROW = 520;
+// Past this many draws the pile is drawn as solid columns, one rectangle per bin.
+const MAX_DOTS = 30_000;
 const MARGIN = { top: 28, right: 12, bottom: 34, left: 12 };
 
 // A pile of dots, one per draw, stacked in bins on Canvas. A sketched axis,
@@ -55,12 +57,7 @@ export function DotPile(props: Props) {
     // Only the first `total` draws count, so a step that shows part of a run can size dots for that part.
     const maxCount = useMemo(() => {
         const sized = Math.min(received, total);
-        const all = binCounts(
-            values.subarray(0, sized).map((v) => v + center),
-            sized,
-            domain,
-            binWidth,
-        );
+        const all = binCounts(values, sized, domain, binWidth, center);
         const expected = (total * binWidth) / (curve.sd * Math.sqrt(2 * Math.PI));
         return Math.max(Math.max(0, ...all) * 1.05, expected * 1.2, 10);
     }, [values, received, center, domain, binWidth, total, curve.sd]);
@@ -76,8 +73,7 @@ export function DotPile(props: Props) {
     const pileTop = (count: number) => base - dotStep * count;
 
     const counts = useMemo(() => {
-        const shifted = values.subarray(0, shown).map((v) => v + center);
-        return binCounts(shifted, shown, domain, binWidth);
+        return binCounts(values, shown, domain, binWidth, center);
     }, [values, shown, center, domain, binWidth]);
 
     const latest = shown > 0 ? values[shown - 1] + center : undefined;
@@ -104,7 +100,7 @@ export function DotPile(props: Props) {
             const count = counts[bin];
             if (count === 0) continue;
 
-            if (radius >= 1.2) {
+            if (radius >= 1.2 && shown <= MAX_DOTS) {
                 for (let i = 0; i < count; i++) dot(context, binX(bin), base - dotStep * (i + 0.5), radius);
             } else {
                 // Too many to draw as dots: a thin column of the same height.
@@ -237,7 +233,7 @@ export function DotPile(props: Props) {
                 <div className="absolute right-0 bottom-[-22px] left-0 flex justify-center gap-4 font-mono text-[11px]">
                     <span className="flex items-center gap-1.5 text-series-1">
                         <span className="inline-block size-2 rounded-full bg-series-1" aria-hidden="true" />
-                        each dot is a {item.one}
+                        {shown > MAX_DOTS ? `stacked ${item.many}` : `each dot is a ${item.one}`}
                     </span>
                     <span className="flex items-center gap-1.5 text-series-2">
                         <span className="inline-block h-0.5 w-4 rounded-full bg-series-2" aria-hidden="true" />
@@ -362,7 +358,7 @@ function Annotations(props: AnnotationProps) {
         const bin = binOf(curve.mean - 1.7 * curve.sd, props.domain, props.binWidth);
         if (bin >= 0 && bin < counts.length && counts[bin] > 0) {
             const target = { x: binX(bin), y: pileTop(counts[bin]) };
-            const text = `each dot is a ${item.one}`;
+            const text = shown > MAX_DOTS ? `stacked ${item.many}` : `each dot is a ${item.one}`;
             const label = place(text, target.x - 24, 'end', target.y - 26);
             const from: [number, number] = [label.x0 + label.w * 0.75, label.y + 4];
             notes.push(

@@ -12,6 +12,8 @@ export interface ProcessParams {
 export interface RunRequest extends ProcessParams {
     type: 'run';
     runId: number;
+    // Draws start .. n - 1; earlier draws are already on the page.
+    start: number;
     n: number;
     seed: number;
     chunkSize: number;
