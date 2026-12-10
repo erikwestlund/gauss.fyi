@@ -1,6 +1,6 @@
 import { type PointerEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
-import { binCounts, binOf } from '@/lib/examples';
+import { type Moments, binCounts, binOf } from '@/lib/examples';
 
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
@@ -23,6 +23,8 @@ interface Props {
     description: string;
     // Vertical reference lines, such as a true value or an average.
     markers?: Marker[];
+    // Mean and SD of the draws shown, set beside the normal curve's, in a corner panel.
+    summary?: { sample: Moments | undefined; curve: Moments };
     // Hide the labeled arrows, e.g. when the surrounding text already explains the figure.
     plain?: boolean;
 }
@@ -44,7 +46,7 @@ const MARGIN = { top: 28, right: 12, bottom: 34, left: 12 };
 // the normal curve, and labeled arrows are drawn over it in SVG.
 export function DotPile(props: Props) {
     const { values, received, shown, total, center, domain, curve, unit, digits, item, redrawKey, description } = props;
-    const { markers = [], plain = false } = props;
+    const { markers = [], plain = false, summary } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const canvas = useRef<HTMLCanvasElement>(null);
     const [hoverBin, setHoverBin] = useState<number>();
@@ -229,6 +231,7 @@ export function DotPile(props: Props) {
                     onPointerLeave={() => setHoverBin(undefined)}
                 />
             </svg>
+            {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
             {narrow && !plain && shown >= 20 && (
                 <div className="absolute right-0 bottom-[-22px] left-0 flex justify-center gap-4 font-mono text-[11px]">
                     <span className="flex items-center gap-1.5 text-series-1">
@@ -255,6 +258,52 @@ export function DotPile(props: Props) {
                 </div>
             )}
         </figure>
+    );
+}
+
+interface SummaryProps {
+    summary: { sample: Moments | undefined; curve: Moments };
+    format: (value: number, places?: number) => string;
+    count: number;
+    item: { one: string; many: string };
+}
+
+// A small table in the corner: the draws' mean and SD next to the curve's.
+function SummaryPanel({ summary, format, count, item }: SummaryProps) {
+    const signed = (value: number) => (value < 0 ? '−' : '') + format(Math.abs(value), 3);
+    const rows: [string, (m: Moments) => string][] = [
+        ['mean', (m) => signed(m.mean)],
+        ['SD', (m) => format(m.sd, 3)],
+    ];
+
+    return (
+        <table className="absolute top-0 left-0 rounded-xl border-2 border-ink bg-card font-mono text-[11px] text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
+            <caption className="sr-only">
+                Mean and standard deviation of the {item.many} shown, and of the normal curve
+            </caption>
+            <thead>
+                <tr>
+                    <th scope="col" className="px-2 pt-1.5" />
+                    <th scope="col" className="px-2 pt-1.5 text-right font-normal text-series-1">
+                        {count.toLocaleString()} {count === 1 ? item.one : item.many}
+                    </th>
+                    <th scope="col" className="px-2 pt-1.5 text-right font-normal text-series-2">
+                        curve
+                    </th>
+                </tr>
+            </thead>
+            <tbody>
+                {rows.map(([label, show]) => (
+                    <tr key={label}>
+                        <th scope="row" className="px-2 pb-1 text-left font-normal">
+                            {label}
+                        </th>
+                        <td className="px-2 pb-1 text-right text-ink">{summary.sample ? show(summary.sample) : '–'}</td>
+                        <td className="px-2 pb-1 text-right text-ink">{show(summary.curve)}</td>
+                    </tr>
+                ))}
+            </tbody>
+        </table>
     );
 }
 

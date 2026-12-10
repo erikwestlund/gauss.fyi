@@ -1,10 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import { type Playback, usePlayback } from '@/hooks/usePlayback';
 import { type Simulation, useSimulation } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
-import { type Axis, type Example, type Moments, type PageState, sampleMoments } from '@/lib/examples';
+import { type Axis, type Example, type Moments, type PageState, RunningMoments } from '@/lib/examples';
 import { toShockKind } from '@/lib/shock-kind';
 import { DistKind, type Stats } from '@/lib/stats';
 
@@ -64,8 +64,9 @@ export function useExampleRun(
         return { xs, density: stats.pdf_grid(DistKind.Normal, [theory.mean, theory.sd], xs), ...theory };
     }, [stats, theory, axis]);
 
+    const running = useRef(new RunningMoments());
     const sample = useMemo(() => {
-        const moments = sampleMoments(simulation.values, shown);
+        const moments = running.current.of(simulation.values, shown);
         return moments && { ...moments, mean: moments.mean + example.center };
     }, [simulation, shown, example]);
 

@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 
-import { Slider } from '@/components/controls/Slider';
+import { NumberControl } from '@/components/controls/NumberControl';
+import { Stepper } from '@/components/controls/Stepper';
 import { Tex } from '@/components/math/Tex';
 import { DotPile } from '@/components/viz/DotPile';
 import { SkyRuler } from '@/components/viz/SkyRuler';
@@ -31,17 +32,10 @@ const BATCHES = [1, 5, 50, 500, 5_000, 50_000, 500_000];
 const MAX_SIGHTINGS = 10_000_000;
 const PLAY_DEFAULT = 5_000;
 
-// The count slider runs on a log scale from 1,000 to 10 million.
-const countAt = (position: number) => roundTwo(1000 * 10 ** (position / 25));
-const positionOf = (count: number) => Math.round(25 * Math.log10(count / 1000));
-// The speed slider doubles at each stop, from ¼× to 16×.
-const speedAt = (position: number) => 2 ** (position / 2 - 2);
-const speedPosition = (value: number) => Math.round(2 * (Math.log2(value) + 2));
-
-function roundTwo(value: number): number {
-    const power = 10 ** (Math.floor(Math.log10(value)) - 1);
-    return Math.round(value / power) * power;
-}
+// Speed halves or doubles with each press, from ¼× to 16×.
+const MIN_SPEED = 0.25;
+const MAX_SPEED = 16;
+const formatSpeed = (value: number) => (value < 1 ? `1/${1 / value}×` : `${value}×`);
 
 // Gauss's example, one idea per step: a true position, one sighting that
 // misses, the miss as a sum of small errors (Hagen), sightings added by hand,
@@ -90,6 +84,7 @@ export function MeasurementWalkthrough({
                 item={example.item}
                 redrawKey={run.redrawKey}
                 plain={options.plain}
+                summary={run.theory && { sample: run.sample, curve: run.theory }}
                 markers={
                     options.markers && run.sample
                         ? [
@@ -103,6 +98,19 @@ export function MeasurementWalkthrough({
         ) : (
             <div className="h-[300px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />
         );
+
+    const countControl = (
+        <NumberControl
+            label={example.n.label}
+            value={state.n}
+            min={example.n.min}
+            max={example.n.max}
+            log={example.n.log}
+            presets={example.n.presets}
+            stepper
+            onChange={(n) => update({ n })}
+        />
+    );
 
     const steps: Step[] = [
         {
@@ -207,24 +215,16 @@ export function MeasurementWalkthrough({
                     <button type="button" className="btn" onClick={run.playback.reset}>
                         Reset
                     </button>
-                    <Slider
-                        label="Sightings"
-                        value={positionOf(state.n)}
-                        min={0}
-                        max={100}
-                        onChange={(position) => update({ n: countAt(position) })}
-                        format={() => state.n.toLocaleString()}
-                    />
-                    <Slider
+                    {countControl}
+                    <Stepper
                         label="Speed"
-                        value={speedPosition(speed)}
-                        min={0}
-                        max={12}
-                        step={2}
-                        onChange={(position) => setSpeed(speedAt(position))}
-                        format={(position) =>
-                            `${speedAt(position) < 1 ? `1/${1 / speedAt(position)}` : speedAt(position)}×`
-                        }
+                        value={formatSpeed(speed)}
+                        onDecrease={() => setSpeed(speed / 2)}
+                        onIncrease={() => setSpeed(speed * 2)}
+                        canDecrease={speed > MIN_SPEED}
+                        canIncrease={speed < MAX_SPEED}
+                        decreaseLabel="Slower"
+                        increaseLabel="Faster"
                     />
                     <span className="font-mono text-xs text-ink-3" aria-live="polite">
                         {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
@@ -255,13 +255,17 @@ export function MeasurementWalkthrough({
                 </div>
             ),
             controls: (
-                <Slider
-                    label={example.k.label}
-                    value={state.k}
-                    min={example.k.min}
-                    max={example.k.max}
-                    onChange={(k) => update({ k })}
-                />
+                <>
+                    <NumberControl
+                        label={example.k.label}
+                        value={state.k}
+                        min={example.k.min}
+                        max={example.k.max}
+                        presets={example.k.presets}
+                        onChange={(k) => update({ k })}
+                    />
+                    {countControl}
+                </>
             ),
         },
         {
@@ -301,6 +305,13 @@ export function MeasurementWalkthrough({
         if (target > state.n) update({ n: target });
         run.playback.add(target - before);
     };
+
+    // Past the play step every sighting is shown, so a new count shows all of them too.
+    useEffect(() => {
+        if (state.step > PLAY_STEP) run.playback.showAll();
+        // showAll reads the latest count; only a count or step change should trigger it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [state.n, state.step]);
 
     // Both pile steps start empty; the play step collects at least 5,000. Later steps show every sighting.
     const go = (next: number) => {

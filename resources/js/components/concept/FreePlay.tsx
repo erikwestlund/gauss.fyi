@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { Slider } from '@/components/controls/Slider';
+import { NumberControl } from '@/components/controls/NumberControl';
 import { DotPile } from '@/components/viz/DotPile';
 import { DrawParts } from '@/components/viz/DrawParts';
 import { type Example, type PageState, SEED_MAX } from '@/lib/examples';
@@ -36,22 +36,24 @@ export function FreePlay({ example, state, seed, update, setSeed, run, reducedMo
                 </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-                <Slider
+            <div className="flex flex-col gap-2">
+                <NumberControl
                     label={example.k.label}
                     value={state.k}
                     min={example.k.min}
                     max={example.k.max}
+                    presets={example.k.presets}
                     onChange={(k) => update({ k })}
                 />
-                <Slider
+                <NumberControl
                     label={example.n.label}
                     value={state.n}
                     min={example.n.min}
                     max={example.n.max}
                     step={example.n.step}
+                    log={example.n.log}
+                    presets={example.n.presets}
                     onChange={(n) => update({ n })}
-                    format={(value) => value.toLocaleString()}
                 />
             </div>
 
@@ -91,6 +93,7 @@ export function FreePlay({ example, state, seed, update, setSeed, run, reducedMo
                     digits={example.digits}
                     item={example.item}
                     redrawKey={run.redrawKey}
+                    summary={run.theory && { sample: run.sample, curve: run.theory }}
                     description={`${run.shown} ${example.item.many} stacked by value, with the normal curve that has the same mean and standard deviation.`}
                 />
             ) : (

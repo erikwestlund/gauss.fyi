@@ -12,6 +12,10 @@ interface Range {
     max: number;
     default: number;
     step?: number;
+    // One-tap values shown beside the slider.
+    presets: number[];
+    // A log slider, for counts that span several powers of ten.
+    log?: boolean;
 }
 
 export interface Example {
@@ -73,8 +77,15 @@ export const EXAMPLES: Example[] = [
         unit: '″',
         digits: 2,
         axis: (k) => fittedAxis(Math.sqrt(k / 12)),
-        k: { label: 'Error sources', min: 1, max: 50, default: 6 },
-        n: { label: 'Sightings', min: 50, max: 10_000_000, default: 5000, step: 50 },
+        k: { label: 'Error sources', min: 1, max: 50, default: 6, presets: [1, 2, 3, 6, 12, 50] },
+        n: {
+            label: 'Sightings',
+            min: 1000,
+            max: 10_000_000,
+            default: 5000,
+            log: true,
+            presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
+        },
         item: { one: 'sighting', many: 'sightings' },
         part: { one: 'error', many: 'errors' },
         heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,
@@ -99,8 +110,8 @@ export const EXAMPLES: Example[] = [
         unit: 'cm',
         digits: 0,
         axis: fixedAxis([140, 200]),
-        k: { label: 'Genes per person', min: 1, max: 100, default: 20 },
-        n: { label: 'People', min: 50, max: 2000, default: 500, step: 50 },
+        k: { label: 'Genes per person', min: 1, max: 100, default: 20, presets: [1, 2, 5, 20, 50, 100] },
+        n: { label: 'People', min: 50, max: 2000, default: 500, step: 50, presets: [100, 500, 1000, 2000] },
         item: { one: 'person', many: 'people' },
         part: { one: 'gene', many: 'genes' },
         heading: (n, k) => `${n.toLocaleString()} people, ${k} ${k === 1 ? 'gene' : 'genes'} each`,
@@ -126,8 +137,8 @@ export const EXAMPLES: Example[] = [
         unit: 'mm',
         digits: 1,
         axis: fixedAxis([-50, 50]),
-        k: { label: 'Time steps', min: 1, max: 400, default: 60 },
-        n: { label: 'Particles', min: 50, max: 3000, default: 1000, step: 50 },
+        k: { label: 'Time steps', min: 1, max: 400, default: 60, presets: [1, 10, 60, 200, 400] },
+        n: { label: 'Particles', min: 50, max: 3000, default: 1000, step: 50, presets: [100, 1000, 3000] },
         item: { one: 'particle', many: 'particles' },
         part: { one: 'step', many: 'steps' },
         heading: (n, k) => `${n.toLocaleString()} ink particles after ${k} ${k === 1 ? 'step' : 'steps'}`,
@@ -199,28 +210,43 @@ export interface Moments {
     skewness: number;
 }
 
-// Moments of the first n values, for comparing the sample with theory.
-export function sampleMoments(values: Float64Array, n: number): Moments | undefined {
-    if (n < 3) return undefined;
+// Running sums of x, x², and x³ over a prefix of an array, extended as the
+// prefix grows. During playback this avoids rereading millions of values on
+// every frame. It starts over when the array changes or the prefix shrinks.
+export class RunningMoments {
+    private values: Float64Array | undefined;
+    private n = 0;
+    private s1 = 0;
+    private s2 = 0;
+    private s3 = 0;
 
-    let mean = 0;
-    for (let i = 0; i < n; i++) mean += values[i];
-    mean /= n;
+    // Clamps the count to the array, and starts over if a sum ever goes non-finite.
+    of(values: Float64Array, count: number): Moments | undefined {
+        const n = Number.isFinite(count) ? Math.min(Math.max(0, Math.floor(count)), values.length) : 0;
+        if (values !== this.values || n < this.n || !Number.isFinite(this.s3)) {
+            this.values = values;
+            this.n = 0;
+            this.s1 = this.s2 = this.s3 = 0;
+        }
+        for (let i = this.n; i < n; i++) {
+            const x = values[i];
+            this.s1 += x;
+            this.s2 += x * x;
+            this.s3 += x * x * x;
+        }
+        this.n = n;
+        if (n < 3) return undefined;
 
-    let m2 = 0;
-    let m3 = 0;
-    for (let i = 0; i < n; i++) {
-        const d = values[i] - mean;
-        m2 += d * d;
-        m3 += d * d * d;
+        const mean = this.s1 / n;
+        const m2 = this.s2 / n - mean * mean;
+        const m3 = this.s3 / n - 3 * mean * (this.s2 / n) + 2 * mean ** 3;
+
+        return {
+            mean,
+            sd: Math.sqrt(Math.max(0, (m2 * n) / (n - 1))),
+            skewness: m2 > 0 ? m3 / m2 ** 1.5 : 0,
+        };
     }
-    const variance = m2 / n;
-
-    return {
-        mean,
-        sd: Math.sqrt(m2 / (n - 1)),
-        skewness: variance > 0 ? m3 / n / variance ** 1.5 : 0,
-    };
 }
 
 // Counts per bin over the domain for the first n values plus `offset`; values outside it are dropped.
