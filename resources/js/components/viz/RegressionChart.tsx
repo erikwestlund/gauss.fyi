@@ -27,8 +27,8 @@ export interface ChartLine {
     thin?: boolean;
 }
 
-// A normal distribution drawn sideways at one value of x: its curve rises
-// from the vertical line at x, centered on the distribution's mean.
+// A normal distribution drawn sideways at one value of x. Its curve rises to
+// the right of the vertical line at x, centered on the distribution's mean.
 export interface ChartSlice {
     key: string;
     x: number;
@@ -249,13 +249,15 @@ export function RegressionChart(props: Props) {
                             />
                         ))}
                     </g>
-                    {shapes.map(({ slice, px, direction, peak }) => {
+                    {shapes.map(({ slice, px, peak }) => {
                         if (!slice.caption) return null;
-                        const left = px + direction * (peak + 6);
+                        const width = 7 * Math.max(...slice.caption.map((line) => line.length));
+                        // Beside the curve's peak. Left of the slice's line when the chart's edge cuts the curve short.
+                        const direction = px + peak + 6 + width > right ? -1 : 1;
+                        const left = direction > 0 ? px + peak + 6 : px - 8;
                         const clamp = (value: number) => Math.max(top + 10, Math.min(bottom - 18, value));
                         // Above the line by default. Below the curve when a handle would sit under the text.
                         const above = clamp(y(slice.mean + 1.5 * slice.sd));
-                        const width = 7 * Math.max(...slice.caption.map((line) => line.length));
                         const hitsHandle = handles.some((handle) => {
                             const hx = x(handle.x);
                             const inX =
@@ -429,8 +431,6 @@ const Points = memo(function Points({ points, geometry, faded, band, residualFro
 interface BellShape {
     slice: ChartSlice;
     px: number;
-    // +1 when the curve rises to the right of its line and −1 when to the left.
-    direction: number;
     // Pixels from the line to the curve's peak.
     peak: number;
     // Pixels per unit of density, after any cap on the peak.
@@ -449,17 +449,16 @@ function bellShape(
     // The density of N(mean, sd²) at mean + z·sd is φ(z)/sd, so a narrow curve is tall.
     const scale = Math.min(unit, (MAX_BELL * slice.sd) / mode);
     const peak = (scale * mode) / slice.sd;
-    const direction = px + peak + 70 > geometry.right ? -1 : 1;
     const outline = Array.from(
         { length: bell.z.length },
         (_, i) =>
-            [px + (direction * scale * bell.density[i]) / slice.sd, geometry.y(slice.mean + bell.z[i] * slice.sd)] as [
+            [px + (scale * bell.density[i]) / slice.sd, geometry.y(slice.mean + bell.z[i] * slice.sd)] as [
                 number,
                 number,
             ],
     );
 
-    return { slice, px, direction, peak, scale, outline };
+    return { slice, px, peak, scale, outline };
 }
 
 const TONE_FILL: Record<Tone, string> = {
@@ -483,7 +482,7 @@ const TONE_STROKE: Record<Tone, string> = {
 };
 
 function Bell({ shape, geometry }: { shape: BellShape; geometry: Geometry }) {
-    const { slice, px, direction, scale, outline } = shape;
+    const { slice, px, scale, outline } = shape;
     const first = outline[0];
     const last = outline[outline.length - 1];
     const area = `M${px},${first[1]}L${outline.map(([bx, by]) => `${bx},${by}`).join('L')}L${px},${last[1]}Z`;
@@ -496,7 +495,7 @@ function Bell({ shape, geometry }: { shape: BellShape; geometry: Geometry }) {
                 return (
                     <rect
                         key={bar.from}
-                        x={direction > 0 ? px : px - length}
+                        x={px}
                         y={geometry.y(bar.to) + 0.5}
                         width={length}
                         height={Math.max(0, geometry.y(bar.from) - geometry.y(bar.to) - 1)}
@@ -535,14 +534,16 @@ interface SliceGripProps {
 // The invisible, focusable area over a slice. A drag or the left and right
 // arrow keys move the slice along x. Delete removes it.
 function SliceGrip({ shape, geometry, range, onMove, onRemove }: SliceGripProps) {
-    const { slice, px, direction, peak } = shape;
+    const { slice, px, peak } = shape;
     const hint = useId();
     // How far the pointer was from the slice's line when the drag began.
     const grab = useRef(0);
     const reach = BELL_REACH * slice.sd;
     const topPx = Math.max(geometry.top, geometry.y(slice.mean + reach));
     const bottomPx = Math.min(geometry.bottom, geometry.y(slice.mean - reach));
-    const start = direction > 0 ? px - 10 : px - peak - 6;
+    const start = px - 10;
+    // The curve always rises to the right and the chart's edge cuts it short there.
+    const reachPx = Math.min(peak + 16, geometry.right - start);
     const set = (value: number) => onMove(roundTo(Math.min(range.max, Math.max(range.min, value)), range.step));
 
     const valueAt = (event: PointerEvent<HTMLDivElement>) => {
@@ -582,7 +583,7 @@ function SliceGrip({ shape, geometry, range, onMove, onRemove }: SliceGripProps)
                 aria-valuenow={slice.x}
                 aria-valuetext={slice.valueText}
                 className="absolute cursor-ew-resize touch-none rounded-md"
-                style={{ left: start, width: peak + 16, top: topPx, height: Math.max(24, bottomPx - topPx) }}
+                style={{ left: start, width: reachPx, top: topPx, height: Math.max(24, bottomPx - topPx) }}
                 onPointerDown={(event) => {
                     event.currentTarget.setPointerCapture(event.pointerId);
                     grab.current = valueAt(event) - slice.x;
