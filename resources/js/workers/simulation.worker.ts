@@ -43,18 +43,18 @@ async function run(request: RunRequest): Promise<void> {
     }
 }
 
-function simulate(stats: Stats, request: RunRequest, start: number, count: number): Float64Array {
+function simulate(wasm: Stats, request: RunRequest, start: number, count: number): Float64Array {
     const { source, seed } = request;
 
     if (source.kind === 'process') {
         const { shock, k, scale, noiseSd } = source;
-        return stats.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
+        return wasm.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
     }
 
     if (source.kind === 'regression-slopes') {
         const { params, groups, sampleSize, center } = source;
         // Four numbers per fitted sample; the slope is the second.
-        const fits = stats.regression_fits(Float64Array.from(params), groups, sampleSize, start, count, seed);
+        const fits = wasm.regression_fits(Float64Array.from(params), groups, sampleSize, start, count, seed);
         const slopes = new Float64Array(count);
         for (let i = 0; i < count; i++) slopes[i] = fits[4 * i + 1] - center;
 
@@ -62,7 +62,13 @@ function simulate(stats: Stats, request: RunRequest, start: number, count: numbe
     }
 
     const { lo, hi, weights, sampleSize, center } = source;
-    const means = stats.simulate_sample_means(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
+    if (source.kind === 'sample-t') {
+        const stats = wasm.simulate_sample_stats(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
+        const root = Math.sqrt(sampleSize);
+        return Float64Array.from({ length: count }, (_, i) => ((stats[i] - center) * root) / stats[count + i]);
+    }
+
+    const means = wasm.simulate_sample_means(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
     for (let i = 0; i < means.length; i++) means[i] -= center;
 
     return means;

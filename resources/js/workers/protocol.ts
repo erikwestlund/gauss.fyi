@@ -32,9 +32,13 @@ export interface SlopeParams {
     center: number;
 }
 
+// 'sample-t' draws the same samples as 'sample-means' and reports each one's
+// t statistic, (x̄ − center) / (s / √n): an interval x̄ ± c·s/√n contains
+// `center` exactly when |t| ≤ c.
 export type DrawSource =
     | ({ kind: 'process' } & ProcessParams)
     | ({ kind: 'sample-means' } & SampleMeanParams)
+    | ({ kind: 'sample-t' } & SampleMeanParams)
     | ({ kind: 'regression-slopes' } & SlopeParams);
 
 export interface RunRequest {

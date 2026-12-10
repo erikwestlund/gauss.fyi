@@ -107,7 +107,7 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // of re-renders. Coin shocks are read 64 at a time, so each costs about 1/64
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
-    if (source.kind === 'sample-means') return Math.max(1, source.sampleSize);
+    if (source.kind === 'sample-means' || source.kind === 'sample-t') return Math.max(1, source.sampleSize);
     // A regression observation is two normal values and a share of the fit.
     if (source.kind === 'regression-slopes') return 4 * source.sampleSize;
 
