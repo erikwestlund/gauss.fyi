@@ -15,9 +15,10 @@ export function SiteLayout({ children }: { children: ReactNode }) {
     return (
         <>
             <div className="paper min-h-screen">
+                <TopicsMenu />
                 <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 lg:py-10">
-                    <header className="flex items-center gap-3">
-                        <TopicsMenu />
+                    {/* Room for the fixed Topics button until the margin beside the page is wide enough. */}
+                    <header className="flex items-center gap-3 pl-12 xl:pl-0">
                         <Link href="/" className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-ink">
                             <svg width="30" height="18" aria-hidden="true">
                                 <Sketch

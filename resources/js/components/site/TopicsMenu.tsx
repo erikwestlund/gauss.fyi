@@ -8,8 +8,8 @@ interface Topic {
     simulations: { slug: string; label: string }[];
 }
 
-// A "Topics" button that opens a drawer on the left listing every topic and
-// its simulations, available on every page.
+// A "Topics" button fixed in the top-left corner that opens a drawer listing
+// every topic and its simulations, available on every page.
 export function TopicsMenu() {
     const { props, url } = usePage<{ topics?: Topic[] }>();
     const topics = props.topics ?? [];
@@ -43,12 +43,13 @@ export function TopicsMenu() {
                 onClick={() => setOpen(true)}
                 aria-expanded={open}
                 aria-controls="topics-menu"
-                className="flex items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold text-ink-2 hover:bg-paper-2 hover:text-ink"
+                aria-label="Topics"
+                className="fixed top-5 left-3 z-40 flex items-center gap-2 rounded-full bg-paper/90 px-3 py-2 text-sm font-semibold text-ink-2 shadow-[0_1px_0_rgba(43,33,24,0.06)] backdrop-blur hover:bg-paper-2 hover:text-ink sm:left-4 lg:top-8"
             >
                 <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
                     <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
-                Topics
+                <span className="hidden 2xl:inline">Topics</span>
             </button>
 
             {open && (
