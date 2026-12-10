@@ -122,7 +122,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                       sd: of.sigma,
                       tone: 'red',
                       caption: [`mean ${mean.toFixed(1)}`, `SD ${of.sigma.toFixed(1)}`],
-                      name: `Slice ${i + 1}: ${who} at a midparent height`,
+                      name: `Midparent height of slice ${i + 1}, for ${who}`,
                       valueText: `Midparent height ${inches(slice.x)}. The ${who}' heights have a mean of ${inches(mean)} and an SD of ${inches(of.sigma)}.`,
                       bars: options.bars ? bandOf(slice.x).bars : undefined,
                   };
@@ -170,7 +170,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                             x: LEVEL_HANDLE_X,
                             y: meanAt(model, LEVEL_HANDLE_X, true),
                             name: "Height of the daughters' line",
-                            valueText: `Daughters are ${inches(model.daughter)} from sons of the same parents.`,
+                            valueText: daughtersLineText(model),
                             step: 0.1,
                             onMove: (y: number) =>
                                 setModel({ daughter: round(y - meanAt(model, LEVEL_HANDLE_X, false), 0.1) }),
@@ -303,7 +303,9 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         </div>
     );
 
-    const loading = <div className="h-[440px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the engine" />;
+    const loading = (
+        <div className="h-[440px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />
+    );
     const modelText = model
         ? `The line has an intercept of ${signed(model.intercept, 2)} and a slope of ${model.slope.toFixed(3)}. The SD around it is ${inches(model.sigma, 2)}.`
         : '';
@@ -317,9 +319,13 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         );
         const corners = [0, 1].flatMap((daughter) => X_DOMAIN.map((x) => meanAt(model, x, daughter)));
 
+        const low = Math.floor(Math.min(...corners));
+        // A slope of 0 with no difference for daughters gives every child one η. The axis keeps a width.
+        const high = Math.max(low + 2, Math.ceil(Math.max(...corners)));
+
         return {
             points: { x: values, y: shownPoints.y, group: shownPoints.group },
-            domain: [Math.floor(Math.min(...corners)), Math.ceil(Math.max(...corners))] as [number, number],
+            domain: [low, high] as [number, number],
         };
     }, [model, shownPoints, step]);
 
@@ -344,8 +350,8 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                 <>
                     <p>
                         In 1886 Francis Galton published a study of the adult heights of parents and their children in{' '}
-                        {FAMILY_COUNT} families <Cite id="galton1886" />. His notebook lists 963 children. The{' '}
-                        {CHILDREN.height.length} children whose height is recorded as a number are used here. There are{' '}
+                        {FAMILY_COUNT} families <Cite id="galton1886" />. His notebook lists 963 children. This page
+                        uses the {CHILDREN.height.length} children whose height is recorded as a number. There are{' '}
                         {SONS.height.length} sons and {DAUGHTERS.height.length} daughters{' '}
                         <Cite id="histDataGaltonFamilies" />. Heights are in inches as Galton recorded them. One inch is
                         2.54 cm.
@@ -360,8 +366,8 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         midparent height is within half an inch of {inches(state.band)}.{' '}
                         {band.count > 1 &&
                             `Their heights range from ${inches(band.min)} to ${inches(band.max)}. The mean is ${inches(band.mean)} and the standard deviation (SD) is ${inches(band.sd)}. `}
-                        The bars beside the band count those sons at each inch of height. Use “Midparent height” below
-                        to move the band.
+                        The bars beside the band show the number of those sons at each inch of height. Use “Midparent
+                        height” below to see the sons at another midparent height.
                     </p>
                 </>
             ),
@@ -390,15 +396,15 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
             body: (
                 <>
                     <p>
-                        The distribution of sons' heights among parents of one midparent height is called a conditional
-                        distribution. Its mean is called a conditional mean.
+                        The distribution of sons' heights at one midparent height is called a conditional distribution.
+                        Its mean is called a conditional mean.
                     </p>
                     <p>
                         Each gold dot below marks the mean height of the sons in a band one inch wide. These conditional
                         means increase with midparent height and lie close to a straight line. The spread changes little
                         from band to band. Bands with at least 20 sons have an SD between {inches(Math.min(...bandSds))}{' '}
-                        and {inches(Math.max(...bandSds))}. Use “Midparent height” below to move the band and compare
-                        the bars.
+                        and {inches(Math.max(...bandSds))}. Use “Midparent height” below to compare the bars at
+                        different midparent heights.
                     </p>
                 </>
             ),
@@ -439,10 +445,10 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                     </p>
                     <p>
                         Each curve drawn sideways is the model's normal distribution at one midparent height. This page
-                        calls it a slice. The bars behind a slice count the sons in Galton's records within half an inch
-                        of it. Drag a slice along the line to move it. Focus a slice and press the left and right arrow
-                        keys to move it with the keyboard. Click “Add a slice” below to see the distribution of heights
-                        at another midparent height.
+                        calls it a slice. The bars behind a slice show the heights of the sons in Galton's records whose
+                        midparent height is within half an inch of the slice. Drag a slice along the line to move it.
+                        Focus a slice and press the left and right arrow keys to move it with the keyboard. Click “Add a
+                        slice” below to see the distribution of heights at another midparent height.
                     </p>
                     <p>
                         The slope is less than 1. Galton found that a child's height differs from the average by about
@@ -491,12 +497,12 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         midparent height.
                     </p>
                     <p>
-                        Drag the square handles on the line or use the controls below. “Slope” turns the line about the
-                        mean midparent height. “Intercept” moves the whole line up or down. The intercept is the line's
-                        height at a midparent height of 0. That point is far to the left of the chart. “SD” widens or
-                        narrows every slice. The slices and the points change together because the three numbers define
-                        the distribution at every midparent height. Click “Restore the estimates” below to return to the
-                        least squares estimates.
+                        Drag the square handles on the line or use the controls below. “Slope” rotates the line about
+                        the mean midparent height. This also changes the intercept. “Intercept” moves the whole line up
+                        or down. The intercept is the line's height at a midparent height of 0. That point is far to the
+                        left of the chart. “SD” widens or narrows every slice. The slices and the points change together
+                        because the three numbers define the distribution at every midparent height. Click “Restore the
+                        estimates” below to return to the least squares estimates.
                     </p>
                 </>
             ),
@@ -570,7 +576,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         onSliceRemove={(key) => removeSlice(Number(key))}
                         handles={handles}
                         legend={[...pointsLegend, lineLegend, sliceLegend]}
-                        description={`${simulated ? 'Simulated children' : "Galton's children"} against midparent height with one line for sons and a parallel line for daughters. ${modelText} Daughters are ${inches(model.daughter)} from sons.`}
+                        description={`${simulated ? 'Simulated children' : "Galton's children"} against midparent height with one line for sons and a parallel line for daughters. ${modelText} ${daughtersLineText(model)}`}
                     />
                     <ModelCard model={model} groups edited={edited} />
                     <SliceEditor model={model} slices={slices} setSlice={setSlice} removeSlice={removeSlice} />
@@ -581,7 +587,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         },
         {
             label: 'The linear predictor',
-            title: 'Every combination of predictors is one value of the linear predictor',
+            title: 'Every combination of predictors has one value of the linear predictor',
             body: (
                 <>
                     <p>
@@ -590,14 +596,15 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         conditional mean.
                     </p>
                     <p>
-                        The chart below has the linear predictor on the horizontal axis. Sons and daughters are now
-                        along a single line where the height equals <Tex>{String.raw`\eta`}</Tex>. Combinations of
-                        predictors with the same <Tex>{String.raw`\eta`}</Tex> have the same normal distribution.{' '}
+                        The chart below has the linear predictor on the horizontal axis. The conditional means of sons
+                        and daughters are now on a single line where the height equals <Tex>{String.raw`\eta`}</Tex>.
+                        Combinations of predictors with the same <Tex>{String.raw`\eta`}</Tex> have the same normal
+                        distribution.{' '}
                         {model &&
                             model.slope > 0.05 &&
                             model.daughter < 0 &&
                             `With these numbers a daughter has the same linear predictor as a son whose midparent height is ${inches(-model.daughter / model.slope)} lower. `}
-                        Each row under “Slices” below sets one combination and shows where it is on the axis.
+                        Each row under “Slices” below sets one combination and shows its linear predictor.
                     </p>
                 </>
             ),
@@ -631,7 +638,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                                 { label: 'height equals η', tone: 'ink', mark: 'line' },
                                 sliceLegend,
                             ]}
-                            description={`Children's heights against the linear predictor. Both sons and daughters are along the line where the height equals the linear predictor. The SD around the line is ${inches(model.sigma)}.`}
+                            description={`Children's heights against the linear predictor. The conditional means of sons and daughters are on the line where the height equals the linear predictor. The SD around the line is ${inches(model.sigma)}.`}
                         />
                         <SliceEditor model={model} slices={slices} setSlice={setSlice} removeSlice={removeSlice} />
                     </div>
@@ -650,11 +657,11 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         compared directly.
                     </p>
                     <p>
-                        The {state.n.toLocaleString()} points below are one sample simulated from the model. The sample
-                        has equal numbers of sons and daughters. The solid lines are the true conditional means. The
+                        The {state.n.toLocaleString()} points below are one sample simulated from the model. Every
+                        second child in the sample is a daughter. The solid lines are the true conditional means. The
                         dashed lines are the least squares fit to this sample. The table lists the true values beside
                         the estimates. Click “Take another sample” below to see a different sample and its fit. Use
-                        “Sample size” below to change the number of children.
+                        “Sample size” below to see the fit to a smaller or larger sample.
                     </p>
                 </>
             ),
@@ -687,15 +694,15 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                 <>
                     <p>
                         Each thin line below is the least squares line for sons from a different simulated sample of{' '}
-                        {state.n.toLocaleString()} children. The first {FIT_LINES} samples are drawn. The histogram
-                        under the chart shows the slope estimates from {FIT_SAMPLES.toLocaleString()} samples. The
-                        estimates are centered on the true slope.
+                        {state.n.toLocaleString()} children. The chart shows the lines of the first {FIT_LINES} samples.
+                        The histogram under the chart shows the slope estimates from {FIT_SAMPLES.toLocaleString()}{' '}
+                        samples. The estimates are centered on the true slope.
                     </p>
                     <p>
                         The SD of the slope estimates is called the standard error of the slope. It is close to{' '}
                         <Tex>{String.raw`\sigma / (s_x \sqrt{n})`}</Tex>. Here <Tex>s_x</Tex> is the SD of midparent
-                        height and <Tex>n</Tex> is the sample size. It decreases with the square root of the sample
-                        size. The{' '}
+                        height and <Tex>n</Tex> is the sample size. It decreases in proportion to{' '}
+                        <Tex>{String.raw`1/\sqrt{n}`}</Tex>. The{' '}
                         <Link
                             href="/concepts/sampling-distributions/averages#sample-size"
                             className="text-series-1 underline underline-offset-2"
@@ -819,9 +826,9 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                 <>
                     <p>
                         The model uses one <Tex>{String.raw`\sigma`}</Tex> for every slice. The {CHILDREN.height.length}{' '}
-                        points below are one simulated sample. Click “Spread grows with midparent height” below to
-                        simulate data that do not meet this assumption. The SD of a child's height then doubles with
-                        every {SPREAD_DOUBLING} in of midparent height. A spread that changes with a predictor is called
+                        points below are one simulated sample. Click “Grows with midparent height” below to simulate
+                        data that do not meet this assumption. The SD of a child's height then doubles with every{' '}
+                        {SPREAD_DOUBLING} in of midparent height. A spread that changes with a predictor is called
                         heteroscedasticity.
                     </p>
                     <p>
@@ -847,7 +854,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                             Same at every midparent height
                         </Chip>
                         <Chip active={state.spread} onClick={() => update({ spread: true })}>
-                            Spread grows with midparent height
+                            Grows with midparent height
                         </Chip>
                     </div>
                     <div>
@@ -970,6 +977,10 @@ function modelTextOf(model: ModelParams): string {
     return `The line for Galton's sons has an intercept of ${signed(model.intercept, 2)} and a slope of ${model.slope.toFixed(3)}. The SD of the sons' heights around the line is ${inches(model.sigma, 2)}.`;
 }
 
+function daughtersLineText(model: ModelParams): string {
+    return `The daughters' line is ${inches(Math.abs(model.daughter))} ${model.daughter < 0 ? 'below' : 'above'} the sons' line.`;
+}
+
 function BandControl({ state, update }: Pick<Props, 'state' | 'update'>) {
     return (
         <NumberControl
@@ -1045,7 +1056,7 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
                         <li key={i} className="flex flex-col gap-2 rounded-2xl bg-paper-2 px-3 py-2.5">
                             <div className="flex flex-wrap items-center gap-2">
                                 <NumberControl
-                                    label={`Slice ${i + 1}: midparent height`}
+                                    label={`Midparent height of slice ${i + 1}`}
                                     value={slice.x}
                                     min={SLICE_X.min}
                                     max={SLICE_X.max}
@@ -1053,7 +1064,7 @@ function SliceEditor({ model, slices, setSlice, removeSlice }: SliceEditorProps)
                                     format={(value) => inches(value)}
                                     onChange={(x) => setSlice(i, { x: round(x, SLICE_X.step) })}
                                 />
-                                <div className="flex gap-1.5" role="group" aria-label={`Slice ${i + 1}: sex`}>
+                                <div className="flex gap-1.5" role="group" aria-label={`Sex of slice ${i + 1}`}>
                                     <Chip active={!slice.daughter} onClick={() => setSlice(i, { daughter: false })}>
                                         Son
                                     </Chip>
@@ -1083,7 +1094,7 @@ function EstimateTable({ model, fit, sample }: { model: ModelParams; fit: ModelP
     const rows: [string, string, number, number, number][] = [
         ['Intercept', String.raw`\beta_0`, model.intercept, fit.intercept, 2],
         ['Slope', String.raw`\beta_1`, model.slope, fit.slope, 3],
-        ['Daughter', String.raw`\beta_2`, model.daughter, fit.daughter, 2],
+        [DAUGHTER.label, String.raw`\beta_2`, model.daughter, fit.daughter, 2],
         ['SD', String.raw`\sigma`, model.sigma, fit.sigma, 2],
     ];
     const cell = 'px-3 py-1.5 text-right font-mono tabular-nums';

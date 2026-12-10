@@ -68,7 +68,7 @@ const SLICE_PLACES = [69, 66.5, 71.5, 73.5, 65, 70.2];
 
 export const SLOPE = { label: 'Slope', min: 0, max: 1.5, step: 0.01 };
 export const INTERCEPT = { label: 'Intercept', min: -60, max: 90, step: 0.1 };
-export const DAUGHTER = { label: 'Daughter', min: -12, max: 4, step: 0.1 };
+export const DAUGHTER = { label: 'Difference for daughters', min: -12, max: 4, step: 0.1 };
 export const SIGMA = { label: 'SD', min: 0.5, max: 6, step: 0.1 };
 
 export const SAMPLE_SIZE = { label: 'Sample size', min: 6, max: 1000, default: 50, presets: [10, 50, 200, 1000] };
