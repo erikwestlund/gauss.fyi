@@ -32,7 +32,10 @@ const anchorOf = (step: Step) =>
 // One idea at a time: a step's text, its figure, and Back and Next. On wide
 // screens a numbered step list on the left jumps to any step; narrow screens
 // show a row of dots instead. The URL's anchor names the current step, so a
-// reload or a shared link opens the same step.
+// reload or a shared link opens the same step. A page with a sticky bar above
+// the walkthrough sets --walkthrough-top to the bar's height, so the step list
+// sticks below it, and --walkthrough-scroll-top to where a scrolled-to heading
+// should stop.
 export function Walkthrough({ steps, current, onChange, actions }: Props) {
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
@@ -77,7 +80,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
     return (
         <div className="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
             <nav aria-label="Steps" className="hidden lg:block">
-                <ol className="sticky top-6 flex flex-col gap-1 border-r border-rule pr-4">
+                <ol className="sticky top-(--walkthrough-top,1.5rem) flex flex-col gap-1 border-r border-rule pr-4">
                     {steps.map((s, i) => (
                         <li key={s.label}>
                             <button
@@ -117,7 +120,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                     <h2
                         ref={heading}
                         id={anchorOf(step)}
-                        className="scroll-mt-6 text-2xl font-bold tracking-tight text-ink"
+                        className="scroll-mt-(--walkthrough-scroll-top,1.5rem) text-2xl font-bold tracking-tight text-ink"
                     >
                         {step.title}
                     </h2>
