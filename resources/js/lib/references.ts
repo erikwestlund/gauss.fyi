@@ -237,6 +237,47 @@ export const REFERENCES = {
         supports: [
             'The family heights are listed in a notebook in the Galton Papers at University College London, with photographs of its pages (Notebook containing the family data on height).',
             "The data were transcribed from the notebook by Beverly Shipley in March 2001 under Hanley's direction (Source).",
+    tversky1974: {
+        authors: 'Tversky and Kahneman',
+        year: 1974,
+        title: 'Judgment under Uncertainty: Heuristics and Biases',
+        venue: 'Science 185(4157), 1124–1131',
+        url: 'https://doi.org/10.1126/science.185.4157.1124',
+        doi: '10.1126/science.185.4157.1124',
+        verify: { title: 'Judgment under Uncertainty: Heuristics and Biases' },
+        supports: [
+            'The description, given as a former neighbor\'s: "Steve is very shy and withdrawn, invariably helpful, but with little interest in people, or in the world of reality. A meek and tidy soul, he has a need for order and structure, and a passion for detail." (p. 1124).',
+            'The paper asks how people assess the probability that Steve has a particular occupation from a list: farmer, salesman, airline pilot, librarian, or physician (p. 1124).',
+            'Research with problems of this type found that people order the occupations by probability and by similarity to the stereotype in exactly the same way (p. 1124).',
+            'The fact that there are many more farmers than librarians in the population should enter into any reasonable estimate of the probability that Steve is a librarian rather than a farmer. The paper calls this the prior probability, or base-rate frequency (p. 1124). It gives no ratio.',
+        ],
+    },
+    kahneman2011: {
+        authors: 'Kahneman',
+        year: 2011,
+        title: 'Thinking, Fast and Slow',
+        venue: 'Farrar, Straus and Giroux. Introduction, p. 7. The passage is quoted by Henderson (2024) at Econlib',
+        url: 'https://www.econlib.org/kahneman-henderson-and-hooper-on-biases-and-bases/',
+        verify: { text: 'more than 20 male farmers for each male librarian in the United States' },
+        supports: [
+            'The question asks the reader to assume that Steve was selected at random from a representative sample, and whether he is more likely to be a librarian or a farmer (Introduction, p. 7).',
+            "The resemblance of Steve's personality to that of a stereotypical librarian strikes everyone immediately (p. 7).",
+            'There are more than 20 male farmers for each male librarian in the United States (p. 7).',
+            'Participants in the experiments ignored the relevant statistical facts and relied exclusively on resemblance (p. 7).',
+        ],
+    },
+    sanderson2019: {
+        authors: 'Sanderson',
+        year: 2019,
+        title: 'Bayes theorem, the geometry of changing beliefs',
+        venue: '3Blue1Brown. Lesson and video, with a text adaptation by Josh Pullen',
+        url: 'https://www.3blue1brown.com/lessons/bayes-theorem',
+        verify: { text: 'Say, 200 farmers and 10 librarians' },
+        supports: [
+            'The lesson page embeds the video (YouTube id HZGCoVF3YvM) and is dated December 22, 2019.',
+            'The presentation this page follows: a representative sample of 200 farmers and 10 librarians, the people in each group who fit the description, and the posterior as the librarians\' share of those who fit, 4/24 or 16.7% ("Thinking about a sample").',
+            'The shares are stated as a guess for illustration: 40% of librarians and 10% of farmers fit the description ("Thinking about a sample").',
+            'The same calculation drawn as areas of a 1×1 square, with the hypothesis filling the left part of the square at a width of P(H) ("Thinking with area").',
         ],
     },
 } satisfies Record<string, Reference>;
