@@ -37,9 +37,11 @@ interface Props {
     hidden?: boolean;
     // A dash pattern for the outline, such as "6 5". rough.js does not carry its own into path data.
     dash?: string;
+    // Draws the outline with the default dashes. Give the drawable `disableMultiStroke`, so the dashes stay clean.
+    dashed?: boolean;
 }
 
-export function Sketch({ drawable, stroke = 'ink', fill = 'ink', dash }: Props) {
+export function Sketch({ drawable, stroke = 'ink', fill = 'ink', dash, dashed = false }: Props) {
     return (
         <g aria-hidden="true">
             {generator.toPaths(drawable).map((path, i) => {
@@ -55,7 +57,7 @@ export function Sketch({ drawable, stroke = 'ink', fill = 'ink', dash }: Props) 
                         key={i}
                         d={path.d}
                         strokeWidth={path.strokeWidth}
-                        strokeDasharray={path.fill === FILL ? undefined : dash}
+                        strokeDasharray={path.fill === FILL ? undefined : (dash ?? (dashed ? '7 6' : undefined))}
                         className={className}
                     />
                 );
