@@ -89,8 +89,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'Add sightings and see where they land',
             body: (
                 <p>
-                    Each dot is one sighting, placed at its total miss. Click “Add 1” or “Add 5” below to add a few at a
-                    time. Then use the larger buttons to add more and see where they collect.
+                    Each dot below represents the measurement error in a single sighting. Click “Add 1” or “Add 5” below
+                    to add several at a time. Then use the larger buttons to add more and see how the errors accumulate.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
