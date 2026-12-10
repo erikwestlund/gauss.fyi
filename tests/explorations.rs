@@ -4,7 +4,7 @@ use laravel::testing::prelude::*;
 
 async fn normal_in_nature() -> laravel::Result<Concept> {
     Concept::query()
-        .filter(Concept::slug.eq("normal-in-nature"))
+        .filter(Concept::slug.eq("normal-distributions-in-nature"))
         .first_or_fail()
         .await
 }
@@ -15,7 +15,7 @@ async fn saving_an_exploration_redirects_to_its_share_url(app: Application) -> l
 
     app.post("/explorations")
         .json(json!({
-            "concept_slug": "normal-in-nature",
+            "concept_slug": "normal-distributions-in-nature",
             "state": { "version": 2, "example": "genetics", "k": 12, "n": 500 },
             "seed": 42,
         }))
@@ -49,7 +49,7 @@ async fn a_saved_exploration_restores_its_concept_page(app: Application) -> lara
         .assert_ok()
         .assert_inertia()
         .component("Concepts/NormalInNature")
-        .equals("concept.slug", "normal-in-nature")
+        .equals("concept.slug", "normal-distributions-in-nature")
         .equals("exploration.seed", 7)
         .equals("exploration.state.k", 30);
 
@@ -74,7 +74,7 @@ async fn an_unknown_concept_is_rejected(app: Application) {
 async fn state_must_be_an_object(app: Application) {
     for state in [json!([1, 2]), json!("k=3"), json!(5)] {
         app.post("/explorations")
-            .json(json!({ "concept_slug": "normal-in-nature", "state": state, "seed": 1 }))
+            .json(json!({ "concept_slug": "normal-distributions-in-nature", "state": state, "seed": 1 }))
             .await
             .assert_unprocessable()
             .assert_invalid(&["state"]);
@@ -86,7 +86,7 @@ async fn oversized_state_is_rejected(app: Application) {
     let padding = "x".repeat(9_000);
 
     app.post("/explorations")
-        .json(json!({ "concept_slug": "normal-in-nature", "state": { "padding": padding }, "seed": 1 }))
+        .json(json!({ "concept_slug": "normal-distributions-in-nature", "state": { "padding": padding }, "seed": 1 }))
         .await
         .assert_unprocessable()
         .assert_invalid(&["state"]);
@@ -96,7 +96,7 @@ async fn oversized_state_is_rejected(app: Application) {
 async fn seed_is_required_and_must_fit_in_32_bits(app: Application) {
     for seed in [json!(null), json!(-1), json!(4_294_967_296_u64), json!("abc")] {
         app.post("/explorations")
-            .json(json!({ "concept_slug": "normal-in-nature", "state": {}, "seed": seed }))
+            .json(json!({ "concept_slug": "normal-distributions-in-nature", "state": {}, "seed": seed }))
             .await
             .assert_unprocessable()
             .assert_invalid(&["seed"]);

@@ -1,4 +1,5 @@
-import { type ComponentType, useCallback, useState } from 'react';
+import { router } from '@inertiajs/react';
+import { type ComponentType, useCallback, useEffect, useState } from 'react';
 
 import { DiffusionWalkthrough } from '@/components/concept/DiffusionWalkthrough';
 import { ExampleCard } from '@/components/concept/ExampleCard';
@@ -28,9 +29,13 @@ const WALKTHROUGHS: Record<ExampleId, ComponentType<WalkthroughProps>> = {
     diffusion: DiffusionWalkthrough,
 };
 
-export default function NormalInNature({ concept, exploration }: ConceptPageProps) {
+const isExample = (id: string | null): id is ExampleId => EXAMPLES.some((candidate) => candidate.id === id);
+
+export default function NormalInNature({ concept, simulation, exploration }: ConceptPageProps) {
     const reducedMotion = usePrefersReducedMotion();
-    const [state, setState] = useState<PageState>(() => parseState(exploration?.state));
+    const [state, setState] = useState<PageState>(() =>
+        exploration ? parseState(exploration.state) : defaultState(isExample(simulation) ? simulation : undefined),
+    );
     const [seed] = useState(() => parseSeed(exploration?.seed));
     const [speed, setSpeed] = useState(1);
     const example = findExample(state.example);
@@ -40,11 +45,44 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
     const run = useExampleRun(example, state, seed, false, speed);
     const update = useCallback((change: Partial<PageState>) => setState((current) => ({ ...current, ...change })), []);
 
+    // Each simulation has its own URL. Switching is a client-side visit, so
+    // the browser's history works without a request to the server.
+    const urlFor = (id: ExampleId) => `/concepts/${concept.slug}/${id}`;
+
     const choose = (id: ExampleId) => {
+        router.push({
+            url: urlFor(id),
+            props: (props) => ({ ...props, simulation: id, exploration: null }),
+            preserveState: true,
+            preserveScroll: true,
+        });
         setState(defaultState(id));
         setSpeed(1);
         run.playback.showAll();
     };
+
+    // The bare concept URL settles on its first simulation's URL.
+    useEffect(() => {
+        if (simulation || exploration) return;
+        router.replace({
+            url: urlFor(state.example) + window.location.hash,
+            props: (props) => ({ ...props, simulation: state.example }),
+            preserveState: true,
+            preserveScroll: true,
+        });
+        // Runs once, on the first render.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Back and Forward restore the URL's simulation.
+    useEffect(() => {
+        if (isExample(simulation) && simulation !== state.example) {
+            setState(defaultState(simulation));
+            setSpeed(1);
+        }
+        // Only a change of URL should switch the simulation.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [simulation]);
 
     return (
         <SiteLayout title={concept.title}>
@@ -56,11 +94,10 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Simulations">
-                {EXAMPLES.map((option, i) => (
+                {EXAMPLES.map((option) => (
                     <ExampleCard
                         key={option.id}
                         example={option}
-                        number={i + 1}
                         active={option.id === example.id}
                         onSelect={() => choose(option.id)}
                     />

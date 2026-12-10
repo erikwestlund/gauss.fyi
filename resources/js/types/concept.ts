@@ -6,6 +6,8 @@ export interface Concept {
     summary: string;
     position: number;
     prerequisites: string[];
+    // Slugs of the page's simulations; each has its own URL.
+    simulations: string[];
     component: string;
 }
 
@@ -18,5 +20,7 @@ export interface Exploration {
 
 export interface ConceptPageProps {
     concept: Concept;
+    // The simulation named in the URL, as in /concepts/{concept}/{simulation}.
+    simulation: string | null;
     exploration: Exploration | null;
 }

@@ -1,21 +1,16 @@
-use laravel::db::Transaction;
-use laravel::model::update;
-
-use crate::models::Concept;
+use laravel::db::{self, Transaction, col, values};
 
 pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    let mut concept = Concept::query()
-        .filter(Concept::slug.eq("additive-processes"))
-        .first_or_fail()
+    db::table("concepts")
+        .filter(col("slug").eq("additive-processes"))
+        .update(values! {
+            slug: "normal-in-nature",
+            title: "Why do normal distributions show up in nature?",
+            summary: "Small, random differences over time produce bell curves. Below are three simulations showing how it works.",
+            component: "Concepts/NormalInNature",
+            updated_at: laravel::now(),
+        })
         .await?;
-
-    update!(concept {
-        slug: "normal-in-nature",
-        title: "Why do normal distributions show up in nature?",
-        summary: "Small, random differences over time produce bell curves. Below are three simulations showing how it works.",
-        component: "Concepts/NormalInNature",
-    })
-    .await?;
 
     Ok(())
 }

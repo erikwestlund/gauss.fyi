@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
 import type { ReferenceId } from '@/lib/references';
@@ -22,12 +22,57 @@ interface Props {
     actions?: ReactNode;
 }
 
+// A step's anchor in the URL, from its label: "One sighting" is #one-sighting.
+const anchorOf = (step: Step) =>
+    step.label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
 // One idea at a time: a step's text, its figure, and Back and Next. On wide
 // screens a numbered step list on the left jumps to any step; narrow screens
-// show a row of dots instead.
+// show a row of dots instead. The URL's anchor names the current step, so a
+// reload or a shared link opens the same step.
 export function Walkthrough({ steps, current, onChange, actions }: Props) {
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
+    const heading = useRef<HTMLHeadingElement>(null);
+    const shown = useRef(index);
+
+    const stepAt = (hash: string) => steps.findIndex((s) => `#${anchorOf(s)}` === hash);
+
+    const scrollToStep = () => {
+        requestAnimationFrame(() => {
+            const top = heading.current?.getBoundingClientRect().top ?? 0;
+            if (top < 0 || top > window.innerHeight) heading.current?.scrollIntoView({ block: 'start' });
+        });
+    };
+
+    const go = (next: number) => {
+        onChange(next);
+        scrollToStep();
+    };
+
+    // Open the step the URL names, and follow later edits to the anchor.
+    useEffect(() => {
+        const open = () => {
+            const named = stepAt(window.location.hash);
+            if (named >= 0 && named !== shown.current) go(named);
+        };
+        open();
+        window.addEventListener('hashchange', open);
+        return () => window.removeEventListener('hashchange', open);
+        // The steps' labels are fixed for a walkthrough.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // Keep the anchor on the current step. Replacing the entry keeps Inertia's
+    // page state, so Back still leaves the page instead of stepping through it.
+    useEffect(() => {
+        if (index === shown.current) return;
+        shown.current = index;
+        window.history.replaceState(window.history.state, '', `#${anchorOf(step)}`);
+    }, [index, step]);
 
     return (
         <div className="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
@@ -37,7 +82,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                         <li key={s.label}>
                             <button
                                 type="button"
-                                onClick={() => onChange(i)}
+                                onClick={() => go(i)}
                                 aria-current={i === index ? 'step' : undefined}
                                 className={`flex w-full items-start gap-2.5 rounded-xl px-2 py-1.5 text-left text-sm transition-colors motion-reduce:transition-none ${i === index ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2 hover:bg-paper-2/60 hover:text-ink'}`}
                             >
@@ -69,7 +114,13 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                     {actions && <div className="ml-auto">{actions}</div>}
                 </div>
                 <div className="flex flex-col gap-2" aria-live="polite">
-                    <h2 className="text-2xl font-bold tracking-tight text-ink">{step.title}</h2>
+                    <h2
+                        ref={heading}
+                        id={anchorOf(step)}
+                        className="scroll-mt-6 text-2xl font-bold tracking-tight text-ink"
+                    >
+                        {step.title}
+                    </h2>
                     <div className="flex max-w-2xl flex-col gap-2 text-[16px] leading-relaxed text-ink-2">
                         {step.body}
                     </div>
@@ -77,13 +128,13 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                 {step.controls && <div className="flex flex-wrap items-center gap-2.5">{step.controls}</div>}
                 {step.figure}
                 <div className="flex justify-between gap-3 border-t border-rule pt-4">
-                    <button type="button" className="btn" onClick={() => onChange(index - 1)} disabled={index === 0}>
+                    <button type="button" className="btn" onClick={() => go(index - 1)} disabled={index === 0}>
                         Back
                     </button>
                     <button
                         type="button"
                         className="btn btn-primary"
-                        onClick={() => onChange(index + 1)}
+                        onClick={() => go(index + 1)}
                         disabled={index === steps.length - 1}
                     >
                         Next

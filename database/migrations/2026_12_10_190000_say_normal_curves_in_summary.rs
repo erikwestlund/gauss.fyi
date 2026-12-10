@@ -1,18 +1,13 @@
-use laravel::db::Transaction;
-use laravel::model::update;
-
-use crate::models::Concept;
+use laravel::db::{self, Transaction, col, values};
 
 pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
-    let mut concept = Concept::query()
-        .filter(Concept::slug.eq("normal-in-nature"))
-        .first_or_fail()
+    db::table("concepts")
+        .filter(col("slug").eq("normal-in-nature"))
+        .update(values! {
+            summary: "Small, random differences over time produce normal curves. The below simulations demonstrate how in different contexts.",
+            updated_at: laravel::now(),
+        })
         .await?;
-
-    update!(concept {
-        summary: "Small, random differences over time produce normal curves. The below simulations demonstrate how in different contexts.",
-    })
-    .await?;
 
     Ok(())
 }

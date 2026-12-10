@@ -9,5 +9,8 @@ pub async fn index() -> laravel::Result<Page> {
 }
 
 pub async fn show(concept: Concept) -> Page {
-    inertia::render(concept.component.clone(), props! { concept, exploration => None::<()> })
+    inertia::render(
+        concept.component.clone(),
+        props! { concept, simulation => None::<()>, exploration => None::<()> },
+    )
 }

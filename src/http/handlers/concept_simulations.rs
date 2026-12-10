@@ -1,0 +1,20 @@
+use laravel::inertia::{self, Page, props};
+use laravel::prelude::*;
+use serde::Deserialize;
+
+use crate::models::Concept;
+
+#[derive(Deserialize)]
+pub struct SimulationParams {
+    simulation: String,
+}
+
+/// One simulation of a concept page, such as `/concepts/normal-distributions-in-nature/genetics`.
+pub async fn show(concept: Concept, Params(params): Params<SimulationParams>) -> laravel::Result<Page> {
+    laravel::abort_if(!concept.simulations.contains(&params.simulation), 404)?;
+
+    Ok(inertia::render(
+        concept.component.clone(),
+        props! { concept, simulation => params.simulation, exploration => None::<()> },
+    ))
+}
