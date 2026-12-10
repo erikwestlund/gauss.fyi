@@ -23,7 +23,7 @@ Never cite from memory without checking. If a claim cannot be verified, soften i
    - `authors` as cited ("Yengo et al." or "Hald")
    - `year`, `title`, `venue` (with volume and pages), and `url`
    - `doi` when there is one
-   - `verify`: a `title` fragment that Crossref must contain, or a `text` fragment that the page must contain
+   - `verify`: a `title` fragment that Crossref must contain, or a `text` fragment that the page must contain. When the page renders in JavaScript (a data.census.gov table), add `at`: the URL of the data file behind it, where the `text` is checked. Use a row of the data itself as the `text`.
    - `supports`: the specific claims the source backs
 4. Run `npm run refs:check`.
 
