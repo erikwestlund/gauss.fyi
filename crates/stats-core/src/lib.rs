@@ -8,6 +8,7 @@
 
 pub mod additive;
 pub mod density;
+pub mod marginal;
 pub mod population;
 pub mod regression;
 pub mod rng;
@@ -36,6 +37,8 @@ pub enum Error {
     LengthMismatch { expected: usize, got: usize },
     #[error("{name} has no variation of its own, so the fit is not unique")]
     NoVariation { name: &'static str },
+    #[error("the model cannot be fit: {reason}")]
+    NotEstimable { reason: &'static str },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
