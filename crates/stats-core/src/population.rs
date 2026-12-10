@@ -10,8 +10,10 @@
 //! ```
 //!
 //! The average of `n` observations is the additive process of `additive` scaled
-//! by `1/n`: its mean is the population's μ, its SD is σ/√n, and its skewness is
-//! γ/√n. By the central limit theorem it approaches a normal distribution as
+//! by `1/n`: its mean is the population's μ, its SD is σ/√n, its skewness is
+//! γ/√n, and its excess kurtosis is κ/n. Cumulants of independent draws add, so
+//! the r-th cumulant of the average is the population's divided by n^(r−1). By
+//! the central limit theorem the average approaches a normal distribution as
 //! `n` grows, whatever the population's shape.
 
 use crate::rng::DrawRng;
@@ -32,6 +34,16 @@ pub struct BinnedPopulation {
     /// The last bin with any weight, so no uniform can pick an empty bin past it.
     last: usize,
     moments: Moments,
+    /// Fourth cumulant over σ⁴: 0 for a normal distribution, positive for heavier tails.
+    excess_kurtosis: f64,
+}
+
+/// One sample's summary: its average and its standard deviation.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SampleStats {
+    pub mean: f64,
+    /// With `n − 1` in the denominator, so s² is unbiased for σ².
+    pub sd: f64,
 }
 
 impl BinnedPopulation {
@@ -94,6 +106,7 @@ impl BinnedPopulation {
             lo,
             width,
             moments: table_moments(lo, width, weights, total),
+            excess_kurtosis: table_excess_kurtosis(lo, width, weights, total),
             cumulative,
             last,
         })
@@ -102,6 +115,18 @@ impl BinnedPopulation {
     /// Mean, SD, and skewness of one observation, computed from the table.
     pub fn moments(&self) -> Moments {
         self.moments
+    }
+
+    /// Excess kurtosis of one observation, computed from the table.
+    pub fn excess_kurtosis(&self) -> f64 {
+        self.excess_kurtosis
+    }
+
+    /// Excess kurtosis of the average of `n` observations: κ/n.
+    pub fn mean_excess_kurtosis(&self, n: u32) -> Result<f64> {
+        check_sample_size(n)?;
+
+        Ok(self.excess_kurtosis / f64::from(n))
     }
 
     pub fn bins(&self) -> usize {
@@ -150,11 +175,61 @@ impl BinnedPopulation {
 
         sum / f64::from(n)
     }
+
+    // The same observations as `average`, in the same order. The sum of squares
+    // is taken about the first observation, which keeps it accurate when the
+    // values are large and close together.
+    fn stats(&self, n: u32, draw_index: u32, seed: u32) -> SampleStats {
+        let mut rng = DrawRng::new(seed, draw_index);
+        let first = self.sample(&mut rng);
+        let (mut sum, mut squares) = (0.0, 0.0);
+        for _ in 1..n {
+            let offset = self.sample(&mut rng) - first;
+            sum += offset;
+            squares += offset * offset;
+        }
+        let count = f64::from(n);
+        let variance = (squares - sum * sum / count) / (count - 1.0);
+
+        SampleStats {
+            mean: first + sum / count,
+            sd: variance.max(0.0).sqrt(),
+        }
+    }
+}
+
+/// The average and standard deviation of samples `start .. start + count`, each
+/// of `n` observations. A standard deviation needs at least two observations.
+pub fn simulate_stats(
+    population: &BinnedPopulation,
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<SampleStats>> {
+    check_sample_size(n)?;
+    if n < 2 {
+        return Err(Error::OutOfRange {
+            name: "n",
+            value: f64::from(n),
+            min: 2.0,
+            max: f64::from(MAX_SAMPLE_SIZE),
+        });
+    }
+    let end = draw_range(start, count)?;
+
+    Ok((start..end).map(|i| population.stats(n, i, seed)).collect())
 }
 
 /// Averages of samples `start .. start + count`, each of `n` observations.
 pub fn simulate_means(population: &BinnedPopulation, n: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>> {
     check_sample_size(n)?;
+    let end = draw_range(start, count)?;
+
+    Ok((start..end).map(|i| population.average(n, i, seed)).collect())
+}
+
+fn draw_range(start: u32, count: u32) -> Result<u32> {
     if count > MAX_DRAWS_PER_CALL {
         return Err(Error::OutOfRange {
             name: "count",
@@ -163,14 +238,29 @@ pub fn simulate_means(population: &BinnedPopulation, n: u32, start: u32, count: 
             max: f64::from(MAX_DRAWS_PER_CALL),
         });
     }
-    let end = start.checked_add(count).ok_or(Error::OutOfRange {
+
+    start.checked_add(count).ok_or(Error::OutOfRange {
         name: "start + count",
         value: f64::from(start) + f64::from(count),
         min: 0.0,
         max: f64::from(u32::MAX),
-    })?;
+    })
+}
 
-    Ok((start..end).map(|i| population.average(n, i, seed)).collect())
+// With d = m − μ for a bin of width w and midpoint m:
+//   E[(X − μ)⁴] = d⁴ + d²·w²/2 + w⁴/80
+fn table_excess_kurtosis(lo: f64, width: f64, weights: &[f64], total: f64) -> f64 {
+    let Moments { mean, sd, .. } = table_moments(lo, width, weights, total);
+    let fourth: f64 = weights
+        .iter()
+        .enumerate()
+        .map(|(bin, weight)| {
+            let d = lo + (bin as f64 + 0.5) * width - mean;
+            weight / total * (d.powi(4) + d * d * width * width / 2.0 + width.powi(4) / 80.0)
+        })
+        .sum();
+
+    fourth / sd.powi(4) - 3.0
 }
 
 // A bin is uniform on its width w around its midpoint m, so about the
@@ -325,6 +415,96 @@ mod tests {
                 assert!((sample.skewness - theory.skewness).abs() < 0.05);
             }
         }
+    }
+
+    fn sample_excess_kurtosis(values: &[f64]) -> f64 {
+        let n = values.len() as f64;
+        let mean = values.iter().sum::<f64>() / n;
+        let m2 = values.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
+        let m4 = values.iter().map(|x| (x - mean).powi(4)).sum::<f64>() / n;
+
+        m4 / (m2 * m2) - 3.0
+    }
+
+    #[test]
+    fn a_flat_table_has_the_uniform_distributions_kurtosis() {
+        let population = BinnedPopulation::new(10.0, 20.0, &[2.0; 8]).unwrap();
+
+        assert_relative_eq!(population.excess_kurtosis(), -1.2, max_relative = 1e-12);
+        assert_relative_eq!(population.mean_excess_kurtosis(4).unwrap(), -0.3, max_relative = 1e-12);
+    }
+
+    #[test]
+    fn kurtosis_matches_simulation_and_falls_as_one_over_n() {
+        for population in shapes() {
+            let kappa = population.excess_kurtosis();
+            let single = simulate_means(&population, 1, 0, 400_000, 17).unwrap();
+            assert!(
+                (sample_excess_kurtosis(&single) - kappa).abs() < 0.05 + 0.03 * kappa.abs(),
+                "kurtosis {} against {kappa}",
+                sample_excess_kurtosis(&single)
+            );
+
+            let averages = simulate_means(&population, 8, 0, 400_000, 17).unwrap();
+            assert!((sample_excess_kurtosis(&averages) - kappa / 8.0).abs() < 0.05);
+        }
+    }
+
+    #[test]
+    fn sample_stats_match_the_observations() {
+        for population in shapes() {
+            let stats = simulate_stats(&population, 12, 40, 3, 9).unwrap();
+            for (i, stat) in stats.iter().enumerate() {
+                let values = population.observations(12, 40 + i as u32, 9).unwrap();
+                let mean = values.iter().sum::<f64>() / 12.0;
+                let variance = values.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / 11.0;
+
+                assert_relative_eq!(stat.mean, mean, max_relative = 1e-12);
+                assert_relative_eq!(stat.sd, variance.sqrt(), max_relative = 1e-9);
+            }
+        }
+    }
+
+    #[test]
+    fn sample_stats_have_the_same_means_as_the_averages() {
+        let population = &shapes()[0];
+        let stats = simulate_stats(population, 10, 0, 500, 7).unwrap();
+        let means = simulate_means(population, 10, 0, 500, 7).unwrap();
+
+        for (stat, mean) in stats.iter().zip(means) {
+            assert_relative_eq!(stat.mean, mean, max_relative = 1e-12);
+        }
+    }
+
+    #[test]
+    fn the_sample_variance_is_unbiased_for_the_populations() {
+        for population in shapes() {
+            let sigma2 = population.moments().sd.powi(2);
+            let stats = simulate_stats(&population, 5, 0, 200_000, 3).unwrap();
+            let mean_s2 = stats.iter().map(|stat| stat.sd * stat.sd).sum::<f64>() / stats.len() as f64;
+
+            assert_relative_eq!(mean_s2, sigma2, max_relative = 0.02);
+        }
+    }
+
+    #[test]
+    fn chunk_size_does_not_change_the_sample_stats() {
+        let population = &shapes()[1];
+        let whole = simulate_stats(population, 30, 0, 4_000, 99).unwrap();
+        let chunked: Vec<SampleStats> = (0..4)
+            .flat_map(|chunk| simulate_stats(population, 30, chunk * 1_000, 1_000, 99).unwrap())
+            .collect();
+
+        assert_eq!(whole, chunked);
+    }
+
+    #[test]
+    fn a_sample_of_one_has_no_standard_deviation() {
+        let population = &shapes()[3];
+
+        assert!(simulate_stats(population, 1, 0, 10, 1).is_err());
+        assert!(simulate_stats(population, 2, 0, 10, 1).is_ok());
+        assert!(simulate_stats(population, 5, 0, MAX_DRAWS_PER_CALL + 1, 1).is_err());
     }
 
     #[test]

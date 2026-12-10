@@ -12,7 +12,7 @@ pub mod population;
 pub mod rng;
 pub mod shocks;
 
-pub use density::{Dist, pdf_grid};
+pub use density::{Dist, pdf_grid, quantile_grid};
 pub use population::BinnedPopulation;
 pub use shocks::{Moments, ShockKind};
 
