@@ -54,7 +54,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: 'Height runs partly in families',
             body: (
                 <p>
-                    Tall parents tend to have tall children, and much of the reason is DNA: in twin studies, genes
+                    Tall parents tend to have tall children, and much of the reason is DNA. In twin studies, genes
                     account for most of the differences in height between people <Cite id="silventoinen2003" />. At many
                     places in the genome, people carry slightly different versions of the DNA, called variants. At some
                     of these places, one version is linked to being a little taller and the other to being a little
@@ -105,7 +105,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'One person',
-            title: 'One person, variant by variant',
+            title: "One person's height combines variants and environment",
             body: (
                 <>
                     <p>
@@ -134,7 +134,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
             controls: (
                 <button type="button" className="btn btn-primary" onClick={() => setPerson((n) => n + 1)}>
-                    Meet another person
+                    Show another person
                 </button>
             ),
         },
@@ -155,7 +155,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: `Watch ${state.n.toLocaleString()} people arrive`,
             body: (
                 <p>
-                    Press Play. Most people end up near the average, because their taller and shorter copies roughly
+                    Press Play. Most people end up near the average because their taller and shorter copies roughly
                     balance. A very tall or very short person needs far more copies of one kind than the other, and that
                     is rare.
                 </p>
@@ -165,13 +165,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Fewer variants',
-            title: 'What if height depended on fewer variants?',
+            title: 'Height needs many variants to follow the normal curve',
             body: (
                 <p>
-                    Real height depends on thousands of variants. To see why that matters, give the model fewer. With
-                    one variant, people fall into three groups: zero, one, or two taller copies, each blurred a little
-                    by the environment. With ten the pile is still lumpy. With hundreds or more it follows the normal
-                    curve. The total spread stays the same here, so only the shape changes.
+                    Real height depends on thousands of variants. Give the model fewer variants. With one variant,
+                    people fall into three groups: zero, one, or two taller copies, each blurred a little by the
+                    environment. With ten the pile is still lumpy. With hundreds or more it follows the normal curve.
+                    The total spread stays the same here, so only the shape changes.
                 </p>
             ),
             figure: (
@@ -203,8 +203,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'What this simplifies',
-            title: 'What this model leaves out',
+            label: 'Simplifications',
+            title: 'This model simplifies real human height',
             body: (
                 <>
                     <p>
@@ -221,9 +221,10 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     </p>
                     <p>
                         The model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
-                        Netherlands, and men 177 cm and 184 cm <Cite id="silventoinen2003" />, so a population of men
-                        and women together is a blend of two overlapping bell curves. Here the mean is {HEIGHT.mean} cm,
-                        as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling choice.
+                        Netherlands, and men averaged 177 cm and 184 cm <Cite id="silventoinen2003" />. A population of
+                        men and women together is a blend of two overlapping normal curves. Here the mean is{' '}
+                        {HEIGHT.mean} cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling
+                        choice.
                     </p>
                 </>
             ),

@@ -94,7 +94,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                         onClick={() => setBumps((b) => Math.min(moves.length, b + BUMP_STEP))}
                         disabled={bumps >= moves.length}
                     >
-                        Bump it
+                        Bump once
                     </button>
                     <button
                         type="button"
@@ -102,7 +102,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                         onClick={() => setBumps((b) => Math.min(moves.length, b + 10))}
                         disabled={bumps >= moves.length}
                     >
-                        Bump it 10 times
+                        Bump 10 times
                     </button>
                     <button type="button" className="btn" onClick={() => setBumps(0)}>
                         Start over
@@ -116,9 +116,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        After {state.k} bumps, particle {particle + 1} has wandered {signedMm(position(moves.length))}{' '}
-                        from where it started. Its path is a random walk: every move is random, so where it ends up is a
-                        sum of many small, random moves.
+                        After {state.k} bumps, particle {particle + 1} is {signedMm(position(moves.length))} from where
+                        it started. Every move is random, so its final position is a sum of many small random moves. A
+                        path of random moves like this is called a random walk.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -147,7 +147,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: `Watch ${state.n.toLocaleString()} particles spread`,
             body: (
                 <p>
-                    Press Play. Most particles stay near where the drop started, because their left and right moves
+                    Press Play. Most particles stay near where the drop started because their left and right moves
                     roughly cancel. A particle far out needs most of its moves to go the same way, and that is rare.
                 </p>
             ),
@@ -194,7 +194,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Square-root spreading',
-            title: 'Four times the time, twice the width',
+            title: 'Four times the time doubles the width',
             body: (
                 <p>
                     The spread grows with the square root of time. After 25 steps the standard deviation is about 2.9
@@ -207,7 +207,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Brownian motion',
-            title: 'Brown, Einstein, and the reality of molecules',
+            title: 'Einstein and Perrin linked Brownian motion to water molecules',
             body: (
                 <>
                     <p>
