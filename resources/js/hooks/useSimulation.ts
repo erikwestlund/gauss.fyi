@@ -108,6 +108,8 @@ export function useDraws(source: DrawSource, n: number, seed: number): Simulatio
 // as much. A sampled value costs about as much as a shock.
 function costOf(source: DrawSource): number {
     if (source.kind === 'sample-means') return Math.max(1, source.sampleSize);
+    // A regression observation is two normal values and a share of the fit.
+    if (source.kind === 'regression-slopes') return 4 * source.sampleSize;
 
     return source.shock === 'coin' ? Math.max(1, source.k / 64) : Math.max(1, source.k);
 }
