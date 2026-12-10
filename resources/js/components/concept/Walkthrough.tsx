@@ -10,7 +10,7 @@ export interface Step {
     body: ReactNode;
     figure: ReactNode;
     controls?: ReactNode;
-    // Sources for the step's claims, listed under its text.
+    // Sources for the step's claims, listed under Back and Next.
     sources?: ReferenceId[];
 }
 
@@ -73,7 +73,6 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                     <div className="flex max-w-2xl flex-col gap-2 text-[16px] leading-relaxed text-ink-2">
                         {step.body}
                     </div>
-                    {step.sources && step.sources.length > 0 && <SourceList ids={step.sources} />}
                 </div>
                 {step.controls && <div className="flex flex-wrap items-center gap-2.5">{step.controls}</div>}
                 {step.figure}
@@ -90,6 +89,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                         Next
                     </button>
                 </div>
+                {step.sources && step.sources.length > 0 && <SourceList ids={step.sources} />}
             </div>
         </div>
     );
