@@ -141,11 +141,11 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Add people',
-            title: 'Add people and see where they land',
+            title: 'Add people to see the distribution of heights',
             body: (
                 <p>
-                    Each dot is one person, placed at their height. Click “Add 1” or “Add 5” below to add a few at a
-                    time. Then use the larger buttons to add more and see where they collect.
+                    Each dot below represents the height of a single person. Click “Add 1” or “Add 5” below to add
+                    several at a time. Then use the larger buttons to add more and see how the heights are distributed.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
@@ -156,9 +156,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: `Watch the heights of ${state.n.toLocaleString()} people pile up`,
             body: (
                 <p>
-                    Click “Play” below to watch the heights pile up into a bell shape. Most people end up near the
-                    average because their taller and shorter copies roughly balance. A very tall or very short person
-                    needs far more copies of one kind than the other, and that is rare.
+                    Click “Play” below to watch the heights pile up into a bell shape. Most people are close to the
+                    average height because their taller and shorter copies roughly balance. A very tall or very short
+                    person needs far more copies of one kind than the other, and that is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,

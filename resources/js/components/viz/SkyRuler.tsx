@@ -53,7 +53,7 @@ export function SkyRuler({ sighting, sources = [], breakdown = false }: Props) {
                 role="img"
                 aria-label={
                     sighting
-                        ? `Sighting ${sighting.number} lands ${formatSigned(miss)} from the star's true position.`
+                        ? `Sighting ${sighting.number} is ${formatSigned(miss)} from the star's true position.`
                         : "The star's true position on a ruler marked in arcseconds."
                 }
             >

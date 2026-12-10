@@ -58,7 +58,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'Each sighting misses a little',
             body: (
                 <p>
-                    No measurement is exact. Sighting {sighting + 1} lands {signed(miss)} from the true position. Click
+                    No measurement is exact. Sighting {sighting + 1} is {signed(miss)} from the true position. Click
                     “Take another sighting” below to see how each sighting misses by a slightly different amount.
                 </p>
             ),
@@ -86,7 +86,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Add sightings',
-            title: 'Add sightings and see where they land',
+            title: 'Add sightings to see the distribution of errors',
             body: (
                 <p>
                     Each dot below represents the measurement error in a single sighting. Click “Add 1” or “Add 5” below
@@ -102,7 +102,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Click “Play” below to watch how errors in each sighting accumulate into a bell shape. Most sightings
-                    land near the star's true position, but some miss by a great deal. A large miss needs most of the
+                    are close to the star's true position, but some miss by a great deal. A large miss needs most of the
                     errors to push the same direction, which is rare. Use “Sightings” and “Speed” below to set how many
                     to add and how fast to show them.
                 </p>

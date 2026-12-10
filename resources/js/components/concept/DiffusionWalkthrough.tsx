@@ -132,12 +132,13 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             ),
         },
         {
-            label: 'Release particles',
-            title: 'Release particles and see where they end up',
+            label: 'Add particles',
+            title: 'Add particles to see the distribution of distances',
             body: (
                 <p>
-                    Each dot is one particle, placed where it is after {state.k} bumps. Click “Add 1” or “Add 5” below
-                    to add a few at a time. Then use the larger buttons to add more and see where they collect.
+                    Each dot below represents how far a single particle is from where the drop started after {state.k}{' '}
+                    bumps. Click “Add 1” or “Add 5” below to add several at a time. Then use the larger buttons to add
+                    more and see how the distances are distributed.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
