@@ -64,6 +64,7 @@ export function FreePlay({ example, state, seed, update, setSeed, run, reducedMo
                     total={state.n}
                     item={example.item.one}
                     reducedMotion={reducedMotion}
+                    onReset={() => update({ k: example.k.default, n: example.n.default })}
                 />
                 <button
                     type="button"

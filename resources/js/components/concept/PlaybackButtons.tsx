@@ -6,9 +6,11 @@ interface Props {
     total: number;
     item: string;
     reducedMotion: boolean;
+    // Called after the pile is cleared, to restore default settings.
+    onReset?: () => void;
 }
 
-export function PlaybackButtons({ playback, shown, total, item, reducedMotion }: Props) {
+export function PlaybackButtons({ playback, shown, total, item, reducedMotion, onReset }: Props) {
     const full = shown >= total;
 
     return (
@@ -33,7 +35,14 @@ export function PlaybackButtons({ playback, shown, total, item, reducedMotion }:
                     Play
                 </button>
             )}
-            <button type="button" className="btn" onClick={playback.reset}>
+            <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                    playback.reset();
+                    onReset?.();
+                }}
+            >
                 Reset
             </button>
         </>

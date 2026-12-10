@@ -16,7 +16,7 @@ export function Stepper(props: Props) {
         'grid size-7 place-items-center rounded-full border-2 border-ink bg-card font-mono text-base leading-none text-ink disabled:cursor-not-allowed disabled:opacity-40';
 
     return (
-        <div className="flex items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2">
+        <div className="flex w-fit items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2">
             <span>{label}</span>
             <button
                 type="button"

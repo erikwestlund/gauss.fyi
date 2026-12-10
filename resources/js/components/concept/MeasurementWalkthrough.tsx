@@ -99,6 +99,13 @@ export function MeasurementWalkthrough({
             <div className="h-[300px] animate-pulse rounded-2xl bg-paper-2" aria-label="Loading the simulation" />
         );
 
+    // Reset clears the pile and restores the step's settings: count, error sources, and speed.
+    const resetPlay = () => {
+        run.playback.reset();
+        update({ k: example.k.default, n: PLAY_DEFAULT });
+        setSpeed(1);
+    };
+
     const countControl = (
         <NumberControl
             label={example.n.label}
@@ -164,26 +171,28 @@ export function MeasurementWalkthrough({
             ),
             figure: pile({ total: Math.max(HAND_SIZING, run.shown) }),
             controls: (
-                <>
-                    {BATCHES.map((batch, i) => (
-                        <button
-                            key={batch}
-                            type="button"
-                            className={i === 0 ? 'btn btn-primary' : 'btn'}
-                            onClick={() => addByHand(batch)}
-                            disabled={run.playback.revealed >= MAX_SIGHTINGS}
-                        >
-                            Add {batch.toLocaleString()}
+                <div className="flex w-full flex-col gap-2">
+                    <div className="flex flex-wrap gap-2.5">
+                        {BATCHES.map((batch, i) => (
+                            <button
+                                key={batch}
+                                type="button"
+                                className={i === 0 ? 'btn btn-primary' : 'btn'}
+                                onClick={() => addByHand(batch)}
+                                disabled={run.playback.revealed >= MAX_SIGHTINGS}
+                            >
+                                Add {batch.toLocaleString()}
+                            </button>
+                        ))}
+                        <button type="button" className="btn" onClick={run.playback.reset}>
+                            Clear
                         </button>
-                    ))}
-                    <button type="button" className="btn" onClick={run.playback.reset}>
-                        Clear
-                    </button>
+                    </div>
                     <span className="font-mono text-xs text-ink-3" aria-live="polite">
                         {run.shown.toLocaleString()} {run.shown === 1 ? 'sighting' : 'sightings'}
                         {run.playback.revealed > run.shown ? ', computing more…' : ''}
                     </span>
-                </>
+                </div>
             ),
         },
         {
@@ -197,24 +206,29 @@ export function MeasurementWalkthrough({
             ),
             figure: pile(),
             controls: (
-                <>
-                    {run.playback.playing ? (
-                        <button type="button" className="btn btn-primary" onClick={run.playback.pause}>
-                            Pause
+                <div className="flex w-full flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        {run.playback.playing ? (
+                            <button type="button" className="btn btn-primary" onClick={run.playback.pause}>
+                                Pause
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                className="btn btn-primary"
+                                onClick={reducedMotion ? run.playback.showAll : run.playback.play}
+                                disabled={run.shown >= state.n}
+                            >
+                                Play
+                            </button>
+                        )}
+                        <button type="button" className="btn" onClick={resetPlay}>
+                            Reset
                         </button>
-                    ) : (
-                        <button
-                            type="button"
-                            className="btn btn-primary"
-                            onClick={reducedMotion ? run.playback.showAll : run.playback.play}
-                            disabled={run.shown >= state.n}
-                        >
-                            Play
-                        </button>
-                    )}
-                    <button type="button" className="btn" onClick={run.playback.reset}>
-                        Reset
-                    </button>
+                        <span className="font-mono text-xs text-ink-3" aria-live="polite">
+                            {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
+                        </span>
+                    </div>
                     {countControl}
                     <Stepper
                         label="Speed"
@@ -226,10 +240,7 @@ export function MeasurementWalkthrough({
                         decreaseLabel="Slower"
                         increaseLabel="Faster"
                     />
-                    <span className="font-mono text-xs text-ink-3" aria-live="polite">
-                        {run.shown.toLocaleString()} of {state.n.toLocaleString()} sightings
-                    </span>
-                </>
+                </div>
             ),
         },
         {
@@ -255,7 +266,7 @@ export function MeasurementWalkthrough({
                 </div>
             ),
             controls: (
-                <>
+                <div className="flex w-full flex-col gap-2">
                     <NumberControl
                         label={example.k.label}
                         value={state.k}
@@ -265,7 +276,16 @@ export function MeasurementWalkthrough({
                         onChange={(k) => update({ k })}
                     />
                     {countControl}
-                </>
+                    <div>
+                        <button
+                            type="button"
+                            className="btn"
+                            onClick={() => update({ k: example.k.default, n: PLAY_DEFAULT })}
+                        >
+                            Reset
+                        </button>
+                    </div>
+                </div>
             ),
         },
         {
