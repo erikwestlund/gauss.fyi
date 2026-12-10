@@ -1,0 +1,104 @@
+use app::models::{Concept, Exploration};
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+async fn additive_processes() -> laravel::Result<Concept> {
+    Concept::query()
+        .filter(Concept::slug.eq("additive-processes"))
+        .first_or_fail()
+        .await
+}
+
+#[laravel::test]
+async fn saving_an_exploration_redirects_to_its_share_url(app: Application) -> laravel::Result<()> {
+    let concept = additive_processes().await?;
+
+    app.post("/explorations")
+        .json(json!({
+            "concept_slug": "additive-processes",
+            "state": { "version": 1, "shock": "exponential", "k": 12, "reps": 5000 },
+            "seed": 42,
+        }))
+        .await
+        .assert_redirect_contains("/e/");
+
+    let saved = Exploration::query()
+        .filter(Exploration::concept_id.eq(concept.id))
+        .first_or_fail()
+        .await?;
+    assert_eq!(saved.id.len(), 10);
+    assert_eq!(saved.seed, 42);
+    assert_eq!(saved.state["k"], 12);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn a_saved_exploration_restores_its_concept_page(app: Application) -> laravel::Result<()> {
+    let concept = additive_processes().await?;
+    let exploration = create!(Exploration {
+        id: "abcDEF1234",
+        concept_id: concept.id,
+        state: json!({ "version": 1, "k": 30 }),
+        seed: 7_i64,
+    })
+    .await?;
+
+    app.get(format!("/e/{}", exploration.id))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/AdditiveProcesses")
+        .equals("concept.slug", "additive-processes")
+        .equals("exploration.seed", 7)
+        .equals("exploration.state.k", 30);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_unknown_exploration_is_not_found(app: Application) {
+    app.get("/e/doesnotexist").await.assert_not_found();
+}
+
+#[laravel::test]
+async fn an_unknown_concept_is_rejected(app: Application) {
+    app.post("/explorations")
+        .json(json!({ "concept_slug": "nope", "state": {}, "seed": 1 }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["concept_slug"]);
+}
+
+#[laravel::test]
+async fn state_must_be_an_object(app: Application) {
+    for state in [json!([1, 2]), json!("k=3"), json!(5)] {
+        app.post("/explorations")
+            .json(json!({ "concept_slug": "additive-processes", "state": state, "seed": 1 }))
+            .await
+            .assert_unprocessable()
+            .assert_invalid(&["state"]);
+    }
+}
+
+#[laravel::test]
+async fn oversized_state_is_rejected(app: Application) {
+    let padding = "x".repeat(9_000);
+
+    app.post("/explorations")
+        .json(json!({ "concept_slug": "additive-processes", "state": { "padding": padding }, "seed": 1 }))
+        .await
+        .assert_unprocessable()
+        .assert_invalid(&["state"]);
+}
+
+#[laravel::test]
+async fn seed_is_required_and_must_fit_in_32_bits(app: Application) {
+    for seed in [json!(null), json!(-1), json!(4_294_967_296_u64), json!("abc")] {
+        app.post("/explorations")
+            .json(json!({ "concept_slug": "additive-processes", "state": {}, "seed": seed }))
+            .await
+            .assert_unprocessable()
+            .assert_invalid(&["seed"]);
+    }
+}
