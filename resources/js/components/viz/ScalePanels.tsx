@@ -186,7 +186,12 @@ interface LineLabelProps {
 
 function LineLabel({ frame, y, above, tone, children }: LineLabelProps) {
     return (
-        <PlotLabel x={frame.x(LABEL_AGE)} y={clamp(frame, y) + (above ? -12 : 20)} anchor="middle" tone={tone}>
+        <PlotLabel
+            x={frame.x(LABEL_AGE)}
+            y={above ? clamp(frame, y) - 12 : Math.min(clamp(frame, y) + 20, frame.bottom - 8)}
+            anchor="middle"
+            tone={tone}
+        >
             {children}
         </PlotLabel>
     );
