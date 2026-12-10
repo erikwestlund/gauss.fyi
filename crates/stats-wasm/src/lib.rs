@@ -25,6 +25,8 @@
 
 pub mod collapsibility;
 
+pub mod interaction;
+
 use stats_core::additive::{self, Process};
 use stats_core::marginal::{self, Coefficients, Covariates, People};
 use stats_core::{BinnedPopulation, Dist, Moments, Regression, population as binned, regression as linear};
