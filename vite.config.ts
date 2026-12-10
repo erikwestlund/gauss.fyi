@@ -30,6 +30,10 @@ export default defineConfig({
     worker: {
         format: 'es',
     },
+    // The SSR bundle carries its dependencies, so servers need Node but no node_modules.
+    ssr: {
+        noExternal: true,
+    },
     server: {
         host: 'localhost',
         // The app writes to storage/ and Cargo to target/: neither is a change to the frontend.

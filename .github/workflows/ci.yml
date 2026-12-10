@@ -6,8 +6,9 @@
 #   https://github.com/erikwestlund/gauss.fyi/releases/download/build-<sha12>/gauss-linux-x86_64.tar.gz
 #
 # The bundle holds the release binary (migrations are compiled in), public/
-# (built assets and the WASM module), and resources/views/. The server
-# provides .env and a persistent storage/ directory.
+# (built assets and the WASM module), resources/views/, and bootstrap/ssr/
+# (the self-contained server-side rendering bundle). The server provides .env,
+# a persistent storage/ directory, and Node to run `node bootstrap/ssr/app.js`.
 
 name: CI
 
@@ -148,10 +149,10 @@ jobs:
                   node-version: 24
                   cache: npm
 
-            - name: Build frontend and WASM
+            - name: Build frontend, SSR bundle, and WASM
               run: |
                   npm ci
-                  npm run build
+                  npm run build:ssr
 
             - name: Build server
               run: cargo build --release --locked -p gauss
@@ -162,6 +163,9 @@ jobs:
                   cp target/release/gauss dist/gauss/
                   cp -R public dist/gauss/public
                   cp -R resources/views dist/gauss/resources/views
+                  # The server-side rendering bundle, run with `node bootstrap/ssr/app.js` when INERTIA_SSR=true.
+                  mkdir -p dist/gauss/bootstrap
+                  cp -R bootstrap/ssr dist/gauss/bootstrap/ssr
                   tar -C dist -czf gauss-linux-x86_64.tar.gz gauss
                   sha256sum gauss-linux-x86_64.tar.gz > gauss-linux-x86_64.tar.gz.sha256
 
