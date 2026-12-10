@@ -1,5 +1,5 @@
 use laravel::db;
-use laravel::head;
+use laravel::head::{self, Robots};
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -43,7 +43,7 @@ pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
     head::merge(
         concept
             .head(concept.simulations.first().map(String::as_str))
-            .hidden_from_robots(),
+            .robots([Robots::NoIndex, Robots::Follow]),
     );
 
     Ok(inertia::render(
