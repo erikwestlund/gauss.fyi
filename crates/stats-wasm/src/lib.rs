@@ -36,6 +36,8 @@ use wasm_bindgen::prelude::*;
 pub enum DistKind {
     /// Parameters: `[mean, sd]`.
     Normal = 0,
+    /// Student's t. Parameters: `[degrees of freedom]`.
+    StudentT = 1,
 }
 
 /// The crate version, so the page can show which WASM build it loaded.
@@ -50,6 +52,19 @@ pub fn version() -> String {
 #[wasm_bindgen]
 pub fn pdf_grid(dist: DistKind, params: &[f64], xs: &[f64]) -> Result<Vec<f64>, JsError> {
     Ok(stats_core::pdf_grid(dist_from(dist, params)?, xs))
+}
+
+/// Quantile of a distribution at every probability in `ps`, each strictly between 0 and 1.
+///
+/// JS: `quantile_grid(DistKind.StudentT, new Float64Array([4]), new Float64Array([0.975]))`
+/// returns `Float64Array [2.776…]`, the multiplier for a 95% interval from a sample of 5.
+#[wasm_bindgen]
+pub fn quantile_grid(dist: DistKind, params: &[f64], ps: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(quantiles(dist, params, ps)?)
+}
+
+pub fn quantiles(dist: DistKind, params: &[f64], ps: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    Ok(stats_core::quantile_grid(dist_from(dist, params)?, ps)?)
 }
 
 /// The shock distributions an additive process can sum.
@@ -129,12 +144,54 @@ pub fn draw_parts(
 // `hi`, one weight per bin. The weights cross as a `Float64Array`, a few dozen
 // numbers copied in per call, and `population` validates them.
 
-/// `[mean, sd, skewness]` of one observation from the table.
+/// `[mean, sd, skewness, excess kurtosis]` of one observation from the table.
 ///
-/// JS: `population_moments(0, 120, new Float64Array([3, 9, 14, …])) -> Float64Array(3)`
+/// JS: `population_moments(0, 120, new Float64Array([3, 9, 14, …])) -> Float64Array(4)`
 #[wasm_bindgen]
 pub fn population_moments(lo: f64, hi: f64, weights: &[f64]) -> Result<Vec<f64>, JsError> {
-    Ok(moments_array(population(lo, hi, weights)?.moments()))
+    let population = population(lo, hi, weights)?;
+    let mut moments = moments_array(population.moments());
+    moments.push(population.excess_kurtosis());
+
+    Ok(moments)
+}
+
+/// The average and standard deviation of samples `start .. start + count`, each
+/// of `n ≥ 2` observations, in one array of `2 × count` numbers: the averages
+/// first, then the standard deviations (with `n − 1` in the denominator).
+///
+/// One array crosses the boundary in one copy; JS splits it with `subarray`.
+///
+/// JS: `simulate_sample_stats(0, 120, weights, 10, 0, 100, 42) -> Float64Array(200)`
+#[wasm_bindgen]
+pub fn simulate_sample_stats(
+    lo: f64,
+    hi: f64,
+    weights: &[f64],
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(sample_stats(lo, hi, weights, n, start, count, seed)?)
+}
+
+pub fn sample_stats(
+    lo: f64,
+    hi: f64,
+    weights: &[f64],
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, BoundaryError> {
+    let stats = binned::simulate_stats(&population(lo, hi, weights)?, n, start, count, seed)?;
+
+    Ok(stats
+        .iter()
+        .map(|sample| sample.mean)
+        .chain(stats.iter().map(|sample| sample.sd))
+        .collect())
 }
 
 /// Averages of samples `start .. start + count`, each of `n` observations.
@@ -348,6 +405,11 @@ pub fn dist_from(kind: DistKind, params: &[f64]) -> Result<Dist, BoundaryError> 
             expected: 2,
             got: params.len(),
         }),
+        (DistKind::StudentT, &[df]) => Ok(Dist::student_t(df)?),
+        (DistKind::StudentT, _) => Err(BoundaryError::ParamCount {
+            expected: 1,
+            got: params.len(),
+        }),
     }
 }
 
@@ -508,6 +570,38 @@ mod tests {
         assert_eq!(one[2], 0.0);
         assert!((two[0] - 0.0).abs() < 1e-9 && (two[1] - 2.0).abs() < 1e-9 && (two[2] - 5.0).abs() < 1e-9);
         assert!(matches!(fit(&x, &g[..3], &y), Err(BoundaryError::Invalid(_))));
+    }
+
+    #[test]
+    fn sample_stats_return_the_averages_then_the_standard_deviations() {
+        let weights = [1.0, 4.0, 2.0, 0.5];
+        let stats = sample_stats(0.0, 8.0, &weights, 10, 5, 250, 42).unwrap();
+        let means = sample_means(0.0, 8.0, &weights, 10, 5, 250, 42).unwrap();
+
+        assert_eq!(stats.len(), 500);
+        assert!(stats[..250].iter().zip(&means).all(|(a, b)| (a - b).abs() < 1e-12));
+        assert!(stats[250..].iter().all(|&sd| sd > 0.0 && sd < 8.0));
+        assert!(matches!(
+            sample_stats(0.0, 8.0, &weights, 1, 0, 10, 42),
+            Err(BoundaryError::Invalid(_))
+        ));
+    }
+
+    #[test]
+    fn quantiles_take_a_distribution_and_probabilities() {
+        let z = quantiles(DistKind::Normal, &[0.0, 1.0], &[0.975]).unwrap()[0];
+        let t = quantiles(DistKind::StudentT, &[4.0], &[0.975]).unwrap()[0];
+
+        assert!((z - 1.959_964).abs() < 1e-6);
+        assert!((t - 2.776_445).abs() < 1e-5);
+        assert_eq!(
+            quantiles(DistKind::StudentT, &[], &[0.975]),
+            Err(BoundaryError::ParamCount { expected: 1, got: 0 })
+        );
+        assert!(matches!(
+            quantiles(DistKind::Normal, &[0.0, 1.0], &[1.5]),
+            Err(BoundaryError::Invalid(_))
+        ));
     }
 
     #[test]
