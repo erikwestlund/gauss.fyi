@@ -3,14 +3,25 @@ import { useMemo } from 'react';
 import type { ChartPoints } from '@/components/viz/RegressionChart';
 import { type Simulation, useDraws } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
-import { CHILDREN, SONS } from '@/lib/galton';
-import { FIT_LINES, FIT_SAMPLES, type ModelParams, type RegressionState, STEP, engineParams } from '@/lib/regression';
+import { ADULTS, adultsNear } from '@/lib/howell';
+import {
+    BAND,
+    FIT_LINES,
+    FIT_SAMPLES,
+    type ModelParams,
+    type RegressionState,
+    STEP,
+    Y_DOMAIN,
+    engineParams,
+} from '@/lib/regression';
 import { DistKind, type Stats } from '@/lib/stats';
 
 const NO_SECOND_PREDICTOR = new Float64Array(0);
 // The standard normal density from −3.2 to 3.2, the shape of every slice.
 const BELL_POINTS = 33;
 const BELL_REACH = 3.2;
+// Heights at which the band's kernel density estimate is evaluated, every half cm.
+const HEIGHT_GRID = Float64Array.from({ length: 2 * (Y_DOMAIN[1] - Y_DOMAIN[0]) + 1 }, (_, i) => Y_DOMAIN[0] + i / 2);
 
 export interface Bell {
     z: Float64Array;
@@ -18,18 +29,20 @@ export interface Bell {
 }
 
 export interface RegressionRun {
-    // Whether the current step has two predictors: midparent height and the child's sex.
+    // Whether the current step has two predictors: weight and sex.
     groups: boolean;
-    // Least squares estimates from Galton's records: sons alone, and all children with both predictors.
-    estimates: { sons: ModelParams; children: ModelParams } | undefined;
+    // Least squares estimates from the adults in Howell's records: on weight alone, and on weight and sex.
+    estimates: { weight: ModelParams; both: ModelParams } | undefined;
     // The model in use: the reader's, or the estimates for the current step.
     model: ModelParams | undefined;
     bell: Bell | undefined;
+    // A kernel density estimate of the heights of the adults in the band, per cm.
+    bandDensity: { y: Float64Array; density: Float64Array } | undefined;
     // The simulated sample of the current step.
     sample: Required<ChartPoints> | undefined;
     // The least squares fit to that sample.
     fit: ModelParams | undefined;
-    // Fits to the first few samples, for the sons' line.
+    // Fits to the first few samples, for the women's line.
     fitLines: { intercept: number; slope: number }[];
     // Slope estimates across samples, each minus the true slope.
     slopes: Simulation;
@@ -57,18 +70,27 @@ export function useRegressionRun(state: RegressionState, seed: number): Regressi
         return { z, density: stats.pdf_grid(DistKind.Normal, Float64Array.of(0, 1), z) };
     }, [stats]);
 
+    const bandDensity = useMemo(() => {
+        if (!stats || step > STEP.bands) return undefined;
+        const heights = adultsNear(state.band, BAND.half);
+        // A band needs a few adults of different heights for an estimate.
+        if (heights.length < 5 || heights.every((height) => height === heights[0])) return undefined;
+
+        return { y: HEIGHT_GRID, density: stats.kernel_density(Float64Array.from(heights), HEIGHT_GRID) };
+    }, [stats, state.band, step]);
+
     const chosen = state.params;
     const model = useMemo(() => {
         if (chosen) return chosen;
         if (!estimates) return undefined;
 
-        // Sons alone keep their own estimates. The daughters' shift waits for the step that adds them.
-        return groups ? estimates.children : { ...estimates.sons, daughter: estimates.children.daughter };
+        // With weight alone the difference for men waits for the step that adds sex.
+        return groups ? estimates.both : { ...estimates.weight, man: estimates.both.man };
     }, [chosen, estimates, groups]);
 
-    // The fitting steps use the reader's sample size. The others simulate as many children as Galton's records hold.
+    // The fitting steps use the reader's sample size. The others simulate as many adults as Howell's records hold.
     const sized = step >= STEP.fit && step !== STEP.assumptions;
-    const size = sized ? n : groups ? CHILDREN.height.length : SONS.height.length;
+    const size = sized ? n : ADULTS.height.length;
     const params = useMemo(() => model && engineParams(model, growing), [model, growing]);
 
     const sample = useMemo(() => {
@@ -107,18 +129,18 @@ export function useRegressionRun(state: RegressionState, seed: number): Regressi
         [stats, params, groups, n, varying],
     );
 
-    return { groups, estimates, model, bell, sample, fit, fitLines, slopes, slopeSd };
+    return { groups, estimates, model, bell, bandDensity, sample, fit, fitLines, slopes, slopeSd };
 }
 
 function fitOf(stats: Stats, x: Float64Array, second: Float64Array, y: Float64Array): ModelParams {
-    const [intercept, slope, daughter, sigma] = stats.least_squares(x, second, y);
+    const [intercept, slope, man, sigma] = stats.least_squares(x, second, y);
 
-    return { intercept, slope, daughter, sigma };
+    return { intercept, slope, man, sigma };
 }
 
 function dataEstimates(stats: Stats) {
     return {
-        sons: fitOf(stats, SONS.midparent, NO_SECOND_PREDICTOR, SONS.height),
-        children: fitOf(stats, CHILDREN.midparent, CHILDREN.daughter, CHILDREN.height),
+        weight: fitOf(stats, ADULTS.weight, NO_SECOND_PREDICTOR, ADULTS.height),
+        both: fitOf(stats, ADULTS.weight, ADULTS.man, ADULTS.height),
     };
 }

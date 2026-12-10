@@ -45,6 +45,8 @@ export interface ChartSlice {
     bars?: { from: number; to: number; density: number }[];
     // Draw the bars alone, without the curve.
     barsOnly?: boolean;
+    // An estimated density per unit of y on a grid of y values, drawn in place of the normal curve.
+    estimate?: { y: ArrayLike<number>; density: ArrayLike<number> };
 }
 
 // A point on a line that the reader drags up or down.
@@ -83,6 +85,8 @@ interface Props {
     slices?: ChartSlice[];
     // The standard normal density on a grid of z values, from the engine.
     bell?: { z: ArrayLike<number>; density: ArrayLike<number> };
+    // Pixels per unit of density for the slices. A chart with a wider y range needs more.
+    densityUnit?: number;
     sliceRange?: { min: number; max: number; step: number };
     onSliceMove?: (key: string, x: number) => void;
     onSliceRemove?: (key: string) => void;
@@ -145,7 +149,8 @@ export function RegressionChart(props: Props) {
     }, [width, height, x0, x1, y0, y1]);
     const { left, right, top, bottom, x, y } = geometry;
 
-    const unit = width < 480 ? DENSITY_UNIT * 0.55 : DENSITY_UNIT;
+    const density = props.densityUnit ?? DENSITY_UNIT;
+    const unit = width < 480 ? density * 0.55 : density;
     const shapes = bell
         ? slices
               .filter((slice) => slice.x >= x0 && slice.x <= x1)
@@ -225,7 +230,7 @@ export function RegressionChart(props: Props) {
                             />
                         ))}
                         {shapes
-                            .filter(({ slice }) => !slice.barsOnly)
+                            .filter(({ slice }) => !slice.barsOnly && !slice.estimate)
                             .map(({ slice, px }) => (
                                 <circle
                                     key={slice.key}
@@ -445,6 +450,17 @@ function bellShape(
     unit: number,
 ): BellShape {
     const px = geometry.x(slice.x);
+    if (slice.estimate) {
+        const { y, density } = slice.estimate;
+        const top = Math.max(...Array.from(density));
+        // The curve covers the heights where the estimate is visible, not the whole grid.
+        const outline: [number, number][] = [];
+        for (let i = 0; i < y.length; i++) {
+            if (density[i] > 0.004 * top) outline.push([px + unit * density[i], geometry.y(y[i])]);
+        }
+
+        return { slice, px, peak: unit * top, scale: unit, outline };
+    }
     const mode = bell.density[Math.floor(bell.z.length / 2)];
     // The density of N(mean, sd²) at mean + z·sd is φ(z)/sd, so a narrow curve is tall.
     const scale = Math.min(unit, (MAX_BELL * slice.sd) / mode);
@@ -503,7 +519,9 @@ function Bell({ shape, geometry }: { shape: BellShape; geometry: Geometry }) {
                     />
                 );
             })}
-            {!slice.dashed && !slice.barsOnly && <path d={area} className={`${TONE_FILL[slice.tone]} opacity-25`} />}
+            {!slice.dashed && !slice.barsOnly && !slice.estimate && (
+                <path d={area} className={`${TONE_FILL[slice.tone]} opacity-25`} />
+            )}
             <Sketch
                 drawable={sketch.line(px, first[1], px, last[1], { strokeWidth: 1.2, roughness: 0.4 })}
                 stroke={slice.tone}

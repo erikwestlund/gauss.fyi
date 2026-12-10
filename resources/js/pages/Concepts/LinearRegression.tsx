@@ -52,7 +52,7 @@ export default function LinearRegression({ concept, simulation, exploration }: C
                 <p className="text-lg text-ink-2">{concept.summary}</p>
             </div>
 
-            <Stage label="Heights of parents and children">
+            <Stage label="Heights and weights of adults">
                 <RegressionWalkthrough
                     state={state}
                     update={update}

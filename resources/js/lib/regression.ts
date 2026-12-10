@@ -1,44 +1,45 @@
 // The linear regression page's model, controls, and saved state.
 //
-//   height = β₀ + β₁·midparent + β₂·daughter + ε        ε ~ N(0, σ²)
+//   height = β₀ + β₁·weight + β₂·man + ε        ε ~ N(0, σ²)
 //
-// `daughter` is 1 for a daughter and 0 for a son, so β₀ + β₁·midparent is the
-// sons' line and β₂ shifts it for daughters.
-import { MIDPARENT } from '@/lib/galton';
+// `man` is 1 for a man and 0 for a woman, so β₀ + β₁·weight is the women's
+// line and β₂ shifts it for men. Heights are in cm and weights in kg.
+import { WEIGHT } from '@/lib/howell';
 
 export interface ModelParams {
     intercept: number;
     slope: number;
-    // β₂: how much taller a daughter is than a son of the same parents, on average. Negative in the data.
-    daughter: number;
+    // β₂: how much taller a man is than a woman of the same weight, on average.
+    man: number;
     sigma: number;
 }
 
-// One sideways normal curve: the conditional distribution at a midparent height, for sons or daughters.
+// One sideways normal curve: the conditional distribution at a weight, for women or men.
 export interface Slice {
     x: number;
-    daughter: boolean;
+    man: boolean;
 }
 
 export type PointSource = 'data' | 'simulated';
 
 export interface RegressionState {
-    // The reader's model, or null for the least squares estimates from Galton's records.
+    // The reader's model, or null for the least squares estimates from Howell's records.
     params: ModelParams | null;
     slices: Slice[];
-    // Center of the one-inch band of midparent heights in the first two steps.
+    // Center of the band of weights in the first two steps.
     band: number;
-    // Children in each simulated sample of the fitting steps.
+    // Adults in each simulated sample of the fitting steps.
     n: number;
     // Which simulated sample is shown.
     sample: number;
     source: PointSource;
-    // Whether the simulated spread grows with midparent height, against the model's assumption.
+    // Whether the simulated spread grows with weight, against the model's assumption.
     spread: boolean;
     step: number;
 }
 
-export const REGRESSION_STATE_VERSION = 1;
+// Version 1 held Galton's family heights in inches. Its saved states do not fit these axes.
+export const REGRESSION_STATE_VERSION = 2;
 
 // The walkthrough's steps, in order.
 export const STEP = {
@@ -55,21 +56,21 @@ export const STEP = {
 };
 export const REGRESSION_STEPS = 10;
 
-// The chart's axes, in inches.
-export const X_DOMAIN: [number, number] = [63, 76];
-export const SONS_Y_DOMAIN: [number, number] = [58, 81];
-export const CHILDREN_Y_DOMAIN: [number, number] = [53, 81];
+// The chart's axes: weight in kg and height in cm.
+export const X_DOMAIN: [number, number] = [30, 64];
+export const Y_DOMAIN: [number, number] = [130, 185];
 
-export const BAND = { label: 'Midparent height', min: 65, max: 73, step: 0.5, default: 69, half: 0.5 };
-export const SLICE_X = { min: 63.5, max: 75, step: 0.1 };
+// The band is 3 kg wide, and its bars count heights in bins of 2 cm.
+export const BAND = { label: 'Weight', min: 33, max: 57, step: 1, default: 45, half: 1.5, bin: 2 };
+export const SLICE_X = { min: 31, max: 63, step: 0.5 };
 export const MAX_SLICES = 6;
 // Where "Add a slice" puts each new slice, in order.
-const SLICE_PLACES = [69, 66.5, 71.5, 73.5, 65, 70.2];
+const SLICE_PLACES = [45, 38, 52, 57, 34, 48.5];
 
-export const SLOPE = { label: 'Slope', min: 0, max: 1.5, step: 0.01 };
-export const INTERCEPT = { label: 'Intercept', min: -60, max: 90, step: 0.1 };
-export const DAUGHTER = { label: 'Difference for daughters', min: -12, max: 4, step: 0.1 };
-export const SIGMA = { label: 'SD', min: 0.5, max: 6, step: 0.1 };
+export const SLOPE = { label: 'Slope', min: 0, max: 2, step: 0.01 };
+export const INTERCEPT = { label: 'Intercept', min: 40, max: 180, step: 0.1 };
+export const MAN = { label: 'Difference for men', min: -5, max: 20, step: 0.1 };
+export const SIGMA = { label: 'SD', min: 1, max: 12, step: 0.1 };
 
 export const SAMPLE_SIZE = { label: 'Sample size', min: 6, max: 1000, default: 50, presets: [10, 50, 200, 1000] };
 // Samples fitted for the distribution of the slope estimate.
@@ -77,54 +78,47 @@ export const FIT_SAMPLES = 2000;
 // Fitted lines drawn behind the true line.
 export const FIT_LINES = 40;
 
-// With a growing spread the SD doubles over this many inches of midparent height: two SDs of midparent height.
-export const SPREAD_DOUBLING = 3.6;
+// With a growing spread the SD doubles over this many kg of weight, about two SDs of weight.
+export const SPREAD_DOUBLING = 13;
 export const SPREAD_GROWTH = Math.log(2) / SPREAD_DOUBLING;
 
-export const inches = (value: number, places = 1) => `${value.toFixed(places).replace('-', '−')} in`;
+export const cm = (value: number, places = 1) => `${value.toFixed(places).replace('-', '−')} cm`;
+export const kg = (value: number, places = 1) => `${value.toFixed(places).replace('-', '−')} kg`;
 export const signed = (value: number, places: number) => value.toFixed(places).replace('-', '−');
 
 // The conditional mean at a combination of the predictors: the linear predictor.
-export function meanAt(model: ModelParams, x: number, daughter: boolean | number): number {
-    return model.intercept + model.slope * x + (daughter ? model.daughter : 0);
+export function meanAt(model: ModelParams, x: number, man: boolean | number): number {
+    return model.intercept + model.slope * x + (man ? model.man : 0);
 }
 
-// The model with a new slope, turned about the mean midparent height so the line stays on the chart.
+// The model with a new slope, turned about the mean weight so the line stays on the chart.
 export function withSlope(model: ModelParams, slope: number): ModelParams {
-    const level = meanAt(model, MIDPARENT.mean, false);
+    const level = meanAt(model, WEIGHT.mean, false);
 
-    return { ...model, slope, intercept: level - slope * MIDPARENT.mean };
+    return { ...model, slope, intercept: level - slope * WEIGHT.mean };
 }
 
 // The model as the engine takes it: [intercept, slope, group_effect, sigma, spread_growth, x_mean, x_sd].
 export function engineParams(model: ModelParams, spread: boolean): number[] {
-    return [
-        model.intercept,
-        model.slope,
-        model.daughter,
-        model.sigma,
-        spread ? SPREAD_GROWTH : 0,
-        MIDPARENT.mean,
-        MIDPARENT.sd,
-    ];
+    return [model.intercept, model.slope, model.man, model.sigma, spread ? SPREAD_GROWTH : 0, WEIGHT.mean, WEIGHT.sd];
 }
 
-// The SD the simulation uses at midparent height `x`.
+// The SD the simulation uses at weight `x`.
 export function sdAt(model: ModelParams, x: number, spread: boolean): number {
-    return spread ? model.sigma * Math.exp(SPREAD_GROWTH * (x - MIDPARENT.mean)) : model.sigma;
+    return spread ? model.sigma * Math.exp(SPREAD_GROWTH * (x - WEIGHT.mean)) : model.sigma;
 }
 
-// With two groups the first added slice is for daughters, so both lines carry one.
+// With two groups the first added slice is for men, so both lines carry one.
 export function nextSlice(slices: Slice[], groups: boolean): Slice {
     const free = SLICE_PLACES.find((x) => !slices.some((slice) => Math.abs(slice.x - x) < 0.05));
 
-    return { x: free ?? SLICE_PLACES[0], daughter: groups && !slices.some((slice) => slice.daughter) };
+    return { x: free ?? SLICE_PLACES[0], man: groups && !slices.some((slice) => slice.man) };
 }
 
 export function defaultRegressionState(): RegressionState {
     return {
         params: null,
-        slices: [{ x: SLICE_PLACES[0], daughter: false }],
+        slices: [{ x: SLICE_PLACES[0], man: false }],
         band: BAND.default,
         n: SAMPLE_SIZE.default,
         sample: 0,
@@ -136,8 +130,9 @@ export function defaultRegressionState(): RegressionState {
 
 // Restores a saved state field by field, falling back to the default for anything missing or out of range.
 export function parseRegressionState(saved: unknown): RegressionState {
-    const record = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
     const fallback = defaultRegressionState();
+    const record = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
+    if (record.version !== REGRESSION_STATE_VERSION) return fallback;
 
     return {
         params: parseParams(record.params),
@@ -152,14 +147,14 @@ export function parseRegressionState(saved: unknown): RegressionState {
 }
 
 // Flat values only, as the Share button sends them: the model as four numbers
-// and the slices as pairs of [midparent height, daughter].
+// and the slices as pairs of [weight, man].
 export function serializeRegressionState(state: RegressionState): Record<string, string | number | number[] | null> {
     const { params } = state;
 
     return {
         version: REGRESSION_STATE_VERSION,
-        params: params && [params.intercept, params.slope, params.daughter, params.sigma],
-        slices: state.slices.flatMap((slice) => [slice.x, slice.daughter ? 1 : 0]),
+        params: params && [params.intercept, params.slope, params.man, params.sigma],
+        slices: state.slices.flatMap((slice) => [slice.x, slice.man ? 1 : 0]),
         band: state.band,
         n: state.n,
         sample: state.sample,
@@ -171,14 +166,14 @@ export function serializeRegressionState(state: RegressionState): Record<string,
 
 function parseParams(saved: unknown): ModelParams | null {
     if (!Array.isArray(saved) || saved.length !== 4 || !saved.every((value) => Number.isFinite(value))) return null;
-    const [intercept, slope, daughter, sigma] = saved as number[];
+    const [intercept, slope, man, sigma] = saved as number[];
     const clamped = {
         slope: clamp(slope, SLOPE.min, SLOPE.max, 0),
-        daughter: clamp(daughter, DAUGHTER.min, DAUGHTER.max, 0),
-        sigma: clamp(sigma, SIGMA.min, SIGMA.max, 1),
+        man: clamp(man, MAN.min, MAN.max, 0),
+        sigma: clamp(sigma, SIGMA.min, SIGMA.max, SIGMA.min),
     };
 
-    return { intercept: clamp(intercept, INTERCEPT.min, INTERCEPT.max, 0), ...clamped };
+    return { intercept: clamp(intercept, INTERCEPT.min, INTERCEPT.max, INTERCEPT.min), ...clamped };
 }
 
 function parseSlices(saved: unknown): Slice[] | null {
@@ -186,7 +181,7 @@ function parseSlices(saved: unknown): Slice[] | null {
     const values = saved as number[];
     const slices: Slice[] = [];
     for (let i = 0; i < values.length && slices.length < MAX_SLICES; i += 2) {
-        slices.push({ x: clamp(values[i], SLICE_X.min, SLICE_X.max, SLICE_PLACES[0]), daughter: values[i + 1] === 1 });
+        slices.push({ x: clamp(values[i], SLICE_X.min, SLICE_X.max, SLICE_PLACES[0]), man: values[i + 1] === 1 });
     }
 
     return slices;

@@ -135,7 +135,9 @@ The regression page simulates from the model it teaches, `Y = β₀ + β₁·x +
 
 `stats-wasm` exposes `regression_sample`, `regression_fits`, `regression_slope_sd`, and `least_squares`. The process crosses as seven numbers and a flag. `regression_sample` returns a `#[wasm_bindgen]` struct with one typed-array getter per column, and the page frees it after copying the columns. `regression_fits` returns four numbers per sample in one flat array. The worker's `regression-slopes` source streams the slope column of those fits.
 
-The real data, Galton's 934 family records, live in `resources/js/lib/galton.ts`. The page computes every statistic it shows from those rows through `least_squares`.
+The real data, Nancy Howell's records of 544 !Kung San people from the `rethinking` R package, live in `resources/js/lib/howell.ts`. The page uses the 352 adults: height in cm on weight in kg, with sex as the second predictor. It computes every statistic it shows from those rows through `least_squares`.
+
+`kernel_density` in `density` estimates the distribution of heights within a band of weights, with a normal kernel and the bandwidth of R's `bw.nrd0`. A native test compares it with R.
 
 ### Marginalization study
 
