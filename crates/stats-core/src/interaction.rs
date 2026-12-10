@@ -150,22 +150,32 @@ pub fn fit_additive(x: &[f64], z: &[f64], y: &[f64]) -> Result<Fit> {
 }
 
 /// The best-fitting `[β₀, β₁, β₂]` when β₃ is held at `b3`, then `b3`, then
-/// the residual standard deviation. At `b3 = 0` this is the additive fit, and
-/// at the least-squares β₃ it is the full fit.
+/// the residual standard deviation. At `b3 = 0` the coefficients are the
+/// additive fit's, and at the least-squares β₃ they are the full fit's.
+///
+/// The residual SD always counts four coefficients, held or not, so it is
+/// comparable across values of `b3` and equals the full fit's at its β₃.
 pub fn fit_given_product(x: &[f64], z: &[f64], y: &[f64], b3: f64) -> Result<Vec<f64>> {
     finite("b3", b3)?;
     check_length("z", z, x.len())?;
     check_length("y", y, x.len())?;
+    if y.len() <= 4 {
+        return Err(Error::TooFewRows {
+            rows: y.len(),
+            columns: 4,
+        });
+    }
     let remainder: Vec<f64> = y
         .iter()
         .zip(product(x, z))
         .map(|(y, product)| y - b3 * product)
         .collect();
     let rest = fit_additive(x, z, &remainder)?;
+    let rss = rest.sigma.powi(2) * rest.df as f64;
 
     let mut values = rest.coefficients;
     values.push(b3);
-    values.push(rest.sigma);
+    values.push((rss / (y.len() - 4) as f64).sqrt());
 
     Ok(values)
 }
@@ -447,7 +457,6 @@ fn slope_terms(fit: &Fit) -> [f64; 5] {
     ]
 }
 
-// The t value that puts `level` of the distribution within ±t.
 fn critical_value(fit: &Fit, level: f64) -> Result<f64> {
     if fit.coefficients.len() != 4 {
         return Err(Error::Length {
@@ -456,6 +465,14 @@ fn critical_value(fit: &Fit, level: f64) -> Result<f64> {
             got: fit.coefficients.len(),
         });
     }
+
+    critical_t(fit.df as f64, level)
+}
+
+/// The t value that puts `level` of a t distribution with `df` degrees of
+/// freedom within ±t: 1.96 for a 95% interval when `df` is large.
+pub fn critical_t(df: f64, level: f64) -> Result<f64> {
+    positive("df", df)?;
     if !(level > 0.0 && level < 1.0) {
         return Err(crate::Error::OutOfRange {
             name: "level",
@@ -465,7 +482,7 @@ fn critical_value(fit: &Fit, level: f64) -> Result<f64> {
         }
         .into());
     }
-    let t = StudentsT::new(0.0, 1.0, fit.df as f64).expect("a fit has at least one degree of freedom");
+    let t = StudentsT::new(0.0, 1.0, df).expect("df is positive");
 
     Ok(t.inverse_cdf(0.5 + level / 2.0))
 }
@@ -681,11 +698,7 @@ mod tests {
 
         // The residual SD is smallest at the least-squares β₃.
         let sigma = |b3: f64| fit_given_product(&X, &Z, &Y, b3).unwrap()[4];
-        assert_relative_eq!(
-            sigma(full.coefficients[3]),
-            full.sigma * (8.0_f64 / 9.0).sqrt(),
-            max_relative = 1e-9
-        );
+        assert_relative_eq!(sigma(full.coefficients[3]), full.sigma, max_relative = 1e-9);
         assert!(sigma(full.coefficients[3]) < sigma(full.coefficients[3] + 0.05));
         assert!(sigma(full.coefficients[3]) < sigma(full.coefficients[3] - 0.05));
     }
@@ -774,6 +787,15 @@ mod tests {
         let flat = [1.0, -1.0, -1.0, 1.0, 0.5, -0.5, -1.0, 1.0, 1.0, -1.0, 0.5, -0.5];
         let fit = super::fit(&X, &Z, &flat).unwrap();
         assert!(johnson_neyman(&fit, 0.95).unwrap().is_empty());
+    }
+
+    #[test]
+    fn critical_values_match_r() {
+        // R: qt(.975, c(8, 496)); qt(.95, 30)
+        assert_relative_eq!(critical_t(8.0, 0.95).unwrap(), 2.306_004_135_204, max_relative = 1e-8);
+        assert_relative_eq!(critical_t(496.0, 0.95).unwrap(), 1.964_758_283_237, max_relative = 1e-8);
+        assert_relative_eq!(critical_t(30.0, 0.90).unwrap(), 1.697_260_886_594, max_relative = 1e-8);
+        assert!(critical_t(0.0, 0.95).is_err());
     }
 
     #[test]
