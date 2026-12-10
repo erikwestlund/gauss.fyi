@@ -3,7 +3,7 @@
 // exactly how the engine samples (a bin by its weight, then a uniform point in it).
 import type { ReferenceId } from '@/lib/references';
 
-export type PopulationId = 'commute' | 'income' | 'lead';
+export type PopulationId = 'commute' | 'income' | 'lead' | 'lol';
 export type ShapeId = 'flat' | 'humps' | 'spike';
 
 interface Bracket {
@@ -15,10 +15,15 @@ interface Bracket {
 export interface Population {
     id: PopulationId;
     label: string;
-    source: ReferenceId;
+    // The data's source. A made-up population has none.
+    source?: ReferenceId;
     // The value of one member, as in "the commute time of one worker".
     quantity: { one: string; many: string };
     member: { one: string; many: string };
+    // Whose value a dot stands for: "worker's commute time" and "workers' commute times".
+    valueOf: { one: string; many: string };
+    // The unit in words, such as "minutes".
+    unit: string;
     lo: number;
     hi: number;
     // Bar heights from 0 to 1, one per bin. The tallest bin of the data is 0.9.
@@ -85,6 +90,27 @@ const LEAD = [
     132_416, 93_581, 311_686, 25_547, 98_714, 139_734,
 ].map((count, bin) => ({ from: bin / 10, to: (bin + 1) / 10, count }));
 
+// A made-up population whose histogram spells LOL, in bins of 1 laugh from 0
+// to 120. Each L is a tall narrow stem with a low foot to its right. The O is
+// two tall walls with a low middle, since a histogram cannot enclose a hole.
+const LOL_STEM = 0.95;
+const LOL_FOOT = 0.2;
+const LOL_MIDDLE = 0.32;
+const LOL_LETTERS: [width: number, height: number][] = [
+    [9, 0],
+    [7, LOL_STEM],
+    [17, LOL_FOOT],
+    [10, 0],
+    [7, LOL_STEM],
+    [15, LOL_MIDDLE],
+    [7, LOL_STEM],
+    [10, 0],
+    [7, LOL_STEM],
+    [17, LOL_FOOT],
+    [14, 0],
+];
+const LOL = LOL_LETTERS.flatMap(([width, height]) => Array.from({ length: width }, () => height));
+
 export const POPULATIONS: Population[] = [
     {
         id: 'commute',
@@ -92,6 +118,8 @@ export const POPULATIONS: Population[] = [
         source: 'acsTravelTime2025',
         quantity: { one: 'commute time', many: 'commute times' },
         member: { one: 'worker', many: 'workers' },
+        valueOf: { one: "worker's commute time", many: "workers' commute times" },
+        unit: 'minutes',
         lo: 0,
         hi: 120,
         heights: binned(COMMUTE, 5),
@@ -104,10 +132,12 @@ export const POPULATIONS: Population[] = [
         source: 'acsHouseholdIncome2025',
         quantity: { one: 'income', many: 'incomes' },
         member: { one: 'household', many: 'households' },
+        valueOf: { one: "household's income", many: "households' incomes" },
+        unit: 'dollars',
         lo: 0,
         hi: 500_000,
         heights: binned(INCOME, 5000),
-        format: (value) => `$${Math.round(value).toLocaleString('en-US')}`,
+        format: (value) => `${value < 0 ? '−' : ''}$${Math.abs(Math.round(value)).toLocaleString('en-US')}`,
         digits: 0,
     },
     {
@@ -116,13 +146,31 @@ export const POPULATIONS: Population[] = [
         source: 'nhanesBloodLead2023',
         quantity: { one: 'blood lead level', many: 'blood lead levels' },
         member: { one: 'person', many: 'people' },
+        valueOf: { one: "person's blood lead level", many: "people's blood lead levels" },
+        unit: 'µg/dL',
         lo: 0,
         hi: 5,
         heights: binned(LEAD, 0.1),
         format: (value, places = 2) => `${value.toFixed(places)} µg/dL`,
         digits: 2,
     },
+    {
+        id: 'lol',
+        label: 'LOL',
+        quantity: { one: 'count of laughs', many: 'counts of laughs' },
+        member: { one: 'count', many: 'counts' },
+        valueOf: { one: 'count of laughs', many: 'counts of laughs' },
+        unit: 'laughs',
+        lo: 0,
+        hi: LOL.length,
+        heights: LOL,
+        format: (value, places = 1) => `${value.toFixed(places)} laughs`,
+        digits: 1,
+    },
 ];
+
+// The populations of real data, as offered under "Population". The made-up one is offered with the shapes.
+export const DATA_POPULATIONS = POPULATIONS.filter((p) => p.source !== undefined);
 
 export function population(id: PopulationId): Population {
     return POPULATIONS.find((p) => p.id === id) ?? POPULATIONS[0];
@@ -188,8 +236,10 @@ export interface SamplingState {
     step: number;
 }
 
-export const SAMPLING_STATE_VERSION = 1;
-export const SAMPLING_STEPS = 8;
+export const SAMPLING_STATE_VERSION = 2;
+export const SAMPLING_STEPS = 13;
+// Where each step of version 1's eight-step walkthrough is now.
+const STEPS_FROM_V1 = [0, 1, 2, 4, 5, 6, 7, 12];
 
 export function defaultSamplingState(): SamplingState {
     return { population: 'commute', heights: null, k: SAMPLE_SIZE.default, n: SAMPLES.default, step: 0 };
@@ -205,13 +255,14 @@ export function heightsOf(state: Pick<SamplingState, 'population' | 'heights'>):
 export function parseSamplingState(saved: unknown): SamplingState {
     const record = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
     const chosen = POPULATIONS.find((p) => p.id === record.population) ?? POPULATIONS[0];
+    const step = clampInt(record.step, 0, SAMPLING_STEPS - 1, 0);
 
     return {
         population: chosen.id,
         heights: parseHeights(record.heights, chosen.heights.length),
         k: clampInt(record.k, SAMPLE_SIZE.min, SAMPLE_SIZE.max, SAMPLE_SIZE.default),
         n: clampInt(record.n, SAMPLES.min, SAMPLES.max, SAMPLES.default),
-        step: clampInt(record.step, 0, SAMPLING_STEPS - 1, 0),
+        step: record.version === 1 ? (STEPS_FROM_V1[step] ?? 0) : step,
     };
 }
 
@@ -229,4 +280,76 @@ function parseHeights(saved: unknown, bins: number): number[] | null {
 function clampInt(value: unknown, min: number, max: number, fallback: number): number {
     if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
     return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+// Mean, SD, skewness, and excess kurtosis: 0 and 0 for a normal distribution.
+export interface Shape {
+    mean: number;
+    sd: number;
+    skewness: number;
+    kurtosis: number;
+}
+
+// Running sums of x to x⁴ over a prefix of an array, extended as the prefix
+// grows, like RunningMoments with the fourth moment added. The values are
+// centered near 0, so the sums stay accurate.
+export class RunningShape {
+    private values: Float64Array | undefined;
+    private n = 0;
+    private sums = [0, 0, 0, 0];
+
+    of(values: Float64Array, count: number): Shape | undefined {
+        const n = Number.isFinite(count) ? Math.min(Math.max(0, Math.floor(count)), values.length) : 0;
+        if (values !== this.values || n < this.n || !Number.isFinite(this.sums[3])) {
+            this.values = values;
+            this.n = 0;
+            this.sums = [0, 0, 0, 0];
+        }
+        for (let i = this.n; i < n; i++) {
+            const x = values[i];
+            const x2 = x * x;
+            this.sums[0] += x;
+            this.sums[1] += x2;
+            this.sums[2] += x2 * x;
+            this.sums[3] += x2 * x2;
+        }
+        this.n = n;
+        if (n < 4) return undefined;
+
+        const [m1, r2, r3, r4] = this.sums.map((sum) => sum / n);
+        const m2 = r2 - m1 * m1;
+        const m3 = r3 - 3 * m1 * r2 + 2 * m1 ** 3;
+        const m4 = r4 - 4 * m1 * r3 + 6 * m1 * m1 * r2 - 3 * m1 ** 4;
+
+        return {
+            mean: m1,
+            sd: Math.sqrt(Math.max(0, (m2 * n) / (n - 1))),
+            skewness: m2 > 0 ? m3 / m2 ** 1.5 : 0,
+            kurtosis: m2 > 0 ? m4 / (m2 * m2) - 3 : 0,
+        };
+    }
+}
+
+// How many of the first `count` values are within ±limit, counted once per
+// value as the prefix grows. Each value is a sample's t statistic, so this is
+// how many intervals x̄ ± limit·s/√n contain μ.
+export class RunningCoverage {
+    private values: Float64Array | undefined;
+    private limit = 0;
+    private n = 0;
+    private inside = 0;
+
+    of(values: Float64Array, count: number, limit: number): number {
+        const n = Math.min(Math.max(0, Math.floor(count)), values.length);
+        if (values !== this.values || limit !== this.limit || n < this.n) {
+            this.values = values;
+            this.limit = limit;
+            this.n = 0;
+            this.inside = 0;
+        }
+        for (let i = this.n; i < n; i++) if (Math.abs(values[i]) <= limit) this.inside++;
+        this.n = n;
+
+        return this.inside;
+    }
 }

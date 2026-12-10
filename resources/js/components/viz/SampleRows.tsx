@@ -36,7 +36,7 @@ export function SampleRows({ population, samples, mean }: Props) {
                 height={height}
                 role="img"
                 aria-label={`${samples.length} samples. ${samples
-                    .map((sample) => `Sample ${sample.number} averages ${show(sample.average)}.`)
+                    .map((sample) => `Sample ${sample.number} has a mean of ${show(sample.average)}.`)
                     .join(' ')} The population's mean is ${show(mean)}.`}
             >
                 <Sketch
@@ -50,7 +50,7 @@ export function SampleRows({ population, samples, mean }: Props) {
                     return (
                         <g key={sample.number}>
                             <text x={x(population.lo)} y={top + 11} className="fill-ink-2 font-mono text-[12px]">
-                                sample {sample.number}: average{' '}
+                                sample {sample.number}: x̄ ={' '}
                                 <tspan className="fill-ink font-semibold">{show(sample.average)}</tspan>
                             </text>
                             <line
