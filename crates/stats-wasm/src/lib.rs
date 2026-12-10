@@ -24,7 +24,7 @@
 #![forbid(unsafe_code)]
 
 use stats_core::additive::{self, Process};
-use stats_core::{Dist, Moments};
+use stats_core::{BinnedPopulation, Dist, Moments, population as binned};
 use wasm_bindgen::prelude::*;
 
 /// Distribution families that `pdf_grid` accepts.
@@ -125,6 +125,78 @@ pub fn draw_parts(
     Ok(process(kind, k, scale, noise_sd)?.parts(draw_index, seed))
 }
 
+// Every population export takes the same table: equal-width bins from `lo` to
+// `hi`, one weight per bin. The weights cross as a `Float64Array`, a few dozen
+// numbers copied in per call, and `population` validates them.
+
+/// `[mean, sd, skewness]` of one observation from the table.
+///
+/// JS: `population_moments(0, 120, new Float64Array([3, 9, 14, …])) -> Float64Array(3)`
+#[wasm_bindgen]
+pub fn population_moments(lo: f64, hi: f64, weights: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(moments_array(population(lo, hi, weights)?.moments()))
+}
+
+/// Averages of samples `start .. start + count`, each of `n` observations.
+///
+/// Sample `i` depends only on the table, `n`, `i`, and `seed`, so a worker can
+/// stream any range in any chunk size and the results line up exactly.
+///
+/// JS: `simulate_sample_means(0, 120, weights, 10, 0, 2000, 42) -> Float64Array(2000)`
+#[wasm_bindgen]
+pub fn simulate_sample_means(
+    lo: f64,
+    hi: f64,
+    weights: &[f64],
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(sample_means(lo, hi, weights, n, start, count, seed)?)
+}
+
+/// The `n` observations of sample `draw_index`, in the order drawn. Their
+/// average is `simulate_sample_means(…, n, draw_index, 1, seed)[0]`.
+#[wasm_bindgen]
+pub fn draw_sample(lo: f64, hi: f64, weights: &[f64], n: u32, draw_index: u32, seed: u32) -> Result<Vec<f64>, JsError> {
+    Ok(sample(lo, hi, weights, n, draw_index, seed)?)
+}
+
+/// Builds a validated population from the table JS sends.
+pub fn population(lo: f64, hi: f64, weights: &[f64]) -> Result<BinnedPopulation, BoundaryError> {
+    Ok(BinnedPopulation::new(lo, hi, weights)?)
+}
+
+pub fn sample_means(
+    lo: f64,
+    hi: f64,
+    weights: &[f64],
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, BoundaryError> {
+    Ok(binned::simulate_means(
+        &population(lo, hi, weights)?,
+        n,
+        start,
+        count,
+        seed,
+    )?)
+}
+
+pub fn sample(
+    lo: f64,
+    hi: f64,
+    weights: &[f64],
+    n: u32,
+    draw_index: u32,
+    seed: u32,
+) -> Result<Vec<f64>, BoundaryError> {
+    Ok(population(lo, hi, weights)?.observations(n, draw_index, seed)?)
+}
+
 /// Builds a validated process from the numbers JS sends.
 pub fn process(kind: ShockKind, k: u32, scale: f64, noise_sd: f64) -> Result<Process, BoundaryError> {
     Ok(Process::new(kind.into(), k, scale, noise_sd)?)
@@ -221,6 +293,44 @@ mod tests {
             process(ShockKind::Coin, 5, f64::NAN, 0.0),
             Err(BoundaryError::Invalid(_))
         ));
+    }
+
+    #[test]
+    fn populations_are_validated_at_the_boundary() {
+        assert!(population(0.0, 120.0, &[1.0, 2.0, 0.0]).is_ok());
+        assert!(matches!(
+            population(0.0, 120.0, &[0.0, 0.0]),
+            Err(BoundaryError::Invalid(_))
+        ));
+        assert!(matches!(
+            population(0.0, 120.0, &[1.0, -1.0]),
+            Err(BoundaryError::Invalid(_))
+        ));
+        assert!(matches!(population(5.0, 5.0, &[1.0]), Err(BoundaryError::Invalid(_))));
+        assert!(matches!(population(0.0, 1.0, &[]), Err(BoundaryError::Invalid(_))));
+    }
+
+    #[test]
+    fn sample_means_return_one_average_per_sample() {
+        let weights = [1.0, 4.0, 2.0, 0.5];
+        let means = sample_means(0.0, 8.0, &weights, 10, 5, 250, 42).unwrap();
+
+        assert_eq!(means.len(), 250);
+        assert!(means.iter().all(|&mean| (0.0..8.0).contains(&mean)));
+        assert!(matches!(
+            sample_means(0.0, 8.0, &weights, 0, 0, 10, 42),
+            Err(BoundaryError::Invalid(_))
+        ));
+    }
+
+    #[test]
+    fn a_sample_has_n_observations_that_average_to_its_mean() {
+        let weights = [1.0, 4.0, 2.0, 0.5];
+        let observations = sample(0.0, 8.0, &weights, 10, 7, 42).unwrap();
+        let mean = sample_means(0.0, 8.0, &weights, 10, 7, 1, 42).unwrap()[0];
+
+        assert_eq!(observations.len(), 10);
+        assert!((observations.iter().sum::<f64>() / 10.0 - mean).abs() < 1e-12);
     }
 
     #[test]
