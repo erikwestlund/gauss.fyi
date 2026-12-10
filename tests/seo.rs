@@ -66,3 +66,23 @@ async fn the_bayes_rule_simulation_has_search_and_sharing_tags(app: Application)
         .await
         .assert_see(&format!("<loc>{}</loc>", url::to(path)));
 }
+
+#[laravel::test]
+async fn the_interaction_effects_page_has_search_and_sharing_tags(app: Application) {
+    let page = "/concepts/interaction-effects/blood-pressure";
+
+    app.get(page)
+        .await
+        .assert_head()
+        .title("Blood pressure: What does an interaction coefficient mean? · gauss.fyi")
+        .link("canonical", &url::to(page))
+        .meta("og:image", &url::to("/og/interaction-effects/blood-pressure.png"))
+        .schema("LearningResource");
+    app.get("/concepts/interaction-effects")
+        .await
+        .assert_head()
+        .link("canonical", &url::to(page));
+    app.get("/sitemap.xml")
+        .await
+        .assert_see(&format!("<loc>{}</loc>", url::to(page)));
+}
