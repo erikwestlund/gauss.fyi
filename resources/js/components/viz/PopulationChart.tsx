@@ -11,7 +11,7 @@ interface Props {
     population: Population;
     // Bar heights from 0 to 1, one per bin.
     heights: number[];
-    // Marks the population's mean and lists its mean, SD, and skewness.
+    // Marks the population's mean μ and lists μ, σ, and the skewness.
     moments?: Moments;
     // List the moments under the chart, not only the mean line.
     stats?: boolean;
@@ -19,6 +19,10 @@ interface Props {
     onChange?: (heights: number[]) => void;
     // One sample's values, drawn as dots, with its average marked.
     sample?: { values: ArrayLike<number>; average: number };
+    // Leave the population out, as when only a sample is known. The axis and the sample stay.
+    hidden?: boolean;
+    // A range marked with a bar and end caps above the sample, such as x̄ ± one standard error.
+    interval?: { from: number; to: number; label: string };
     // Line the x axis up with a dot pile of this size and spread drawn at the same width.
     align?: { total: number; sd: number };
     height?: number;
@@ -44,6 +48,7 @@ export function populationScale(population: Population, width: number) {
 // arrow keys do the same one bin at a time.
 export function PopulationChart(props: Props) {
     const { population, heights, moments, stats = false, onChange, sample, align, height = 240, description } = props;
+    const { hidden = false, interval } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const hint = useId();
     const [cursor, setCursor] = useState(() => Math.floor(heights.length / 2));
@@ -138,18 +143,57 @@ export function PopulationChart(props: Props) {
     const allTicks = tickValues([lo, hi]);
     const tickPlaces = allTicks.some((tick) => !Number.isInteger(tick)) ? 1 : 0;
     const ticks = fitTicks(allTicks, (tick) => format(tick, tickPlaces), right - left);
-    const dots = sample ? stackDots(Array.from(sample.values, x), sample.values.length > 30 ? 3.5 : 5, base) : [];
+    const dots = sample ? stackDots(Array.from(sample.values, x), base, plotHeight) : [];
     const sketched = dots.length <= MAX_SKETCHED_DOTS;
+    const markers = placeMarkers(
+        [
+            ...(moments && !hidden
+                ? [
+                      {
+                          at: x(moments.mean),
+                          tone: 'gold' as const,
+                          label: `μ = ${format(moments.mean, population.digits)}`,
+                      },
+                  ]
+                : []),
+            ...(sample
+                ? [
+                      {
+                          at: x(sample.average),
+                          tone: 'ink' as const,
+                          label: `x̄ = ${format(sample.average, population.digits)}`,
+                      },
+                  ]
+                : []),
+        ],
+        width,
+    );
 
     return (
         <figure className="flex flex-col gap-3">
             <div ref={ref} className="relative" style={{ height }}>
                 <svg width={width} height={height} className="absolute inset-0" role="img" aria-label={description}>
-                    <path
-                        d={`M${outline.map(([px, py]) => `${px},${py}`).join('L')}Z`}
-                        className="fill-series-1 opacity-20"
-                    />
-                    <Sketch drawable={sketch.path(outline, { strokeWidth: 1.8, roughness: 0.5 })} stroke="series-1" />
+                    {hidden ? (
+                        <text
+                            x={(left + right) / 2}
+                            y={MARGIN.top + plotHeight * 0.3}
+                            textAnchor="middle"
+                            className="fill-ink-3 font-mono text-[12px]"
+                        >
+                            population not shown
+                        </text>
+                    ) : (
+                        <>
+                            <path
+                                d={`M${outline.map(([px, py]) => `${px},${py}`).join('L')}Z`}
+                                className="fill-series-1 opacity-20"
+                            />
+                            <Sketch
+                                drawable={sketch.path(outline, { strokeWidth: 1.8, roughness: 0.5 })}
+                                stroke="series-1"
+                            />
+                        </>
+                    )}
                     <Sketch
                         drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, {
                             strokeWidth: 1.6,
@@ -196,26 +240,18 @@ export function PopulationChart(props: Props) {
                             <circle key={i} cx={dot.x} cy={dot.y} r={dot.r} className="fill-series-2 stroke-ink" />
                         ),
                     )}
-                    {moments && (
-                        <Marker
-                            at={x(moments.mean)}
-                            row={0}
-                            tone="gold"
-                            label={`population mean ${format(moments.mean, population.digits)}`}
+                    {interval && (
+                        <IntervalBar
+                            from={x(interval.from)}
+                            to={x(interval.to)}
+                            y={base - plotHeight * 0.45}
+                            label={interval.label}
                             width={width}
-                            base={base}
                         />
                     )}
-                    {sample && (
-                        <Marker
-                            at={x(sample.average)}
-                            row={1}
-                            tone="ink"
-                            label={`sample average ${format(sample.average, population.digits)}`}
-                            width={width}
-                            base={base}
-                        />
-                    )}
+                    {markers.map((marker) => (
+                        <Marker key={marker.label} {...marker} base={base} />
+                    ))}
                 </svg>
                 {onChange && (
                     <div
@@ -246,8 +282,8 @@ export function PopulationChart(props: Props) {
             {stats && moments && (
                 <dl className="flex w-fit flex-wrap gap-x-5 gap-y-1 rounded-xl border-2 border-ink bg-card px-3 py-1.5 font-mono text-xs text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
                     {[
-                        ['mean', format(moments.mean, population.digits)],
-                        ['SD', format(moments.sd, population.digits)],
+                        ['mean μ', format(moments.mean, population.digits)],
+                        ['SD σ', format(moments.sd, population.digits)],
                         ['skewness', moments.skewness.toFixed(2).replace('-', '−')],
                     ].map(([label, value]) => (
                         <div key={label} className="flex gap-2">
@@ -261,30 +297,65 @@ export function PopulationChart(props: Props) {
     );
 }
 
-interface MarkerProps {
+interface MarkerSpec {
     at: number;
-    // Labels on different rows do not overlap when their lines are close.
-    row: number;
     tone: 'gold' | 'ink';
     label: string;
-    width: number;
-    base: number;
 }
 
-function Marker({ at, row, tone, label, width, base }: MarkerProps) {
-    // The label goes to the right of its line unless it would run off the chart.
-    const flip = at + 6 + label.length * 7.3 > width;
+interface PlacedMarker extends MarkerSpec {
+    // Labels sit on two rows. A marker's line starts at its own row, so it never crosses the label above it.
+    row: number;
+    side: 'left' | 'right';
+}
+
+const LABEL_CHAR = 7.3;
+const LABEL_GAP = 6;
+
+// Places up to two labeled lines so that no label covers a line or the other
+// label: the labels sit on different rows, and each goes on the side of its
+// line away from the other line. A label that would run off the chart moves to
+// the other side and takes the top row, where the other line does not reach.
+export function placeMarkers(markers: MarkerSpec[], width: number): PlacedMarker[] {
+    const fits = (marker: MarkerSpec, side: 'left' | 'right') => {
+        const span = LABEL_GAP + marker.label.length * LABEL_CHAR;
+        return side === 'left' ? marker.at - span >= 0 : marker.at + span <= width;
+    };
+
+    if (markers.length < 2) {
+        return markers.map((marker) => ({ ...marker, row: 0, side: fits(marker, 'right') ? 'right' : 'left' }));
+    }
+
+    const [first, second] = markers;
+    const [leftmost, rightmost] = first.at <= second.at ? [first, second] : [second, first];
+    const placed: PlacedMarker[] = fits(rightmost, 'right')
+        ? [
+              { ...leftmost, row: 0, side: fits(leftmost, 'left') ? 'left' : 'right' },
+              { ...rightmost, row: 1, side: 'right' },
+          ]
+        : [
+              { ...rightmost, row: 0, side: 'left' },
+              { ...leftmost, row: 1, side: 'left' },
+          ];
+
+    // Keep the caller's order, so each marker keeps its place in the document.
+    return markers.map((marker) => placed.find((p) => p.tone === marker.tone) ?? placed[0]);
+}
+
+function Marker({ at, row, side, tone, label, base }: PlacedMarker & { base: number }) {
+    const span = label.length * LABEL_CHAR;
+    // A label wider than the space beside its line is pulled back inside the chart.
+    const start = side === 'right' ? at + LABEL_GAP : Math.max(0, at - LABEL_GAP - span);
 
     return (
         <g>
             <Sketch
-                drawable={sketch.line(at, 6 + row * 14, at, base + 3, { strokeWidth: 2, strokeLineDash: [6, 5] })}
+                drawable={sketch.line(at, 4 + row * 14, at, base + 3, { strokeWidth: 2, strokeLineDash: [6, 5] })}
                 stroke={tone}
             />
             <text
-                x={at + (flip ? -6 : 6)}
+                x={start}
                 y={12 + row * 14}
-                textAnchor={flip ? 'end' : 'start'}
                 className={`${tone === 'gold' ? 'fill-gold' : 'fill-ink'} font-mono text-[12px]`}
             >
                 {label}
@@ -293,15 +364,49 @@ function Marker({ at, row, tone, label, width, base }: MarkerProps) {
     );
 }
 
-// Sits each dot on the axis, or on top of the dots it would overlap.
-function stackDots(xs: number[], r: number, base: number): { x: number; y: number; r: number }[] {
-    const placed: { x: number; level: number }[] = [];
+interface IntervalBarProps {
+    from: number;
+    to: number;
+    y: number;
+    label: string;
+    width: number;
+}
 
-    return xs.map((px) => {
-        let level = 0;
-        while (placed.some((dot) => dot.level === level && Math.abs(dot.x - px) < 2 * r)) level++;
-        placed.push({ x: px, level });
+function IntervalBar({ from, to, y, label, width }: IntervalBarProps) {
+    const span = label.length * LABEL_CHAR;
+    // Beside the bar, clear of the line through its middle: to the right unless that runs off the chart.
+    const start = to + 8 + span <= width ? to + 8 : Math.max(0, from - 8 - span);
 
-        return { x: px, y: Math.max(r, base - r - 1 - level * 2 * r), r };
-    });
+    return (
+        <g>
+            <Sketch drawable={sketch.line(from, y, to, y, { strokeWidth: 2.4, roughness: 0.5 })} />
+            <Sketch drawable={sketch.line(from, y - 6, from, y + 6, { strokeWidth: 2, roughness: 0.4 })} />
+            <Sketch drawable={sketch.line(to, y - 6, to, y + 6, { strokeWidth: 2, roughness: 0.4 })} />
+            <text x={start} y={y + 4} className="fill-ink font-mono text-[12px]">
+                {label}
+            </text>
+        </g>
+    );
+}
+
+// Sits each dot on the axis, or on top of the dots it would overlap. The dots
+// shrink until the tallest stack fits the plot, so a sample of 400 stays legible.
+function stackDots(xs: number[], base: number, plotHeight: number): { x: number; y: number; r: number }[] {
+    const radii = [5, 4, 3, 2.5, 2, 1.5];
+
+    for (const r of radii) {
+        const placed: { x: number; level: number }[] = [];
+        const levels = xs.map((px) => {
+            let level = 0;
+            while (placed.some((dot) => dot.level === level && Math.abs(dot.x - px) < 2 * r)) level++;
+            placed.push({ x: px, level });
+            return level;
+        });
+        const fits = (Math.max(0, ...levels) + 1) * 2 * r <= plotHeight;
+        if (fits || r === radii[radii.length - 1]) {
+            return xs.map((px, i) => ({ x: px, y: Math.max(r, base - r - 1 - levels[i] * 2 * r), r }));
+        }
+    }
+
+    return [];
 }

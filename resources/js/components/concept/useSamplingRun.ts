@@ -2,10 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { usePrefersDark } from '@/hooks/useMediaQuery';
 import { usePlayback } from '@/hooks/usePlayback';
-import { useDraws } from '@/hooks/useSimulation';
+import { type Simulation, useDraws } from '@/hooks/useSimulation';
 import { useStats } from '@/hooks/useStats';
-import { type Moments, RunningMoments } from '@/lib/examples';
-import { type Population, type SamplingState, heightsOf, population as findPopulation } from '@/lib/populations';
+import {
+    type Population,
+    RunningShape,
+    type SamplingState,
+    type Shape,
+    heightsOf,
+    population as findPopulation,
+} from '@/lib/populations';
 import { DistKind, type Stats } from '@/lib/stats';
 
 import type { PileRun } from './pile';
@@ -20,16 +26,27 @@ export interface SamplingRun extends PileRun {
     population: Population;
     // Bar heights of the population the averages are drawn from.
     heights: number[];
-    // Mean, SD, and skewness of that population.
-    populationMoments: Moments | undefined;
-    // The values of one sample, in the order drawn.
-    sampleOf: (index: number) => Float64Array | undefined;
+    // μ, σ, skewness γ, and excess kurtosis κ of that population.
+    populationMoments: Shape | undefined;
+    // Expected moments of x̄: μ, σ/√n, γ/√n, and κ/n.
+    theory: Shape | undefined;
+    // Moments of the averages shown.
+    sample: Shape | undefined;
+    // The values of one sample of `size`, in the order drawn.
+    sampleOf: (index: number, size?: number) => Float64Array | undefined;
+    // The sample size the intervals use: a standard deviation needs two values.
+    intervalSize: number;
+    // x̄ and s of samples `start .. start + count` of `intervalSize`.
+    sampleStats: (start: number, count: number) => { means: Float64Array; sds: Float64Array } | undefined;
+    // Each sample's t statistic, (x̄ − μ)/(s/√n), streamed only while `intervals` is set.
+    tStatistics: Simulation;
 }
 
 // Everything the averages walkthrough needs to run: the streamed sample
-// averages, playback, their expected mean and SD (μ and σ/√n), the normal curve
-// with those moments, and the moments of the averages shown.
-export function useSamplingRun(state: SamplingState, seed: number, speed = 1): SamplingRun {
+// averages, playback, their expected moments, the normal curve with the
+// expected mean and SD, and the moments of the averages shown. With
+// `intervals`, a second stream carries each sample's t statistic.
+export function useSamplingRun(state: SamplingState, seed: number, speed = 1, intervals = false): SamplingRun {
     const stats = useStats();
     const dark = usePrefersDark();
     const chosen = findPopulation(state.population);
@@ -40,14 +57,21 @@ export function useSamplingRun(state: SamplingState, seed: number, speed = 1): S
         SETTLE_MS,
     );
     const { lo, hi } = population;
+    const intervalSize = Math.max(2, state.k);
 
     const populationMoments = useMemo(() => momentsOf(stats, population, heights), [stats, population, heights]);
     const center = populationMoments?.mean ?? 0;
+    // Nothing to draw from until the population's mean is known.
+    const ready = populationMoments !== undefined;
 
     const simulation = useDraws(
         { kind: 'sample-means', lo, hi, weights: heights, sampleSize: state.k, center },
-        // Nothing to draw from until the population's mean is known.
-        populationMoments ? state.n : 0,
+        ready ? state.n : 0,
+        seed,
+    );
+    const tStatistics = useDraws(
+        { kind: 'sample-t', lo, hi, weights: heights, sampleSize: intervalSize, center },
+        ready && intervals ? state.n : 0,
         seed,
     );
     const playback = usePlayback(simulation.received, state.n, false, speed);
@@ -56,7 +80,12 @@ export function useSamplingRun(state: SamplingState, seed: number, speed = 1): S
     const theory = useMemo(() => {
         if (!populationMoments) return undefined;
         const root = Math.sqrt(state.k);
-        return { mean: center, sd: populationMoments.sd / root, skewness: populationMoments.skewness / root };
+        return {
+            mean: center,
+            sd: populationMoments.sd / root,
+            skewness: populationMoments.skewness / root,
+            kurtosis: populationMoments.kurtosis / state.k,
+        };
     }, [populationMoments, center, state.k]);
 
     const curve = useMemo(() => {
@@ -65,14 +94,20 @@ export function useSamplingRun(state: SamplingState, seed: number, speed = 1): S
         return { xs, density: stats.pdf_grid(DistKind.Normal, [theory.mean, theory.sd], xs), ...theory };
     }, [stats, theory, lo, hi]);
 
-    const running = useRef(new RunningMoments());
+    const running = useRef(new RunningShape());
     const sample = useMemo(() => {
         const moments = running.current.of(simulation.values, shown);
         return moments && { ...moments, mean: moments.mean + center };
     }, [simulation, shown, center]);
 
-    const sampleOf = (index: number) =>
-        stats ? stats.draw_sample(lo, hi, Float64Array.from(heights), state.k, index, seed) : undefined;
+    const sampleOf = (index: number, size = state.k) =>
+        stats ? stats.draw_sample(lo, hi, Float64Array.from(heights), size, index, seed) : undefined;
+
+    const sampleStats = (start: number, count: number) => {
+        if (!stats) return undefined;
+        const both = stats.simulate_sample_stats(lo, hi, Float64Array.from(heights), intervalSize, start, count, seed);
+        return { means: both.subarray(0, count), sds: both.subarray(count) };
+    };
 
     return {
         stats,
@@ -87,16 +122,23 @@ export function useSamplingRun(state: SamplingState, seed: number, speed = 1): S
         curve,
         sample,
         sampleOf,
+        intervalSize,
+        sampleStats,
+        tStatistics,
         redrawKey: `${population.id}:${state.k}:${state.n}:${seed}:${dark}`,
     };
 }
 
-// Mean, SD, and skewness of a population with these bar heights, from the engine.
-export function momentsOf(stats: Stats | undefined, population: Population, heights: number[]): Moments | undefined {
+// μ, σ, skewness, and excess kurtosis of a population with these bar heights, from the engine.
+export function momentsOf(stats: Stats | undefined, population: Population, heights: number[]): Shape | undefined {
     if (!stats) return undefined;
-    const [mean, sd, skewness] = stats.population_moments(population.lo, population.hi, Float64Array.from(heights));
+    const [mean, sd, skewness, kurtosis] = stats.population_moments(
+        population.lo,
+        population.hi,
+        Float64Array.from(heights),
+    );
 
-    return { mean, sd, skewness };
+    return { mean, sd, skewness, kurtosis };
 }
 
 // The latest value once it has stopped changing for `delay` milliseconds.
