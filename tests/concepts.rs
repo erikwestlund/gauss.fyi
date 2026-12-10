@@ -73,7 +73,10 @@ async fn the_sampling_distributions_concept_renders_its_own_page(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/SamplingDistributions")
-        .equals("concept.title", "Why are sample means normally distributed for any population?")
+        .equals(
+            "concept.title",
+            "Why are sample means normally distributed for any population?",
+        )
         .equals("concept.simulations", json!(["averages"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -97,4 +100,14 @@ async fn a_simulation_belongs_to_its_own_concept(app: Application) {
     app.get("/concepts/normal-distributions-in-nature/averages")
         .await
         .assert_not_found();
+}
+
+#[laravel::test]
+async fn every_page_shares_the_topics_menu(app: Application) {
+    app.get("/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_inertia()
+        .equals("topics.0.slug", "normal-distributions-in-nature")
+        .equals("topics.0.simulations.0.label", "Genetics")
+        .equals("topics.1.slug", "sampling-distributions");
 }

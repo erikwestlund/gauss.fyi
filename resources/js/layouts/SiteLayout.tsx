@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { TopicsMenu } from '@/components/site/TopicsMenu';
 import { Sketch, sketch } from '@/components/viz/rough';
 
 // A tiny hand-drawn bell for the wordmark.
@@ -15,7 +16,8 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         <>
             <div className="paper min-h-screen">
                 <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6 lg:py-10">
-                    <header className="flex items-center justify-between">
+                    <header className="flex items-center gap-3">
+                        <TopicsMenu />
                         <Link href="/" className="flex items-center gap-1.5 text-xl font-bold tracking-tight text-ink">
                             <svg width="30" height="18" aria-hidden="true">
                                 <Sketch
@@ -24,9 +26,6 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                                 />
                             </svg>
                             gauss.fyi
-                        </Link>
-                        <Link href="/" className="text-sm font-semibold text-ink-2 hover:text-ink">
-                            All topics
                         </Link>
                     </header>
                     {children}
