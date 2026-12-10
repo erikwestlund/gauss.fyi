@@ -10,14 +10,14 @@
     --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'Geist Mono', ui-monospace, monospace;
 
-    /* Warm paper and ink. Dark values are redefined below, so every utility follows the color scheme. */
-    --color-paper: #fbf4e6;
-    --color-paper-2: #f4e9d2;
-    --color-card: #fffaf0;
+    /* Near-white paper and warm ink. Dark values are redefined below, so every utility follows the color scheme. */
+    --color-paper: #fbfbf9;
+    --color-paper-2: #f2f1ee;
+    --color-card: #ffffff;
     --color-ink: #2b2118;
     --color-ink-2: #5d4e3f;
     --color-ink-3: #8a7a66;
-    --color-rule: #e6d9bf;
+    --color-rule: #e7e5e0;
     --color-focus: #2a78d6;
 
     /* Chart series: categorical slots 1 and 2 of the validated reference palette, plus aqua for gene variants. */
@@ -62,12 +62,9 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
-/* A faint paper texture: two soft light spots, no image. */
+/* The page background. */
 .paper {
-    background:
-        radial-gradient(circle at 15% 0%, color-mix(in srgb, white 35%, transparent), transparent 40%),
-        radial-gradient(circle at 85% 60%, color-mix(in srgb, #d6b478 10%, transparent), transparent 45%),
-        var(--color-paper);
+    background: var(--color-paper);
 }
 
 input[type='range'] {
