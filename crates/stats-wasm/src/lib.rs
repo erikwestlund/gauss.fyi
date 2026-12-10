@@ -24,8 +24,8 @@
 #![forbid(unsafe_code)]
 
 pub mod collapsibility;
-
 pub mod interaction;
+pub mod logit;
 
 use stats_core::additive::{self, Process};
 use stats_core::marginal::{self, Coefficients, Covariates, People};

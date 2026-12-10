@@ -10,6 +10,7 @@ pub mod additive;
 pub mod collapsibility;
 pub mod density;
 pub mod interaction;
+pub mod logit;
 pub mod marginal;
 pub mod population;
 pub mod regression;
