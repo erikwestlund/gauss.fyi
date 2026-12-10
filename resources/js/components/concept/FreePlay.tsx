@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 import { Slider } from '@/components/controls/Slider';
 import { DotPile } from '@/components/viz/DotPile';
 import { DrawParts } from '@/components/viz/DrawParts';
@@ -15,19 +17,23 @@ interface Props {
     setSeed: (seed: number) => void;
     run: ExampleRun;
     reducedMotion: boolean;
+    actions?: ReactNode;
 }
 
 // All the controls at once: sliders, playback, the pile, and the latest draw's parts.
-export function FreePlay({ example, state, seed, update, setSeed, run, reducedMotion }: Props) {
+export function FreePlay({ example, state, seed, update, setSeed, run, reducedMotion, actions }: Props) {
     const latest = run.shown > 0 ? run.shown - 1 : undefined;
 
     return (
         <>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-2xl font-bold tracking-tight text-ink">{example.heading(state.n, state.k)}</h2>
-                <span className="rounded-full bg-paper-2 px-3 py-1 text-xs font-semibold text-ink-2">
-                    seed <span className="font-mono text-ink">{seed}</span>
-                </span>
+                <div className="flex items-center gap-3">
+                    <span className="rounded-full bg-paper-2 px-3 py-1 text-xs font-semibold text-ink-2">
+                        seed <span className="font-mono text-ink">{seed}</span>
+                    </span>
+                    {actions}
+                </div>
             </div>
 
             <div className="flex flex-wrap gap-2">

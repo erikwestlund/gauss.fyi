@@ -33,14 +33,14 @@ export function ShareButton({ conceptSlug, state, seed }: Props) {
 
     return (
         <div className="flex items-center gap-3">
-            <button type="button" onClick={share} disabled={status.kind === 'saving'} className="btn">
-                {status.kind === 'saving' ? 'Saving…' : 'Share'}
-            </button>
             <p className="font-mono text-xs text-ink-3" role="status">
                 {status.kind === 'saved' &&
                     (status.copied ? 'Link copied.' : 'Link saved. Copy it from the address bar.')}
                 {status.kind === 'failed' && 'The link could not be saved. Try again.'}
             </p>
+            <button type="button" onClick={share} disabled={status.kind === 'saving'} className="btn">
+                {status.kind === 'saving' ? 'Saving…' : 'Share'}
+            </button>
         </div>
     );
 }

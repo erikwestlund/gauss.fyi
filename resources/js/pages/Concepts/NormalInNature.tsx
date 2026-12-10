@@ -33,6 +33,8 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
     const run = useExampleRun(example, state, seed, !exploration && !reducedMotion && !walkthrough);
     const update = (change: Partial<PageState>) => setState((current) => ({ ...current, ...change }));
 
+    const share = <ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />;
+
     const choose = (id: ExampleId) => {
         setState(defaultState(id));
         run.playback.reset();
@@ -70,6 +72,7 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
                         update={update}
                         run={run}
                         reducedMotion={reducedMotion}
+                        actions={share}
                     />
                 ) : (
                     <FreePlay
@@ -80,11 +83,9 @@ export default function NormalInNature({ concept, exploration }: ConceptPageProp
                         setSeed={setSeed}
                         run={run}
                         reducedMotion={reducedMotion}
+                        actions={share}
                     />
                 )}
-                <div className="flex justify-end">
-                    <ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />
-                </div>
             </Stage>
 
             {!walkthrough && (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { Slider } from '@/components/controls/Slider';
 import { Tex } from '@/components/math/Tex';
@@ -17,6 +17,7 @@ interface Props {
     update: (change: Partial<PageState>) => void;
     run: ExampleRun;
     reducedMotion: boolean;
+    actions?: ReactNode;
 }
 
 const PILE_STEP = 3;
@@ -24,7 +25,7 @@ const PILE_STEP = 3;
 // Gauss's example, one idea per step: a true position, one sighting that
 // misses, the miss as a sum of small errors (Hagen), many sightings, more
 // error sources, and the history that gave the curve its name.
-export function MeasurementWalkthrough({ example, state, update, run, reducedMotion }: Props) {
+export function MeasurementWalkthrough({ example, state, update, run, reducedMotion, actions }: Props) {
     const [sighting, setSighting] = useState(0);
     const parts = run.partsOf(sighting);
     const errors = parts ? Array.from(parts.subarray(1)) : [];
@@ -194,5 +195,5 @@ export function MeasurementWalkthrough({ example, state, update, run, reducedMot
         }
     };
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
 }

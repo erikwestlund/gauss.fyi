@@ -11,16 +11,18 @@ interface Props {
     steps: Step[];
     current: number;
     onChange: (step: number) => void;
+    // Shown at the right of the step indicator, e.g. a Share button.
+    actions?: ReactNode;
 }
 
 // One idea at a time: a step's text, its figure, and Back and Next.
-export function Walkthrough({ steps, current, onChange }: Props) {
+export function Walkthrough({ steps, current, onChange, actions }: Props) {
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
 
     return (
         <div className="flex flex-col gap-4">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
                 <span className="font-mono text-xs text-ink-3">
                     Step {index + 1} of {steps.length}
                 </span>
@@ -32,6 +34,7 @@ export function Walkthrough({ steps, current, onChange }: Props) {
                         />
                     ))}
                 </div>
+                {actions && <div className="ml-auto">{actions}</div>}
             </div>
             <div className="flex flex-col gap-2" aria-live="polite">
                 <h2 className="text-2xl font-bold tracking-tight text-ink">{step.title}</h2>
