@@ -23,7 +23,7 @@
 
 #![forbid(unsafe_code)]
 
-use stats_core::additive;
+use stats_core::additive::{self, Process};
 use stats_core::{Dist, Moments};
 use wasm_bindgen::prelude::*;
 
@@ -62,6 +62,8 @@ pub enum ShockKind {
     Exponential = 1,
     /// Equal mixture of N(-1, 0.3²) and N(1, 0.3²).
     Bimodal = 2,
+    /// −1 or +1 with equal chance.
+    Coin = 3,
 }
 
 impl From<ShockKind> for stats_core::ShockKind {
@@ -70,46 +72,62 @@ impl From<ShockKind> for stats_core::ShockKind {
             ShockKind::Uniform => stats_core::ShockKind::Uniform,
             ShockKind::Exponential => stats_core::ShockKind::Exponential,
             ShockKind::Bimodal => stats_core::ShockKind::Bimodal,
+            ShockKind::Coin => stats_core::ShockKind::Coin,
         }
     }
 }
 
-/// `[mean, sd, skewness]` of one shock.
+// Every process export takes the same four numbers that describe one draw:
+//   value = noise_sd·Z + scale·(X₁ − μ) + … + scale·(X_k − μ)
+// Passing them flat keeps the boundary to plain numbers; `process` validates them.
+
+/// `[mean, sd, skewness]` of one draw. The mean is 0; the page adds its own center.
 #[wasm_bindgen]
-pub fn shock_moments(kind: ShockKind) -> Vec<f64> {
-    moments_array(stats_core::ShockKind::from(kind).moments())
+pub fn process_moments(kind: ShockKind, k: u32, scale: f64, noise_sd: f64) -> Result<Vec<f64>, JsError> {
+    Ok(moments_array(process(kind, k, scale, noise_sd)?.moments()))
 }
 
-/// `[mean, sd, skewness]` of the sum of `k` shocks: kμ, σ√k, and skewness/√k.
-#[wasm_bindgen]
-pub fn sum_moments(kind: ShockKind, k: u32) -> Result<Vec<f64>, JsError> {
-    Ok(moments_array(additive::sum_moments(kind.into(), k)?))
-}
-
-/// Density of one shock at every point in `xs`.
-#[wasm_bindgen]
-pub fn shock_pdf_grid(kind: ShockKind, xs: &[f64]) -> Vec<f64> {
-    let kind = stats_core::ShockKind::from(kind);
-
-    xs.iter().map(|&x| kind.pdf(x)).collect()
-}
-
-/// Sums for draws `start .. start + count`, each the sum of `k` shocks.
+/// Values for draws `start .. start + count`.
 ///
-/// Draw `i` depends only on `(kind, k, i, seed)`, so a worker can stream any
-/// range in any chunk size and the results line up exactly.
+/// Draw `i` depends only on its parameters, `i`, and `seed`, so a worker can
+/// stream any range in any chunk size and the results line up exactly.
 ///
-/// JS: `simulate_additive(ShockKind.Exponential, 10, 0, 2000, 42) -> Float64Array(2000)`
+/// JS: `simulate_process(ShockKind.Coin, 20, 1.45, 2.5, 0, 2000, 42) -> Float64Array(2000)`
 #[wasm_bindgen]
-pub fn simulate_additive(kind: ShockKind, k: u32, start: u32, count: u32, seed: u32) -> Result<Vec<f64>, JsError> {
-    Ok(additive::simulate_sums(kind.into(), k, start, count, seed)?)
+pub fn simulate_process(
+    kind: ShockKind,
+    k: u32,
+    scale: f64,
+    noise_sd: f64,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(additive::simulate(
+        &process(kind, k, scale, noise_sd)?,
+        start,
+        count,
+        seed,
+    )?)
 }
 
-/// The `k` individual shocks of draw `draw_index`, in the order they are added.
-/// They sum to `simulate_additive(kind, k, draw_index, 1, seed)[0]`.
+/// The parts of draw `draw_index`: `[noise, shock₁, …, shock_k]`, already scaled
+/// and centered. They sum to `simulate_process(…, draw_index, 1, seed)[0]`.
 #[wasm_bindgen]
-pub fn draw_shocks(kind: ShockKind, k: u32, draw_index: u32, seed: u32) -> Result<Vec<f64>, JsError> {
-    Ok(additive::draw_shocks(kind.into(), k, draw_index, seed)?)
+pub fn draw_parts(
+    kind: ShockKind,
+    k: u32,
+    scale: f64,
+    noise_sd: f64,
+    draw_index: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(process(kind, k, scale, noise_sd)?.parts(draw_index, seed))
+}
+
+/// Builds a validated process from the numbers JS sends.
+pub fn process(kind: ShockKind, k: u32, scale: f64, noise_sd: f64) -> Result<Process, BoundaryError> {
+    Ok(Process::new(kind.into(), k, scale, noise_sd)?)
 }
 
 fn moments_array(moments: Moments) -> Vec<f64> {
@@ -183,18 +201,26 @@ mod tests {
     #[test]
     fn shock_kinds_map_to_the_core_kinds() {
         assert_eq!(
+            stats_core::ShockKind::from(ShockKind::Coin),
+            stats_core::ShockKind::Coin
+        );
+        assert_eq!(
             stats_core::ShockKind::from(ShockKind::Exponential),
             stats_core::ShockKind::Exponential
         );
-        assert_eq!(shock_moments(ShockKind::Exponential), vec![1.0, 1.0, 2.0]);
     }
 
     #[test]
-    fn shock_densities_are_evaluated_pointwise() {
-        assert_eq!(
-            shock_pdf_grid(ShockKind::Uniform, &[-0.5, 0.5, 1.5]),
-            vec![0.0, 1.0, 0.0]
-        );
+    fn processes_are_validated_at_the_boundary() {
+        assert!(process(ShockKind::Coin, 20, 1.45, 2.5).is_ok());
+        assert!(matches!(
+            process(ShockKind::Coin, 0, 1.0, 0.0),
+            Err(BoundaryError::Invalid(_))
+        ));
+        assert!(matches!(
+            process(ShockKind::Coin, 5, f64::NAN, 0.0),
+            Err(BoundaryError::Invalid(_))
+        ));
     }
 
     #[test]

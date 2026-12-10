@@ -21,6 +21,8 @@ pub enum ShockKind {
     Exponential,
     /// Equal mixture of N(-1, 0.3²) and N(1, 0.3²). Symmetric with two modes.
     Bimodal,
+    /// −1 or +1 with equal chance, like a gene variant or a step left or right.
+    Coin,
 }
 
 /// Moments of a single shock, from closed-form expressions.
@@ -49,9 +51,15 @@ impl ShockKind {
                 sd: (BIMODAL_OFFSET.powi(2) + BIMODAL_SPREAD.powi(2)).sqrt(),
                 skewness: 0.0,
             },
+            ShockKind::Coin => Moments {
+                mean: 0.0,
+                sd: 1.0,
+                skewness: 0.0,
+            },
         }
     }
 
+    /// Density for the continuous shocks. The coin is discrete, so its density is 0 everywhere.
     pub fn pdf(self, x: f64) -> f64 {
         match self {
             ShockKind::Uniform => {
@@ -69,6 +77,7 @@ impl ShockKind {
                 }
             }
             ShockKind::Bimodal => 0.5 * (bimodal_component(-1.0).pdf(x) + bimodal_component(1.0).pdf(x)),
+            ShockKind::Coin => 0.0,
         }
     }
 
@@ -80,6 +89,13 @@ impl ShockKind {
             ShockKind::Bimodal => {
                 let side = if u1 < 0.5 { -1.0 } else { 1.0 };
                 bimodal_component(side).inverse_cdf(u2)
+            }
+            ShockKind::Coin => {
+                if u1 < 0.5 {
+                    -1.0
+                } else {
+                    1.0
+                }
             }
         }
     }
@@ -102,7 +118,13 @@ mod tests {
 
     use super::*;
 
-    const KINDS: [ShockKind; 3] = [ShockKind::Uniform, ShockKind::Exponential, ShockKind::Bimodal];
+    const KINDS: [ShockKind; 4] = [
+        ShockKind::Uniform,
+        ShockKind::Exponential,
+        ShockKind::Bimodal,
+        ShockKind::Coin,
+    ];
+    const CONTINUOUS: [ShockKind; 3] = [ShockKind::Uniform, ShockKind::Exponential, ShockKind::Bimodal];
 
     fn sample_moments(kind: ShockKind, n: u32) -> (f64, f64) {
         let draws: Vec<f64> = (0..n).map(|i| kind.sample(&mut DrawRng::new(2024, i))).collect();
@@ -129,7 +151,7 @@ mod tests {
 
     #[test]
     fn densities_integrate_to_one() {
-        for kind in KINDS {
+        for kind in CONTINUOUS {
             let (lo, hi, n) = (-4.0, 20.0, 240_000);
             let step = (hi - lo) / f64::from(n);
             let area: f64 = (0..n).map(|i| kind.pdf(lo + (f64::from(i) + 0.5) * step) * step).sum();
