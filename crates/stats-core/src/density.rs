@@ -70,6 +70,55 @@ pub fn quantile_grid(dist: Dist, ps: &[f64]) -> Result<Vec<f64>> {
     })
 }
 
+/// A kernel density estimate of `values` at every point in `xs`, with a normal
+/// kernel: the average of one normal density per value, each with the
+/// bandwidth as its SD.
+pub fn kernel_density(values: &[f64], xs: &[f64]) -> Result<Vec<f64>> {
+    let bandwidth = bandwidth(values)?;
+    let kernel = Normal::standard();
+    let weight = 1.0 / (values.len() as f64 * bandwidth);
+
+    Ok(xs
+        .iter()
+        .map(|&x| weight * values.iter().map(|&v| kernel.pdf((x - v) / bandwidth)).sum::<f64>())
+        .collect())
+}
+
+/// Silverman's rule of thumb, as in R's `bw.nrd0`: 0.9·min(SD, IQR/1.34)·n^(−1/5).
+pub fn bandwidth(values: &[f64]) -> Result<f64> {
+    if values.len() < 2 {
+        return Err(Error::OutOfRange {
+            name: "values",
+            value: values.len() as f64,
+            min: 2.0,
+            max: f64::INFINITY,
+        });
+    }
+    for &value in values {
+        finite("value", value)?;
+    }
+
+    let n = values.len() as f64;
+    let mean = values.iter().sum::<f64>() / n;
+    let sd = (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+    let mut sorted = values.to_vec();
+    sorted.sort_by(f64::total_cmp);
+    let iqr = quantile(&sorted, 0.75) - quantile(&sorted, 0.25);
+    // Half the values or more can share one value, which makes the IQR 0. The SD then sets the bandwidth.
+    let spread = if iqr > 0.0 { sd.min(iqr / 1.34) } else { sd };
+
+    Ok(0.9 * positive("spread of the values", spread)? * n.powf(-0.2))
+}
+
+// The quantile of sorted values by linear interpolation, R's default (type 7).
+fn quantile(sorted: &[f64], p: f64) -> f64 {
+    let position = p * (sorted.len() - 1) as f64;
+    let below = position.floor() as usize;
+    let above = (below + 1).min(sorted.len() - 1);
+
+    sorted[below] + (position - below as f64) * (sorted[above] - sorted[below])
+}
+
 // statrs's inverse loses digits as the degrees of freedom grow (four correct
 // digits at a million). Newton steps on its distribution function, which
 // stays accurate, recover them...
@@ -111,6 +160,43 @@ mod tests {
         for (y, e) in ys.iter().zip(expected) {
             assert_relative_eq!(*y, e, max_relative = 1e-12);
         }
+    }
+
+    const HEIGHTS: [f64; 12] = [
+        151.765, 139.7, 136.525, 156.845, 145.415, 163.83, 149.225, 168.91, 147.955, 165.1, 154.305, 151.13,
+    ];
+
+    #[test]
+    fn the_kernel_density_estimate_matches_r() {
+        // R: b <- bw.nrd0(v); mean(dnorm((x - v) / b)) / b for x in c(140, 152.5, 170)
+        let expected = [
+            0.019_577_476_588_221_6,
+            0.038_299_845_857_866_6,
+            0.014_209_087_639_124_9,
+        ];
+        let density = kernel_density(&HEIGHTS, &[140.0, 152.5, 170.0]).unwrap();
+
+        assert_relative_eq!(bandwidth(&HEIGHTS).unwrap(), 4.605_465_619_184_64, max_relative = 1e-12);
+        for (d, e) in density.iter().zip(expected) {
+            assert_relative_eq!(*d, e, max_relative = 1e-12);
+        }
+    }
+
+    #[test]
+    fn the_kernel_density_estimate_has_an_area_of_one() {
+        let xs: Vec<f64> = (0..=800).map(|i| 110.0 + 0.1 * f64::from(i)).collect();
+        let area: f64 = kernel_density(&HEIGHTS, &xs).unwrap().iter().sum::<f64>() * 0.1;
+
+        assert_relative_eq!(area, 1.0, max_relative = 1e-6);
+    }
+
+    #[test]
+    fn a_kernel_density_estimate_needs_values_that_vary() {
+        assert!(kernel_density(&[150.0], &[150.0]).is_err());
+        assert!(kernel_density(&[150.0, 150.0, 150.0], &[150.0]).is_err());
+        assert!(kernel_density(&[150.0, f64::NAN], &[150.0]).is_err());
+        // Three of four values are equal, so the IQR is 0 and the SD sets the bandwidth.
+        assert!(kernel_density(&[150.0, 150.0, 150.0, 160.0], &[150.0]).is_ok());
     }
 
     #[test]

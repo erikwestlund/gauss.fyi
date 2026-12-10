@@ -312,12 +312,12 @@ mod tests {
 
     use super::*;
 
-    // Twelve made-up families: midparent height, daughter (1) or son (0), child's height.
+    // Twelve made-up records in inches: a parents' height, daughter (1) or son (0), the child's height.
     const X: [f64; 12] = [64.5, 66.2, 67.0, 67.8, 68.3, 68.9, 69.4, 69.9, 70.6, 71.2, 72.0, 73.5];
     const G: [f64; 12] = [0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0];
     const Y: [f64; 12] = [66.1, 61.9, 63.4, 68.0, 70.2, 63.0, 69.5, 65.8, 64.1, 72.3, 66.0, 73.9];
 
-    // Sons' heights on midparent height in Galton's records: the page's defaults.
+    // One predictor with a mean of 69.2 and an SD of 1.8, on the scale of heights in inches.
     fn sons() -> Regression {
         Regression::new(19.91, 0.713, 0.0, 2.3, 0.0, 69.2, 1.8, false).unwrap()
     }

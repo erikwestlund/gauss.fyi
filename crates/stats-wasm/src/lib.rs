@@ -59,6 +59,15 @@ pub fn pdf_grid(dist: DistKind, params: &[f64], xs: &[f64]) -> Result<Vec<f64>, 
     Ok(stats_core::pdf_grid(dist_from(dist, params)?, xs))
 }
 
+/// A kernel density estimate of `values` at every point in `xs`, with a normal
+/// kernel and the bandwidth of R's `bw.nrd0`.
+///
+/// JS: `kernel_density(heights, grid) -> Float64Array`
+#[wasm_bindgen]
+pub fn kernel_density(values: &[f64], xs: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(stats_core::kernel_density(values, xs)?)
+}
+
 /// Quantile of a distribution at every probability in `ps`, each strictly between 0 and 1.
 ///
 /// JS: `quantile_grid(DistKind.StudentT, new Float64Array([4]), new Float64Array([0.975]))`

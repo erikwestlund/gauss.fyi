@@ -16,7 +16,7 @@ pub mod regression;
 pub mod rng;
 pub mod shocks;
 
-pub use density::{Dist, pdf_grid, quantile_grid};
+pub use density::{Dist, kernel_density, pdf_grid, quantile_grid};
 pub use population::BinnedPopulation;
 pub use regression::{Fit, Regression};
 pub use shocks::{Moments, ShockKind};
