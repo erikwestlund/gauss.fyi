@@ -90,7 +90,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                     </button>
                 </div>
                 {step.sources && step.sources.length > 0 && (
-                    <div className="mt-4 border-t border-rule/50 pt-8">
+                    <div className="mt-6">
                         <SourceList ids={step.sources} />
                     </div>
                 )}
