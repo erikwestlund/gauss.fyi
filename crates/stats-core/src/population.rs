@@ -498,6 +498,37 @@ mod tests {
         assert_eq!(whole, chunked);
     }
 
+    // The share of samples whose interval x̄ ± multiplier·s/√n contains μ.
+    fn coverage(population: &BinnedPopulation, n: u32, multiplier: f64) -> f64 {
+        let mu = population.moments().mean;
+        let stats = simulate_stats(population, n, 0, 100_000, 21).unwrap();
+        let hits = stats
+            .iter()
+            .filter(|stat| (stat.mean - mu).abs() <= multiplier * stat.sd / f64::from(n).sqrt())
+            .count();
+
+        hits as f64 / stats.len() as f64
+    }
+
+    #[test]
+    fn intervals_cover_a_symmetric_populations_mean_at_close_to_the_nominal_rate() {
+        // t(29) at 97.5% is 2.045. A flat population is symmetric, so 30 values are enough.
+        let flat = &shapes()[3];
+
+        assert!((coverage(flat, 30, 2.045) - 0.95).abs() < 0.006);
+        assert!(coverage(flat, 30, 1.96) < coverage(flat, 30, 2.045));
+    }
+
+    #[test]
+    fn small_samples_from_a_skewed_population_cover_its_mean_too_rarely() {
+        // t(4) at 97.5% is 2.776: wider than 1.96, and still short of 95% under skewness.
+        let skewed = &shapes()[0];
+        let (z, t) = (coverage(skewed, 5, 1.96), coverage(skewed, 5, 2.776));
+
+        assert!(z < 0.88, "z coverage {z}");
+        assert!(t > z && t < 0.94, "t coverage {t}");
+    }
+
     #[test]
     fn a_sample_of_one_has_no_standard_deviation() {
         let population = &shapes()[3];
