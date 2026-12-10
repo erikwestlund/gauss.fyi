@@ -110,6 +110,7 @@ statrs 0.19 depends on rand 0.10, so the same RNG type drives both crates. With 
 - `density`: `Dist` (normal now; Student-t and others later) and `pdf_grid`.
 - `population`: `BinnedPopulation`, a histogram on equal-width bins, and the averages of samples drawn from it.
 - `regression`: `Regression`, samples simulated from a normal linear model, and `least_squares` for one or two predictors.
+- `marginal`: a simulated treatment study, logistic regression, and the marginal quantities computed from the fit.
 
 ### Binned populations
 
@@ -135,6 +136,18 @@ The regression page simulates from the model it teaches, `Y = β₀ + β₁·x +
 `stats-wasm` exposes `regression_sample`, `regression_fits`, `regression_slope_sd`, and `least_squares`. The process crosses as seven numbers and a flag. `regression_sample` returns a `#[wasm_bindgen]` struct with one typed-array getter per column, and the page frees it after copying the columns. `regression_fits` returns four numbers per sample in one flat array. The worker's `regression-slopes` source streams the slope column of those fits.
 
 The real data, Galton's 934 family records, live in `resources/js/lib/galton.ts`. The page computes every statistic it shows from those rows through `least_squares`.
+
+### Marginalization study
+
+The marginalization page needs a data set with several columns, a fitted model, and quantities computed from the fit. `marginal` holds all of it:
+
+- **Data.** Each person has an age in whole years, a sex, a randomized treatment, and a binary outcome from a logistic model with a treatment × age term. Person `i` has their own `DrawRng` keyed by `(seed, i)` and consumes four uniforms in a fixed order. A larger study extends a smaller one, and changing a coefficient keeps everyone's covariates.
+- **Exact truth.** Ages follow a normal curve cut to whole years from 20 to 85, so the covariate distribution is a finite table. The true marginal risks are exact sums over ages and sexes, with no simulation error.
+- **Fit.** `fit_logistic` is logistic regression by iteratively reweighted least squares on any design matrix, solved by Cholesky factorization. It is tested against `glm` in R.
+- **Marginal quantities.** `predict` gives each person's risk with treatment set to 0 and to 1. `marginal` averages them, with optional weights. `age_weights` gives the weights that standardize to a population with another mean age.
+- **Replicates.** `bootstrap` and `resimulate` return five numbers per replicate. Replicate `r` depends only on its inputs, `r`, and the seed, so chunks line up.
+
+`stats-wasm` passes the data as four columns end to end in one `Float64Array`, instead of the struct with getters proposed under [Later concepts](#later-concepts). Flat arrays need no `free()` calls in JS. The page computes on the main thread: a study of 1,000 people fits in well under a millisecond, and the 2,000 replicates run in short chunks between frames.
 
 ### Per-draw generators
 
