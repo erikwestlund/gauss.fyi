@@ -208,3 +208,27 @@ async fn the_topics_menu_lists_interaction_effects(app: Application) -> laravel:
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_logit_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/logit")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Logit")
+        .equals("concept.title", "What is a logit?")
+        .equals("concept.simulations", json!(["log-odds"]))
+        .equals("simulation", serde_json::Value::Null)
+        .equals("exploration", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_log_odds_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/logit/log-odds")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Logit")
+        .equals("simulation", "log-odds");
+    app.get("/concepts/logit/averages").await.assert_not_found();
+}

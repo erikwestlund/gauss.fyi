@@ -491,6 +491,51 @@ export const REFERENCES = {
             "Nancy Howell's demographic study of the !Kung San of the Dobe area of the Kalahari, published in 1979 and reissued by Routledge in 2017 (title and publisher records).",
         ],
     },
+    cramer2003: {
+        authors: 'Cramer',
+        year: 2003,
+        title: 'The Origins of Logistic Regression',
+        venue: 'Tinbergen Institute Discussion Paper 2002-119/4',
+        url: 'https://doi.org/10.2139/ssrn.360300',
+        doi: '10.2139/ssrn.360300',
+        verify: { title: 'The Origins of Logistic Regression' },
+        supports: [
+            'In 1944 Berkson proposed the logistic function for bio-assay and coined the term "logit" by analogy to the "probit" of Bliss (§3, p. 9 of the discussion paper).',
+            'Bliss introduced the term probit, short for "probability unit" (§3, p. 8).',
+            'Verhulst named the logistic function in a paper in the Proceedings of the Belgian Royal Academy of 1845, as a model of population growth (§2, pp. 3–4).',
+        ],
+    },
+    camilli1994: {
+        authors: 'Camilli',
+        year: 1994,
+        title: "Teacher's Corner: Origin of the Scaling Constant d = 1.7 in Item Response Theory",
+        venue: 'Journal of Educational and Behavioral Statistics 19(3), 293–295',
+        url: 'https://doi.org/10.3102/10769986019003293',
+        doi: '10.3102/10769986019003293',
+        verify: { title: 'Origin of the Scaling Constant' },
+        supports: [
+            'The scaling constant d = 1.702 minimizes the maximum difference between the normal and logistic distribution functions (abstract).',
+        ],
+    },
+    draper1993: {
+        authors: 'Draper',
+        year: 1993,
+        title: 'Challenger USA Space Shuttle O-Ring',
+        venue: 'UCI Machine Learning Repository. Data file o-ring-erosion-or-blowby.data',
+        url: 'https://archive.ics.uci.edu/dataset/92/challenger+usa+space+shuttle+o+ring',
+        verify: {
+            // Flight 14: six O-rings, two with thermal distress, 53 °F, the coldest launch.
+            text: '6 2 53 200 14',
+            at: 'https://archive.ics.uci.edu/ml/machine-learning-databases/space-shuttle/o-ring-erosion-or-blowby.data',
+        },
+        supports: [
+            'The data cover the 23 shuttle flights before Challenger, with the number of O-rings experiencing thermal distress and the launch temperature in °F for each (dataset page and variables table).',
+            'The data file lists, in flight order, the O-rings at risk (6), the number with thermal distress, and the temperature: 0 at 66, 1 at 70, 0 at 69, 0 at 68, 0 at 67, 0 at 72, 0 at 73, 0 at 70, 1 at 57, 1 at 63, 1 at 70, 0 at 78, 0 at 67, 2 at 53, 0 at 67, 0 at 75, 0 at 70, 0 at 81, 0 at 76, 0 at 79, 2 at 75, 0 at 76, 1 at 58.',
+            'This file is the "primary O-ring erosion and/or blowby" database (dataset page).',
+            'Challenger exploded on 28 January 1986, and the explosion was traced to the failure of one of the three field joints on one of the two solid booster rockets. Each of the six field joints includes a primary and a secondary O-ring (dataset page).',
+            'The temperature at launch was forecast to be 31 °F, and no previous liftoff temperature was under 53 °F (dataset page).',
+        ],
+    },
 } satisfies Record<string, Reference>;
 
 export type ReferenceId = keyof typeof REFERENCES;

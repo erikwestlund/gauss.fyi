@@ -116,3 +116,14 @@ async fn the_about_page_has_its_own_title_and_is_in_the_sitemap(app: Application
         .await
         .assert_see(&format!("<loc>{}</loc>", url::to("/about")));
 }
+
+#[laravel::test]
+async fn the_logit_page_has_search_and_sharing_tags(app: Application) {
+    app.get("/concepts/logit/log-odds")
+        .await
+        .assert_head()
+        .title("Log odds: What is a logit? · gauss.fyi")
+        .link("canonical", &url::to("/concepts/logit/log-odds"))
+        .meta("og:image", &url::to("/og/logit/log-odds.png"))
+        .schema("LearningResource");
+}
