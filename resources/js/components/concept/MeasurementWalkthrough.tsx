@@ -58,8 +58,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'Each sighting misses a little',
             body: (
                 <p>
-                    No measurement is exact. Sighting {sighting + 1} lands {signed(miss)} from the true position. Take a
-                    few more sightings. Each one misses by a different amount.
+                    No measurement is exact. Sighting {sighting + 1} lands {signed(miss)} from the true position. Click
+                    “Take another sighting” below to see how each sighting misses by a slightly different amount.
                 </p>
             ),
             figure: <SkyRuler sighting={current} />,
@@ -74,7 +74,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                         In 1837 the engineer Gotthilf Hagen proposed that every measurement error is the sum of many
                         small, independent errors <Cite id="hald1998" />. Here, {state.k} sources each push the sighting
                         by up to 0.5″ in either direction, with every amount equally likely. Some push right and some
-                        push left, so they partly cancel.
+                        push left, so they partly cancel. Click “Take another sighting” below to see a different mix of
+                        errors.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -88,8 +89,8 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'Add sightings and see where they land',
             body: (
                 <p>
-                    Each dot is one sighting, placed at its total miss. Add a few at a time, then add more, and watch
-                    where they collect.
+                    Each dot is one sighting, placed at its total miss. Click “Add 1” or “Add 5” below to add a few at a
+                    time. Then use the larger buttons to add more and see where they collect.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
@@ -100,8 +101,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: `Watch ${state.n.toLocaleString()} sightings arrive`,
             body: (
                 <p>
-                    Press Play. Most sightings land near the true position. A large miss needs most of the errors to
-                    push the same way, and that is rare. Set how many sightings to collect and how fast they arrive.
+                    Click “Play” below to watch them arrive. Most sightings land near the true position. A large miss
+                    needs most of the errors to push the same way, and that is rare. Use “Sightings” and “Speed” below
+                    to set how many to collect and how fast they arrive.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -114,7 +116,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                 <p>
                     With one error source, every miss between −0.5″ and +0.5″ is equally likely, so the pile is flat.
                     With two, it forms a triangle. By six it closely follows the normal curve, and more sources make the
-                    match closer still.
+                    match closer still. Use “Error sources” below to change the number.
                 </p>
             ),
             figure: (

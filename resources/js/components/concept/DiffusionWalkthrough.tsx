@@ -82,7 +82,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                     moves it up to 1 mm left or right, and every distance in that range is equally likely. Bumps come
                     from every direction, so they do not add up to a steady drift. After {bumps}{' '}
                     {bumps === 1 ? 'bump' : 'bumps'}, this particle is {signedMm(position(bumps))} from where it
-                    started.
+                    started. Click “Bump once” below to move it one bump at a time.
                 </p>
             ),
             figure: <WalkTrace steps={moves} upTo={bumps} format={signedMm} />,
@@ -118,7 +118,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                     <p>
                         After {state.k} bumps, particle {particle + 1} is {signedMm(position(moves.length))} from where
                         it started. Every move is random, so its final position is a sum of many small random moves. A
-                        path of random moves like this is called a random walk.
+                        path of random moves like this is called a random walk. Click “Follow another particle” below to
+                        see a different path.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -135,8 +136,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: 'Release particles and see where they end up',
             body: (
                 <p>
-                    Each dot is one particle, placed where it is after {state.k} bumps. Add a few at a time, then add
-                    more, and watch where they collect.
+                    Each dot is one particle, placed where it is after {state.k} bumps. Click “Add 1” or “Add 5” below
+                    to add a few at a time. Then use the larger buttons to add more and see where they collect.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
@@ -147,8 +148,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: `Watch ${state.n.toLocaleString()} particles spread`,
             body: (
                 <p>
-                    Press Play. Most particles stay near where the drop started because their left and right moves
-                    roughly cancel. A particle far out needs most of its moves to go the same way, and that is rare.
+                    Click “Play” below to watch them spread. Most particles stay near where the drop started because
+                    their left and right moves roughly cancel. A particle far out needs most of its moves to go the same
+                    way, and that is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -160,7 +162,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Every particle keeps its own path as time passes, so the cloud spreads out instead of starting over.
-                    At every moment it has the shape of a normal curve, only wider.
+                    At every moment it has the shape of a normal curve, only wider. Click “Let time pass” below to watch
+                    it spread.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -199,7 +202,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                 <p>
                     The spread grows with the square root of time. After 25 steps the standard deviation is about 2.9
                     mm, after 100 steps about 5.8 mm, and after 400 steps about 11.5 mm. Each fourfold increase in time
-                    doubles the width. Try the 25, 100, and 400 presets and compare the SD in the corner.
+                    doubles the width. Click the 25, 100, and 400 presets under “Time steps” below and compare the SD in
+                    the corner of the chart.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,

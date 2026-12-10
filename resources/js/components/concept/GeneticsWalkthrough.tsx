@@ -114,7 +114,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         {plural(variants, 'variant', 'variants')}. The difference of{' '}
                         {Math.abs(taller - shorter).toLocaleString()} copies adds {signedCm(genetic)}. Their
                         environment, such as nutrition and health in childhood, adds {signedCm(environment)}. Together
-                        that makes {cm(height, 0)}.
+                        that makes {cm(height, 0)}. Click “Show another person” below to see someone with a different
+                        mix of variants.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(variants)}</Tex>
                 </>
@@ -143,8 +144,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: 'Add people and see where they land',
             body: (
                 <p>
-                    Each dot is one person, placed at their height. Add a few at a time, then add more, and watch where
-                    they collect.
+                    Each dot is one person, placed at their height. Click “Add 1” or “Add 5” below to add a few at a
+                    time. Then use the larger buttons to add more and see where they collect.
                 </p>
             ),
             figure: <PileFigure {...props} total={Math.max(HAND_SIZING, run.shown)} description={description} />,
@@ -155,9 +156,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: `Watch ${state.n.toLocaleString()} people arrive`,
             body: (
                 <p>
-                    Press Play. Most people end up near the average because their taller and shorter copies roughly
-                    balance. A very tall or very short person needs far more copies of one kind than the other, and that
-                    is rare.
+                    Click “Play” below to watch them arrive. Most people end up near the average because their taller
+                    and shorter copies roughly balance. A very tall or very short person needs far more copies of one
+                    kind than the other, and that is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -168,10 +169,10 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: 'Height needs many variants to follow the normal curve',
             body: (
                 <p>
-                    Real height depends on thousands of variants. Give the model fewer variants. With one variant,
-                    people fall into three groups: zero, one, or two taller copies, each blurred a little by the
-                    environment. With ten the pile is still lumpy. With hundreds or more it follows the normal curve.
-                    The total spread stays the same here, so only the shape changes.
+                    Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
+                    variant, people fall into three groups: zero, one, or two taller copies, each blurred a little by
+                    the environment. With ten the pile is still lumpy. With hundreds or more it follows the normal
+                    curve. The total spread stays the same here, so only the shape changes.
                 </p>
             ),
             figure: (
