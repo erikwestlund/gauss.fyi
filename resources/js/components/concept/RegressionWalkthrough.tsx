@@ -327,6 +327,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         return Float64Array.from({ length: received }, (_, i) => values[i] + center);
     }, [run.slopes, model?.slope]);
 
+    const pickBand = (x: number) => update({ band: clamp(round(x, BAND.step), BAND) });
     const bandSlice = bandBars(state.band, band, run.bandDensity);
     const bandLegend: LegendItem[] = [
         { label: 'adults in the band by height', tone: 'ink-3', mark: 'line' },
@@ -357,8 +358,8 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                             `Their heights range from ${cm(band.min)} to ${cm(band.max)}. The mean is ${cm(band.mean)} and the standard deviation (SD) is ${cm(band.sd)}. `}
                         The bars beside the band show the number of those adults in each {BAND.bin} cm of height. The
                         curve over the bars is a kernel density estimate of their heights. A kernel density estimate is
-                        a smooth estimate of a distribution from a sample. Use “Weight” below to see the adults at
-                        another weight.
+                        a smooth estimate of a distribution from a sample. Click or drag on the chart to see the adults
+                        at another weight. “Weight” below sets the same value.
                     </p>
                 </>
             ),
@@ -371,6 +372,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                     points={ADULT_POINTS}
                     faded
                     band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
+                    onPick={pickBand}
                     slices={[bandSlice]}
                     bell={bell}
                     densityUnit={DENSITY_UNIT}
@@ -392,8 +394,8 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         Each gold dot below marks the mean height of the adults in a band {2 * BAND.half} kg wide. These
                         conditional means increase with weight and lie close to a straight line. The spread is similar
                         from band to band. Bands with at least 20 adults have an SD between {cm(Math.min(...bandSds))}{' '}
-                        and {cm(Math.max(...bandSds))}. Use “Weight” below to compare the bars and the kernel density
-                        estimate at different weights.
+                        and {cm(Math.max(...bandSds))}. Click or drag on the chart or use “Weight” below to compare the
+                        bars and the kernel density estimate at different weights.
                     </p>
                 </>
             ),
@@ -405,6 +407,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                     points={ADULT_POINTS}
                     faded
                     band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
+                    onPick={pickBand}
                     means={bandMeans.map((b) => ({ x: b.center, y: b.mean }))}
                     slices={[bandSlice]}
                     bell={bell}

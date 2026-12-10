@@ -75,6 +75,9 @@ interface Props {
     faded?: boolean;
     // A highlighted range of x. Points inside it are drawn at full strength.
     band?: { from: number; to: number };
+    // Called with the x value under the pointer when the reader clicks or drags on the plot.
+    // A pointer shortcut only: the page offers a labeled control for the same value.
+    onPick?: (x: number) => void;
     // Marked values, such as the mean of y within each band of x.
     means?: { x: number; y: number }[];
     lines?: ChartLine[];
@@ -121,7 +124,7 @@ interface Geometry {
 // pointer or by the arrow keys.
 export function RegressionChart(props: Props) {
     const { points, band, means = [], lines = [], faintLines = [], slices = [], handles = [], legend = [] } = props;
-    const { bell, sliceRange, onSliceMove, onSliceRemove, residualFrom, description } = props;
+    const { bell, sliceRange, onSliceMove, onSliceRemove, residualFrom, description, onPick } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const clip = useId();
     const height = props.height ?? (width < 480 ? 340 : 440);
@@ -290,6 +293,22 @@ export function RegressionChart(props: Props) {
                         );
                     })}
                 </svg>
+                {onPick && (
+                    <div
+                        aria-hidden="true"
+                        className="absolute cursor-ew-resize touch-none"
+                        style={{ left, top, width: Math.max(0, right - left), height: Math.max(0, bottom - top) }}
+                        onPointerDown={(event) => {
+                            event.currentTarget.setPointerCapture(event.pointerId);
+                            onPick(geometry.fromX(left + event.nativeEvent.offsetX));
+                        }}
+                        onPointerMove={(event) => {
+                            if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                            const bounds = event.currentTarget.getBoundingClientRect();
+                            onPick(geometry.fromX(left + event.clientX - bounds.left));
+                        }}
+                    />
+                )}
                 {onSliceMove &&
                     sliceRange &&
                     shapes
