@@ -50,3 +50,19 @@ async fn sharing_card_pages_exist_only_locally(app: Application) {
         .await
         .assert_not_found();
 }
+
+#[laravel::test]
+async fn the_bayes_rule_simulation_has_search_and_sharing_tags(app: Application) {
+    let path = "/concepts/bayes-rule/librarian-or-farmer";
+
+    app.get(path)
+        .await
+        .assert_head()
+        .title("Librarian or farmer: How does Bayes' rule combine a base rate with new evidence? · gauss.fyi")
+        .link("canonical", &url::to(path))
+        .meta("og:image", &url::to("/og/bayes-rule/librarian-or-farmer.png"));
+
+    app.get("/sitemap.xml")
+        .await
+        .assert_see(&format!("<loc>{}</loc>", url::to(path)));
+}

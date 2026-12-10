@@ -111,3 +111,32 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .equals("topics.0.simulations.0.label", "Genetics")
         .equals("topics.1.slug", "sampling-distributions");
 }
+
+#[laravel::test]
+async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/bayes-rule")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/BayesRule")
+        .equals(
+            "concept.title",
+            "How does Bayes' rule combine a base rate with new evidence?",
+        )
+        .equals("concept.position", 8)
+        .equals("concept.simulations", json!(["librarian-or-farmer"]))
+        .equals("simulation", serde_json::Value::Null)
+        .equals("exploration", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_librarian_or_farmer_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/bayes-rule/librarian-or-farmer")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/BayesRule")
+        .equals("simulation", "librarian-or-farmer");
+
+    app.get("/concepts/bayes-rule/genetics").await.assert_not_found();
+}
