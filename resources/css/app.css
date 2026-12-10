@@ -7,48 +7,69 @@
 @source not '../../target';
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --font-sans: 'Geist', ui-sans-serif, system-ui, sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, monospace;
 
-    /* Surfaces and ink. Dark values are redefined below, so every utility follows the color scheme. */
-    --color-surface: #fcfcfb;
-    --color-raised: #ffffff;
-    --color-ink: #0b0b0b;
-    --color-ink-2: #52514e;
-    --color-ink-3: #6f6e69;
-    --color-rule: #e2e1dc;
-    --color-grid: #ecebe7;
+    /* Warm paper and ink. Dark values are redefined below, so every utility follows the color scheme. */
+    --color-paper: #fbf4e6;
+    --color-paper-2: #f4e9d2;
+    --color-card: #fffaf0;
+    --color-ink: #2b2118;
+    --color-ink-2: #5d4e3f;
+    --color-ink-3: #8a7a66;
+    --color-rule: #e6d9bf;
     --color-focus: #2a78d6;
 
-    /* Chart series: categorical slots 1 and 2 of the validated reference palette. */
+    /* Chart series: categorical slots 1 and 2 of the validated reference palette, plus aqua for gene variants. */
     --color-series-1: #2a78d6;
     --color-series-2: #eb6834;
+    --color-series-3: #1baf7a;
+    --color-gold: #eda100;
+    --color-red: #e34948;
+    --color-pink: #e87ba4;
+    --color-water: #d9ecf7;
+    --color-sky: #1f2a44;
+    --color-sky-ink: #f3ecdc;
 }
 
 @media (prefers-color-scheme: dark) {
     :root {
         color-scheme: dark;
-        --color-surface: #1a1a19;
-        --color-raised: #222221;
-        --color-ink: #f0efec;
-        --color-ink-2: #c3c2b7;
-        --color-ink-3: #9d9c93;
-        --color-rule: #3a3a37;
-        --color-grid: #2c2c2a;
+        --color-paper: #1d1a16;
+        --color-paper-2: #2a251f;
+        --color-card: #25211c;
+        --color-ink: #efe6d6;
+        --color-ink-2: #c9bca6;
+        --color-ink-3: #9a8d78;
+        --color-rule: #3a3329;
         --color-focus: #6da7ec;
         --color-series-1: #3987e5;
         --color-series-2: #d95926;
+        --color-series-3: #199e70;
+        --color-gold: #c98500;
+        --color-red: #e66767;
+        --color-pink: #d55181;
+        --color-water: #1f3346;
+        --color-sky: #111a2e;
+        --color-sky-ink: #efe6d6;
     }
 }
 
 body {
-    background-color: var(--color-surface);
+    background-color: var(--color-paper);
     color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
 }
 
-/* Native range inputs, styled once so every slider matches. */
+/* A faint paper texture: two soft light spots, no image. */
+.paper {
+    background:
+        radial-gradient(circle at 15% 0%, color-mix(in srgb, white 35%, transparent), transparent 40%),
+        radial-gradient(circle at 85% 60%, color-mix(in srgb, #d6b478 10%, transparent), transparent 45%),
+        var(--color-paper);
+}
+
 input[type='range'] {
     accent-color: var(--color-series-1);
 }
@@ -58,14 +79,38 @@ input[type='range'] {
     outline-offset: 2px;
 }
 
-/* D3 axes draw with currentColor; these keep them recessive. */
-.axis path,
-.axis line {
-    stroke: var(--color-rule);
+/* Chunky buttons with an offset ink shadow. */
+.btn {
+    border: 2px solid var(--color-ink);
+    border-radius: 12px;
+    background: var(--color-card);
+    color: var(--color-ink);
+    padding: 0.35rem 0.85rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    box-shadow: 3px 3px 0 var(--color-ink);
+    transition:
+        transform 80ms ease,
+        box-shadow 80ms ease;
 }
 
-.axis text {
-    fill: var(--color-ink-3);
-    font-size: 11px;
-    font-variant-numeric: tabular-nums;
+.btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--color-ink);
+}
+
+.btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--color-series-2);
+    color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn {
+        transition: none;
+    }
 }

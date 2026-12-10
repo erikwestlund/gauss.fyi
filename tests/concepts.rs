@@ -9,18 +9,18 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .assert_inertia()
         .component("Concepts/Index")
         .first("concepts", |concept| {
-            concept.equals("slug", "additive-processes").equals("position", 1).etc()
+            concept.equals("slug", "normal-in-nature").equals("position", 1).etc()
         });
 }
 
 #[laravel::test]
 async fn a_concept_renders_its_own_page(app: Application) {
-    app.get("/concepts/additive-processes")
+    app.get("/concepts/normal-in-nature")
         .await
         .assert_ok()
         .assert_inertia()
-        .component("Concepts/AdditiveProcesses")
-        .equals("concept.title", "Where normal distributions come from")
+        .component("Concepts/NormalInNature")
+        .equals("concept.title", "Why do normal distributions show up in nature?")
         .equals("exploration", serde_json::Value::Null);
 }
 

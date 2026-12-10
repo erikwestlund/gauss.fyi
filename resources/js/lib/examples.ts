@@ -1,0 +1,241 @@
+// The three simulations on the "normal in nature" page. Each is the same
+// additive process with different units and a different kind of nudge:
+//
+//   value = center + noise + scale·(X₁ − μ) + … + scale·(X_k − μ)
+
+export type ExampleId = 'genetics' | 'diffusion' | 'measurement';
+export type Shock = 'coin' | 'uniform';
+
+interface Range {
+    label: string;
+    min: number;
+    max: number;
+    default: number;
+    step?: number;
+}
+
+export interface Example {
+    id: ExampleId;
+    title: string;
+    scenario: string;
+    shock: Shock;
+    center: number;
+    // Per-nudge size for k nudges. Genetics keeps the total spread fixed so only the shape changes.
+    scale: (k: number) => number;
+    noiseSd: number;
+    unit: string;
+    digits: number;
+    // The x axis for k nudges. Genetics and diffusion keep one fixed
+    // axis, so piles grow and spread; measurement zooms to fit the spread.
+    axis: (k: number) => Axis;
+    k: Range;
+    n: Range;
+    item: { one: string; many: string };
+    part: { one: string; many: string };
+    heading: (n: number, k: number) => string;
+    formula: (k: number) => string;
+    rules: (k: number) => string[];
+    prose: string[];
+}
+
+export interface Axis {
+    domain: [number, number];
+}
+
+const fixedAxis = (domain: [number, number]) => (): Axis => ({ domain });
+
+// About ±4.5 SD, rounded out to a half unit.
+function fittedAxis(sd: number): Axis {
+    const half = Math.max(1, Math.ceil(4.5 * sd * 2) / 2);
+
+    return { domain: [-half, half] };
+}
+
+// The error sources named in the measurement walkthrough, after Hagen's "elementary errors".
+export const ERROR_SOURCES = [
+    'Air shimmer',
+    'Telescope mount',
+    'Clock timing',
+    "Observer's reaction",
+    'Lens and mirror',
+    'Temperature',
+];
+
+export const EXAMPLES: Example[] = [
+    {
+        id: 'measurement',
+        title: 'Measurement',
+        scenario: "A star's position: each sighting includes many small errors.",
+        shock: 'uniform',
+        center: 0,
+        scale: () => 1,
+        noiseSd: 0,
+        unit: '″',
+        digits: 2,
+        axis: (k) => fittedAxis(Math.sqrt(k / 12)),
+        k: { label: 'Error sources', min: 1, max: 50, default: 6 },
+        n: { label: 'Sightings', min: 50, max: 2000, default: 500, step: 50 },
+        item: { one: 'sighting', many: 'sightings' },
+        part: { one: 'error', many: 'errors' },
+        heading: (n, k) => `${n.toLocaleString()} sightings, ${k} error ${k === 1 ? 'source' : 'sources'} each`,
+        formula: (k) => String.raw`\text{error} = e_1 + \cdots + e_{${k}}`,
+        rules: (k) => [
+            'Each source is off by any amount between −0.5″ and +0.5″, all equally likely.',
+            `Combined spread: √(${k} / 12) = ${Math.sqrt(k / 12).toFixed(2)}″.`,
+        ],
+        prose: [
+            "Gauss used the normal distribution to describe errors like these. A telescope sighting is off a little because of the air, the mount, the observer's timing, and more.",
+            'One error source alone is flat: every error between −0.5″ and +0.5″ is equally likely. Add a few and the errors pile up near zero, because large total errors need many sources to miss in the same direction.',
+        ],
+    },
+    {
+        id: 'genetics',
+        title: 'Genetics',
+        scenario: 'Height: many genes each add or subtract a small amount.',
+        shock: 'coin',
+        center: 170,
+        scale: (k) => 6.5 / Math.sqrt(k),
+        noiseSd: 2.5,
+        unit: 'cm',
+        digits: 0,
+        axis: fixedAxis([140, 200]),
+        k: { label: 'Genes per person', min: 1, max: 100, default: 20 },
+        n: { label: 'People', min: 50, max: 2000, default: 500, step: 50 },
+        item: { one: 'person', many: 'people' },
+        part: { one: 'gene', many: 'genes' },
+        heading: (n, k) => `${n.toLocaleString()} people, ${k} ${k === 1 ? 'gene' : 'genes'} each`,
+        formula: (k) =>
+            String.raw`\text{height} = 170 + \text{gene}_1 + \cdots + \text{gene}_{${k}} + \text{environment}`,
+        rules: (k) => [
+            `Each gene adds or subtracts ${(6.5 / Math.sqrt(k)).toFixed(2)} cm with equal chance.`,
+            'Environment adds normal variation with a standard deviation of 2.5 cm.',
+        ],
+        prose: [
+            'With one gene, people fall into two groups. With two genes, three groups. With twenty, the heights form a smooth, symmetric shape that peaks at the mean and thins out on both sides.',
+            'Set genes per person to 1, then raise it one step at a time.',
+        ],
+    },
+    {
+        id: 'diffusion',
+        title: 'Diffusion',
+        scenario: 'Ink in water: molecules push each particle in random directions.',
+        shock: 'uniform',
+        center: 0,
+        scale: () => 2,
+        noiseSd: 0,
+        unit: 'mm',
+        digits: 1,
+        axis: fixedAxis([-50, 50]),
+        k: { label: 'Time steps', min: 1, max: 400, default: 60 },
+        n: { label: 'Particles', min: 50, max: 3000, default: 1000, step: 50 },
+        item: { one: 'particle', many: 'particles' },
+        part: { one: 'step', many: 'steps' },
+        heading: (n, k) => `${n.toLocaleString()} ink particles after ${k} ${k === 1 ? 'step' : 'steps'}`,
+        formula: (k) => String.raw`\text{position} = \text{step}_1 + \cdots + \text{step}_{${k}}`,
+        rules: (k) => [
+            'Each step moves a particle up to 1 mm left or right, any distance equally likely.',
+            `The spread grows with the square root of time: 0.58 × √${k} = ${Math.sqrt(k / 3).toFixed(2)} mm.`,
+        ],
+        prose: [
+            'Every particle starts at 0. Each one takes its own random walk, so after a few steps they sit close together, and after many steps they have spread out.',
+            'The spread grows with the square root of time, so four times as many steps only doubles the width. The shape is a bell at every stage.',
+        ],
+    },
+];
+
+export function example(id: ExampleId): Example {
+    return EXAMPLES.find((e) => e.id === id) ?? EXAMPLES[0];
+}
+
+export interface PageState {
+    example: ExampleId;
+    k: number;
+    n: number;
+    // The walkthrough step, for examples that have one.
+    step: number;
+}
+
+export const STATE_VERSION = 2;
+export const SEED_MAX = 4_294_967_295;
+export const DEFAULT_SEED = 20_260_101;
+
+export const MAX_STEPS = 12;
+
+export function defaultState(id: ExampleId = 'measurement'): PageState {
+    const e = example(id);
+    return { example: e.id, k: e.k.default, n: e.n.default, step: 0 };
+}
+
+// Restores a saved state field by field: a missing or invalid field falls back
+// to its default and numbers are clamped, so an old or edited link still opens.
+export function parseState(saved: unknown): PageState {
+    const record = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
+    const e = EXAMPLES.find((candidate) => candidate.id === record.example) ?? EXAMPLES[0];
+
+    return {
+        example: e.id,
+        k: clampInt(record.k, e.k.min, e.k.max, e.k.default),
+        n: clampInt(record.n, e.n.min, e.n.max, e.n.default),
+        step: clampInt(record.step, 0, MAX_STEPS - 1, 0),
+    };
+}
+
+export function parseSeed(saved: unknown): number {
+    return clampInt(saved, 0, SEED_MAX, DEFAULT_SEED);
+}
+
+export function serializeState(state: PageState): Record<string, string | number> {
+    return { version: STATE_VERSION, ...state };
+}
+
+function clampInt(value: unknown, min: number, max: number, fallback: number): number {
+    if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+    return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export interface Moments {
+    mean: number;
+    sd: number;
+    skewness: number;
+}
+
+// Moments of the first n values, for comparing the sample with theory.
+export function sampleMoments(values: Float64Array, n: number): Moments | undefined {
+    if (n < 3) return undefined;
+
+    let mean = 0;
+    for (let i = 0; i < n; i++) mean += values[i];
+    mean /= n;
+
+    let m2 = 0;
+    let m3 = 0;
+    for (let i = 0; i < n; i++) {
+        const d = values[i] - mean;
+        m2 += d * d;
+        m3 += d * d * d;
+    }
+    const variance = m2 / n;
+
+    return {
+        mean,
+        sd: Math.sqrt(m2 / (n - 1)),
+        skewness: variance > 0 ? m3 / n / variance ** 1.5 : 0,
+    };
+}
+
+// Counts per bin over the domain; values outside it are dropped.
+export function binCounts(values: Float64Array, n: number, domain: [number, number], width: number): Uint32Array {
+    const bins = Math.round((domain[1] - domain[0]) / width) + 1;
+    const counts = new Uint32Array(bins);
+    for (let i = 0; i < n; i++) {
+        const bin = binOf(values[i], domain, width);
+        if (bin >= 0 && bin < bins) counts[bin]++;
+    }
+
+    return counts;
+}
+
+// Bins are centered on multiples of the width, so a value of 170 cm sits in the middle of its bin.
+export function binOf(value: number, domain: [number, number], width: number): number {
+    return Math.floor((value - domain[0]) / width + 0.5);
+}

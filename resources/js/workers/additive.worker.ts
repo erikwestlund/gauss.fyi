@@ -1,4 +1,4 @@
-// Simulates sums of shocks in chunks and streams them to the page.
+// Simulates draws of an additive process in chunks and streams them to the page.
 //
 // Each draw depends only on (shock, k, draw index, seed), so chunks can be any
 // size and arrive in order without changing the result. A new run, or a
@@ -25,12 +25,12 @@ async function run(request: RunRequest): Promise<void> {
     const stats = await loadStats();
 
     try {
-        for (let start = 0; start < request.reps; start += request.chunkSize) {
+        for (let start = 0; start < request.n; start += request.chunkSize) {
             if (request.runId !== activeRunId) return;
 
-            const count = Math.min(request.chunkSize, request.reps - start);
-            const sums = simulate(stats, request, start, count);
-            post({ type: 'chunk', runId: request.runId, start, sums }, [sums.buffer]);
+            const count = Math.min(request.chunkSize, request.n - start);
+            const values = simulate(stats, request, start, count);
+            post({ type: 'chunk', runId: request.runId, start, values }, [values.buffer]);
 
             await yieldToMessages();
         }
@@ -42,7 +42,9 @@ async function run(request: RunRequest): Promise<void> {
 }
 
 function simulate(stats: Stats, request: RunRequest, start: number, count: number): Float64Array {
-    return stats.simulate_additive(toShockKind(request.shock), request.k, start, count, request.seed);
+    const { shock, k, scale, noiseSd, seed } = request;
+
+    return stats.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
 }
 
 function post(message: FromWorker, transfer: Transferable[] = []): void {
