@@ -2,6 +2,8 @@
 // Verifies every entry in resources/js/lib/references.ts:
 //   - a DOI must resolve at doi.org, and Crossref's title for it must contain verify.title
 //   - any other URL must load (HTTP 200) and its text must contain verify.text
+//   - with verify.at, the URL must load and verify.text is checked at verify.at instead
+//     (for a table page that renders in JavaScript, verify.at is the data file behind it)
 // It also checks that every id cited in resources/js exists, and lists unused entries.
 // Run with: npm run refs:check
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -49,10 +51,14 @@ async function check(id, ref) {
         }
         if (!ref.url.toLowerCase().includes(ref.doi.toLowerCase())) problems.push(`url ${ref.url} is not the DOI link`);
     } else {
-        const { status, text } = await fetchText(ref.url);
-        if (status !== 200) problems.push(`${ref.url} returned HTTP ${status}`);
-        else if (ref.verify.text && !normalize(text).includes(normalize(ref.verify.text)))
-            problems.push(`${ref.url} does not contain "${ref.verify.text}"`);
+        const page = await fetchText(ref.url);
+        if (page.status !== 200) problems.push(`${ref.url} returned HTTP ${page.status}`);
+
+        const at = ref.verify.at ?? ref.url;
+        const { status, text } = ref.verify.at ? await fetchText(at) : page;
+        if (ref.verify.at && status !== 200) problems.push(`${at} returned HTTP ${status}`);
+        else if (status === 200 && ref.verify.text && !normalize(text).includes(normalize(ref.verify.text)))
+            problems.push(`${at} does not contain "${ref.verify.text}"`);
     }
     if (!ref.verify.title && !ref.verify.text) problems.push('no verify.title or verify.text to check against');
     if (!ref.supports?.length) problems.push('no supported claims listed');

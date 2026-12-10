@@ -2,7 +2,9 @@
 // a step's sources with `sources: […]`; the id type makes a missing entry a
 // compile error. `npm run refs:check` verifies each link: a DOI must resolve
 // and its Crossref title must contain `verify.title`; any other URL must load
-// and contain `verify.text`. See .agents/skills/citations/SKILL.md.
+// and contain `verify.text`. A table page that renders in JavaScript names the
+// data file behind it in `verify.at`, and the text is checked there.
+// See .agents/skills/citations/SKILL.md.
 //
 // This file is plain data with type annotations only, so the checker can
 // import it directly with Node's type stripping.
@@ -16,7 +18,8 @@ export interface Reference {
     venue: string;
     url: string;
     doi?: string;
-    verify: { title?: string; text?: string };
+    // `at` is where `text` is checked when `url` itself cannot show it.
+    verify: { title?: string; text?: string; at?: string };
     // The specific claims this source backs on the site, with pages or sections.
     supports: string[];
 }
@@ -132,6 +135,66 @@ export const REFERENCES = {
         verify: { text: 'In 1908 he could substantiate this through experimentation' },
         supports: [
             'In 1908 Perrin confirmed in experiments that Brownian motion is caused by collisions with molecules, as Einstein proposed.',
+        ],
+    },
+    acsTravelTime2025: {
+        authors: 'U.S. Census Bureau',
+        year: 2026,
+        title: 'Travel Time to Work. 2025 1-Year Estimates, Table B08303',
+        venue: 'American Community Survey',
+        url: 'https://data.census.gov/table/ACSDT1Y2025.B08303?g=010XX00US',
+        verify: {
+            // The United States row: the total, its margin of error, then "Less than 5 minutes".
+            text: '0100000US|143926060|174054|3944569|',
+            at: 'https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b08303.dat',
+        },
+        supports: [
+            'The table covers workers 16 years and over who did not work from home: 143,926,060 in the United States (table shell and the US row of the summary file).',
+            'Counts by travel time in the US row: under 5 minutes 3,944,569; 5 to 9, 13,254,656; 10 to 14, 18,492,055; 15 to 19, 21,567,485; 20 to 24, 20,084,377; 25 to 29, 10,137,366; 30 to 34, 19,662,888; 35 to 39, 4,996,250; 40 to 44, 5,930,301; 45 to 59, 12,174,408; 60 to 89, 9,269,392; 90 or more, 4,412,313.',
+            'The last bracket is "90 or more minutes", with no upper limit (table shell).',
+        ],
+    },
+    acsHouseholdIncome2025: {
+        authors: 'U.S. Census Bureau',
+        year: 2026,
+        title: 'Household Income in the Past 12 Months (in 2025 Inflation-Adjusted Dollars). 2025 1-Year Estimates, Table B19001',
+        venue: 'American Community Survey',
+        url: 'https://data.census.gov/table/ACSDT1Y2025.B19001?g=010XX00US',
+        verify: {
+            // The United States row: the total, its margin of error, then "Less than $10,000".
+            text: '0100000US|134063422|130863|6907494|',
+            at: 'https://www2.census.gov/programs-surveys/acs/summary_file/2025/table-based-SF/data/1YRData/acsdt1y2025-b19001.dat',
+        },
+        supports: [
+            'The table covers households: 134,063,422 in the United States (table shell and the US row of the summary file).',
+            'Counts by income in the US row: under $10,000, 6,907,494; $10,000 to $14,999, 4,122,559; $15,000 to $19,999, 3,562,681; $20,000 to $24,999, 4,134,814; $25,000 to $29,999, 3,798,283; $30,000 to $34,999, 4,244,777; $35,000 to $39,999, 4,115,542; $40,000 to $44,999, 4,418,938; $45,000 to $49,999, 4,088,045; $50,000 to $59,999, 8,349,679; $60,000 to $74,999, 12,163,886; $75,000 to $99,999, 16,814,245; $100,000 to $124,999, 13,869,394; $125,000 to $149,999, 10,149,590; $150,000 to $199,999, 13,521,827; $200,000 or more, 19,801,668.',
+            'The last bracket is "$200,000 or more", with no upper limit (table shell).',
+        ],
+    },
+    nhanesBloodLead2023: {
+        authors: 'National Center for Health Statistics',
+        year: 2024,
+        title: 'Lead, Cadmium, Total Mercury, Selenium, & Manganese – Blood (PBCD_L). National Health and Nutrition Examination Survey, August 2021–August 2023',
+        venue: 'Centers for Disease Control and Prevention. Data documentation, codebook, and frequencies',
+        url: 'https://wwwn.cdc.gov/Nchs/Data/Nhanes/Public/2021/DataFiles/PBCD_L.htm',
+        verify: { text: '0.085 to 48.07' },
+        supports: [
+            'Blood lead (LBXBPB, in µg/dL) was measured for 7,586 participants, with values from 0.085 to 48.07 (codebook).',
+            'Examined participants aged 1 year and older were eligible (Eligible Sample).',
+            'The phlebotomy weight WTPH2YR is included in the file to address nonresponse to the blood draw (documentation text).',
+            'The page links the public data file PBCD_L.xpt. The site bins LBXBPB from that file by 0.1 µg/dL, weighted by WTPH2YR; 0.6% of the weighted sample is at 5 µg/dL or more.',
+        ],
+    },
+    mercer2016: {
+        authors: 'Mercer',
+        year: 2016,
+        title: '5 key things to know about the margin of error in election polls',
+        venue: 'Pew Research Center',
+        url: 'https://www.pewresearch.org/short-reads/2016/09/08/understanding-the-margin-of-error-in-election-polls/',
+        verify: { text: 'The margin of sampling error describes how close we can reasonably expect a survey result' },
+        supports: [
+            'The margin of sampling error describes how close a survey result can be expected to fall relative to the true population value ("What is the margin of error anyway?").',
+            'A margin of error of plus or minus 3 percentage points at the 95% confidence level means that if the same survey were fielded 100 times, the result would be expected to be within 3 points of the true population value 95 of those times (same section).',
         ],
     },
 } satisfies Record<string, Reference>;
