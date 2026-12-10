@@ -3,8 +3,8 @@
 // exactly how the engine samples (a bin by its weight, then a uniform point in it).
 import type { ReferenceId } from '@/lib/references';
 
-export type PopulationId = 'commute' | 'income' | 'lead' | 'lol';
-export type ShapeId = 'flat' | 'humps' | 'spike';
+export type PopulationId = 'commute' | 'income' | 'lead';
+export type ShapeId = 'flat' | 'humps' | 'spike' | 'lol';
 
 interface Bracket {
     from: number;
@@ -90,9 +90,9 @@ const LEAD = [
     132_416, 93_581, 311_686, 25_547, 98_714, 139_734,
 ].map((count, bin) => ({ from: bin / 10, to: (bin + 1) / 10, count }));
 
-// A made-up population whose histogram spells LOL, in bins of 1 laugh from 0
-// to 120. Each L is a tall narrow stem with a low foot to its right. The O is a
-// wide block with rounded top corners.
+// A shape that spells LOL, as 120 heights across the axis. Each L is a tall
+// narrow stem with a low foot to its right. The O is a wide block with rounded
+// top corners. It is drawn on the current population's axis like the other shapes.
 const LOL_STEM = 0.95;
 const LOL_FOOT = 0.2;
 const O_WIDTH = 29;
@@ -162,23 +162,9 @@ export const POPULATIONS: Population[] = [
         format: (value, places = 2) => `${value.toFixed(places)} µg/dL`,
         digits: 2,
     },
-    {
-        id: 'lol',
-        label: 'LOL',
-        quantity: { one: 'count of laughs', many: 'counts of laughs' },
-        member: { one: 'count', many: 'counts' },
-        valueOf: { one: 'count of laughs', many: 'counts of laughs' },
-        unit: 'laughs',
-        lo: 0,
-        hi: LOL.length,
-        heights: LOL,
-        format: (value, places = 1) => `${value.toFixed(places)} laughs`,
-        digits: 1,
-    },
 ];
 
-// The populations of real data, as offered under "Population". The made-up one is offered with the shapes.
-export const DATA_POPULATIONS = POPULATIONS.filter((p) => p.source !== undefined);
+export const DATA_POPULATIONS = POPULATIONS;
 
 export function population(id: PopulationId): Population {
     return POPULATIONS.find((p) => p.id === id) ?? POPULATIONS[0];
@@ -188,6 +174,7 @@ export const SHAPES: { id: ShapeId; label: string }[] = [
     { id: 'flat', label: 'Flat' },
     { id: 'humps', label: 'Two humps' },
     { id: 'spike', label: 'One spike' },
+    { id: 'lol', label: 'LOL' },
 ];
 
 // An abstract shape on a population's own axis, as bar heights.
@@ -205,7 +192,23 @@ export function shapeHeights(shape: ShapeId, bins: number): number[] {
             });
         case 'spike':
             return Array.from({ length: bins }, (_, bin) => (bin === Math.floor(bins * 0.7) ? 1 : 0));
+        case 'lol':
+            return resample(LOL, bins);
     }
+}
+
+// Averages a profile over each of `bins` equal spans, so it fits any population's bins.
+function resample(profile: number[], bins: number): number[] {
+    return Array.from({ length: bins }, (_, bin) => {
+        const from = (bin * profile.length) / bins;
+        const to = ((bin + 1) * profile.length) / bins;
+        let total = 0;
+        for (let i = Math.floor(from); i < Math.ceil(to); i++) {
+            total += profile[i] * (Math.min(to, i + 1) - Math.max(from, i));
+        }
+        const height = total / (to - from);
+        return height < MIN_HEIGHT ? 0 : round(height);
+    });
 }
 
 // Heights below this are drawn and stored as 0, so a bin is either visible or empty.

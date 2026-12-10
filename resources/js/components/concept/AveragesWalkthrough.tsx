@@ -866,7 +866,6 @@ function PopulationCaption({ id, edited }: { id: PopulationId; edited: boolean }
                 µg/dL or more.
             </>
         ),
-        lol: <>A made-up population shaped like the letters LOL. Its values are counts of laughs.</>,
     };
 
     return (
@@ -916,14 +915,6 @@ function PopulationPicker({ state, update }: PickerProps) {
                         {shape.label}
                     </button>
                 ))}
-                <button
-                    type="button"
-                    className={chip(state.population === 'lol' && !edited)}
-                    aria-pressed={state.population === 'lol' && !edited}
-                    onClick={() => update({ population: 'lol', heights: null })}
-                >
-                    LOL
-                </button>
                 <button type="button" className="btn ml-2" onClick={() => update({ heights: null })} disabled={!edited}>
                     Restore the data
                 </button>
