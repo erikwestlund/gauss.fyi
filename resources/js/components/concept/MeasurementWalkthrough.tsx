@@ -97,13 +97,14 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch them arrive',
-            title: `Watch ${state.n.toLocaleString()} sightings arrive`,
+            label: 'Watch errors accumulate',
+            title: `Watch the errors of ${state.n.toLocaleString()} sightings accumulate`,
             body: (
                 <p>
-                    Click “Play” below to watch them arrive. Most sightings land near the true position. A large miss
-                    needs most of the errors to push the same way, and that is rare. Use “Sightings” and “Speed” below
-                    to set how many to collect and how fast they arrive.
+                    Click “Play” below to watch how errors in each sighting accumulate into a bell shape. Most sightings
+                    land near the star's true position, but some miss by a great deal. A large miss needs most of the
+                    errors to push the same direction, which is rare. Use “Sightings” and “Speed” below to set how many
+                    to add and how fast to show them.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,

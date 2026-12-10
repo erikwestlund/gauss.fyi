@@ -152,13 +152,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             controls: <HandControls {...props} />,
         },
         {
-            label: 'Watch them arrive',
-            title: `Watch ${state.n.toLocaleString()} people arrive`,
+            label: 'Watch heights pile up',
+            title: `Watch the heights of ${state.n.toLocaleString()} people pile up`,
             body: (
                 <p>
-                    Click “Play” below to watch them arrive. Most people end up near the average because their taller
-                    and shorter copies roughly balance. A very tall or very short person needs far more copies of one
-                    kind than the other, and that is rare.
+                    Click “Play” below to watch the heights pile up into a bell shape. Most people end up near the
+                    average because their taller and shorter copies roughly balance. A very tall or very short person
+                    needs far more copies of one kind than the other, and that is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
