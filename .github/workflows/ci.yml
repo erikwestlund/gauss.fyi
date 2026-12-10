@@ -99,6 +99,21 @@ jobs:
             - name: Build assets
               run: npm run build
 
+    references:
+        name: References
+        # Not a dependency of the release: an outage at a publisher should not block a deploy,
+        # but a broken or wrong citation should still show up as a failed check.
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v7
+
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+
+            - name: Verify every citation link
+              run: npm run refs:check
+
     release:
         name: Release bundle
         # Publishes only after every check passes, and only for pushes to main or staging.
