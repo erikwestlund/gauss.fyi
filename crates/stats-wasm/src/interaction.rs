@@ -46,6 +46,12 @@ pub fn interaction_johnson_neyman(fit: &[f64], level: f64) -> Result<Vec<f64>, J
     Ok(johnson_neyman(fit, level)?)
 }
 
+/// The t value that puts `level` of a t distribution with `df` degrees of freedom within ±t.
+#[wasm_bindgen]
+pub fn interaction_critical_t(df: f64, level: f64) -> Result<f64, JsError> {
+    Ok(interaction::critical_t(df, level)?)
+}
+
 /// `n` distinct row numbers below `total`, for a random subsample of the data.
 #[wasm_bindgen]
 pub fn interaction_sample_rows(total: u32, n: u32, draw_index: u32, seed: u32) -> Result<Vec<u32>, JsError> {
