@@ -237,6 +237,8 @@ export const REFERENCES = {
         supports: [
             'The family heights are listed in a notebook in the Galton Papers at University College London, with photographs of its pages (Notebook containing the family data on height).',
             "The data were transcribed from the notebook by Beverly Shipley in March 2001 under Hanley's direction (Source).",
+        ],
+    },
     tversky1974: {
         authors: 'Tversky and Kahneman',
         year: 1974,
