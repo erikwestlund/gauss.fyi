@@ -35,9 +35,11 @@ interface Props {
     stroke?: string;
     fill?: string;
     hidden?: boolean;
+    // A dash pattern for the outline, such as "6 5". rough.js does not carry its own into path data.
+    dash?: string;
 }
 
-export function Sketch({ drawable, stroke = 'ink', fill = 'ink' }: Props) {
+export function Sketch({ drawable, stroke = 'ink', fill = 'ink', dash }: Props) {
     return (
         <g aria-hidden="true">
             {generator.toPaths(drawable).map((path, i) => {
@@ -48,7 +50,15 @@ export function Sketch({ drawable, stroke = 'ink', fill = 'ink' }: Props) {
                           ? `stroke-${fill} fill-none`
                           : `stroke-${stroke} fill-none`;
 
-                return <path key={i} d={path.d} strokeWidth={path.strokeWidth} className={className} />;
+                return (
+                    <path
+                        key={i}
+                        d={path.d}
+                        strokeWidth={path.strokeWidth}
+                        strokeDasharray={path.fill === FILL ? undefined : dash}
+                        className={className}
+                    />
+                );
             })}
         </g>
     );
