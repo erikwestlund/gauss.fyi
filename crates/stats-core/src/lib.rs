@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod additive;
+pub mod collapsibility;
 pub mod density;
 pub mod marginal;
 pub mod population;
