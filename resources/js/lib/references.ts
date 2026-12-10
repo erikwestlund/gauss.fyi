@@ -197,6 +197,72 @@ export const REFERENCES = {
             'A margin of error of plus or minus 3 percentage points at the 95% confidence level means that if the same survey were fielded 100 times, the result would be expected to be within 3 points of the true population value 95 of those times (same section).',
         ],
     },
+    snowden2011: {
+        authors: 'Snowden, Rose, and Mortimer',
+        year: 2011,
+        title: 'Implementation of G-Computation on a Simulated Data Set: Demonstration of a Causal Inference Technique',
+        venue: 'American Journal of Epidemiology 173(7), 731–738',
+        url: 'https://doi.org/10.1093/aje/kwq472',
+        doi: '10.1093/aje/kwq472',
+        verify: { title: 'Implementation of G-Computation on a Simulated Data Set' },
+        supports: [
+            'G-computation fits an outcome regression, predicts the outcome of each observation with the exposure set to 1 and then to 0 while "leaving their covariates at the observed values", and averages over the observed covariate distribution (main text and Question 2).',
+            '"Implementation of the G-computation estimator is equivalent to using the marginal distribution of the covariates as the standard in standardization" (main text).',
+            'The paper demonstrates the method on a simulated data set whose true marginal effect is known (abstract).',
+            'Standard errors for the G-computation estimates came from a nonparametric bootstrap, because the standard errors that software reports are not correct for them (main text and the footnote of the results table).',
+        ],
+    },
+    arelBundock2024: {
+        authors: 'Arel-Bundock, Greifer, and Heiss',
+        year: 2024,
+        title: 'How to Interpret Statistical Models Using marginaleffects for R and Python',
+        venue: 'Journal of Statistical Software 111(9)',
+        url: 'https://doi.org/10.18637/jss.v111.i09',
+        doi: '10.18637/jss.v111.i09',
+        verify: { title: 'How to Interpret Statistical Models Using' },
+        supports: [
+            '"An average slope – or average marginal effect in the econometrics tradition – is simply the average of individual-level estimates of the slope" (section 3, “Average slopes”).',
+            'When the comparison between average predictions (the "marginal" comparison) and the average of unit-level ("conditional") comparisons are not equal, the contrast is said to be "noncollapsible" (section 3, “Average comparisons”).',
+            '"Contrasts specified as differences between (average) predictions are collapsible; most other contrasts, including ratios and ratios of odds, are noncollapsible" (section 3, “Average comparisons”).',
+        ],
+    },
+    greenland1999: {
+        authors: 'Greenland, Robins, and Pearl',
+        year: 1999,
+        title: 'Confounding and Collapsibility in Causal Inference',
+        venue: 'Statistical Science 14(1), 29–46',
+        url: 'https://doi.org/10.1214/ss/1009211805',
+        doi: '10.1214/ss/1009211805',
+        verify: { title: 'Confounding and Collapsibility in Causal Inference' },
+        supports: [
+            'The paper stresses "the importance of distinguishing confounding from noncollapsibility" (abstract).',
+        ],
+    },
+    muller2014: {
+        authors: 'Muller and MacLehose',
+        year: 2014,
+        title: 'Estimating predicted probabilities from logistic regression: different methods correspond to different target populations',
+        venue: 'International Journal of Epidemiology 43(3), 962–970',
+        url: 'https://doi.org/10.1093/ije/dyu029',
+        doi: '10.1093/ije/dyu029',
+        verify: { title: 'different methods correspond to different target populations' },
+        supports: [
+            'Marginal standardization sums predicted probabilities from a logistic regression "to a weighted average reflecting the confounder distribution in the target population" (abstract).',
+            'To apply it, the exposure is set to one level for everyone in the data set and probabilities are predicted for everyone at their observed covariates; the method "has subsequently been explained as a special case of g-computation methods" (Methods).',
+        ],
+    },
+    efron1979: {
+        authors: 'Efron',
+        year: 1979,
+        title: 'Bootstrap Methods: Another Look at the Jackknife',
+        venue: 'The Annals of Statistics 7(1), 1–26',
+        url: 'https://doi.org/10.1214/aos/1176344552',
+        doi: '10.1214/aos/1176344552',
+        verify: { title: 'Bootstrap Methods: Another Look at the Jackknife' },
+        supports: [
+            'Given a random sample from an unknown distribution, the bootstrap estimates the sampling distribution of a quantity computed from the sample, using the observed data (abstract).',
+        ],
+    },
 } satisfies Record<string, Reference>;
 
 export type ReferenceId = keyof typeof REFERENCES;
