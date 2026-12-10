@@ -229,8 +229,8 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
             body: (
                 <>
                     <p>
-                        Steve fits the description, so he must be one of the people represented by the filled figures.
-                        The probability that Steve is a librarian is now the librarians’ share among the people who fit.
+                        Steve fits the description. He must be one of the people represented by the filled figures. The
+                        probability that Steve is a librarian is now the librarians’ share among the people who fit.
                         This updated probability of being a librarian given the evidence is the posterior, written{' '}
                         <Tex>{'P(L \\mid E)'}</Tex>. The grid below fades the people who do not fit.
                     </p>

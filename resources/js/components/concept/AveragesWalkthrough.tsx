@@ -444,7 +444,7 @@ export function AveragesWalkthrough(props: Props) {
                             className="text-series-1 underline underline-offset-2"
                         >
                             Why do normal distributions show up in nature?
-                        </Link>{' '}
+                        </Link>
                         , shows that adding many independent random contributions produces a distribution close to
                         normal. Because the sample mean is a rescaled sum of independent draws, its distribution
                         approaches a normal distribution as {N} grows.
@@ -515,10 +515,10 @@ export function AveragesWalkthrough(props: Props) {
                 <>
                     <p>
                         With a sample size of 1, each sample mean is a single value. The sample means then follow the
-                        population's own distribution. As the sample size increases, the distribution of the sample
-                        means narrows and its shape converges to a normal distribution. That convergence to a normal
-                        shape is the central limit theorem. Use “Sample size” below to change the number of values in
-                        each sample.
+                        population's own distribution. As the sample size increases the distribution of the sample means
+                        narrows and its shape converges to a normal distribution. That convergence to a normal shape is
+                        the central limit theorem. Use “Sample size” below to change the number of values in each
+                        sample.
                     </p>
                     <p>
                         The SD of {XBAR} measures how far a typical sample mean is from {MU}. It equals {SE} and is
@@ -526,7 +526,7 @@ export function AveragesWalkthrough(props: Props) {
                     </p>
                     <p>
                         The shape converges at a known rate. The skewness of {XBAR} is the population's skewness divided
-                        by {tex('\\sqrt{n}')}. Excess kurtosis measures how often extreme values appear in the tails
+                        by {tex('\\sqrt{n}')}. Excess kurtosis measures how often extreme values occur in the tails
                         compared with a normal distribution, which has an excess kurtosis of 0. The excess kurtosis of{' '}
                         {XBAR} is the population's excess kurtosis divided by {N}. Both approach 0 as {N} increases.
                         Skewness approaches 0 more slowly. Multiplying the sample size by 4 cuts skewness only in half.
@@ -706,8 +706,8 @@ export function AveragesWalkthrough(props: Props) {
                         SD {SE}. In a normal distribution 95% of values fall within {Z_95} SDs of the mean. About 95% of
                         samples therefore have {XBAR} within {Z_95} standard errors of {MU}. Whenever {XBAR} lies within
                         that distance of {MU}, {MU} lies within that same distance of {XBAR}. The interval below extends
-                        that distance on each side of {XBAR} using {SE_HAT}, so it contains {MU} for about 95% of
-                        samples as long as {S} is close to {SIGMA}.
+                        that distance on each side of {XBAR} using {SE_HAT}. It contains {MU} for about 95% of samples
+                        as long as {S} is close to {SIGMA}.
                     </p>
                     <Tex className="text-[17px] text-ink">{String.raw`\bar{x} \pm 1.96 \, \dfrac{s}{\sqrt{n}}`}</Tex>
                     <p>
@@ -787,11 +787,10 @@ export function AveragesWalkthrough(props: Props) {
                     </p>
                     <p>
                         The margin of error is the {Z_95} standard errors on each side of the sample mean in a 95%
-                        confidence interval. When support is near 50% every 0 and 1 lies 0.5 from the mean, so the
-                        answers have an SD close to 0.5. A poll of 1,000 people then has a standard error of 0.5 /
-                        √1,000, or {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of
-                        error is {marginOfError(1000)} percentage points. This calculation assumes a simple random
-                        sample.
+                        confidence interval. When support is near 50% every 0 and 1 lies 0.5 from the mean. The answers
+                        then have an SD close to 0.5. A poll of 1,000 people then has a standard error of 0.5 / √1,000,
+                        or {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of error is{' '}
+                        {marginOfError(1000)} percentage points. This calculation assumes a simple random sample.
                     </p>
                 </>
             ),

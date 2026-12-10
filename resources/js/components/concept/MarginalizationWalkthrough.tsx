@@ -118,7 +118,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <p>
                         Each person's probability of recovery <Tex>p</Tex> comes from the logistic model below. The left
                         side is the log-odds of recovery, which maps probabilities between 0 and 1 onto an unbounded
-                        scale. The treated × age term lets the treatment effect vary with age.
+                        scale. The treated × age interaction term lets the treatment effect vary with age.
                     </p>
                     <Formula>{MODEL}</Formula>
                     <p>
@@ -315,9 +315,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <p>
                         {who} is {description}. Even though this person received only one treatment in the data, the
                         fitted model can predict their probability of recovery under both counterfactual scenarios: with
-                        treatment set to 0 and with treatment set to 1, holding age and sex at the person's own values.
-                        The usual term for the probability of an outcome is risk, so here risk means the probability of
-                        recovery.
+                        treatment set to 0 and with treatment set to 1, holding age and sex constant at the person's own
+                        values. The usual term for the probability of an outcome is risk, so here risk means the
+                        probability of recovery.
                     </p>
                     <p>
                         The difference between the two predictions is this person's predicted risk difference. It is
@@ -483,7 +483,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <p>
                         The page on{' '}
                         <Link href="/concepts/odds-ratio-collapsibility" className={link}>
-                            odds-ratio collapsibility
+                            conditional and marginal odds ratios
                         </Link>{' '}
                         explains why the two differ.
                     </p>
@@ -687,7 +687,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <p>
                         The bootstrap estimates that sampling distribution from the observed sample alone{' '}
                         <Cite id="efron1979" />. Each bootstrap replicate draws {n.toLocaleString()} people from the
-                        sample with replacement, so some people appear more than once and others are omitted. The model
+                        sample with replacement. Some people are drawn more than once and others are omitted. The model
                         is refit to each replicate and the predictions are averaged again. The standard deviation of the
                         replicate estimates gives the standard error. Their middle 95% forms a 95% percentile interval.
                         Analyses that use g-computation often obtain standard errors from the bootstrap{' '}

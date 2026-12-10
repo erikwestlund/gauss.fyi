@@ -9,3 +9,17 @@ These add to Erik's global writing rules.
 - **Every fact is cited, linked, and verified.** Follow the `citations` skill: cite with `<Cite id="…" />` and step `sources`, link to the DOI or a stable page, and run `npm run refs:check`.
 - **Headings are plain sentences** in sentence case, with no italic or colored words.
 - **Use the reader's words.** Introduce a technical term (skewness, arcsecond, allele) once, in plain language, before using it.
+
+## Preferred terms
+
+Use social-science statistical terminology where fields differ:
+
+- **Holding constant** / **held constant**, not *holding fixed* / *held fixed*.
+- **Interaction effect** or **interaction term**, not *product term*.
+- **Dependent variable** (or **outcome**) and **independent variable** (or **predictor**).
+- **Controlling for** or **adjusting for** when adding a variable to a model.
+
+## Topic titles and summaries
+
+- Frame topic titles around what a reader who does not yet know the technical term would look up. Do not narrow a general concept to one study design or lead with jargon when plain terms name the idea.
+- Keep topic summaries concise (two short sentences, about 150–230 characters) so topic cards stay balanced and page introductions stay scannable.

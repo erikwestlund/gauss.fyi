@@ -244,7 +244,7 @@ export function InteractionChart(props: Props) {
                     <div
                         role="slider"
                         tabIndex={0}
-                        aria-label="β₃, the coefficient of the product term"
+                        aria-label="β₃, the interaction coefficient"
                         aria-describedby={hint}
                         aria-valuemin={B3.min}
                         aria-valuemax={B3.max}

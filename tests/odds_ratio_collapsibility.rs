@@ -5,7 +5,7 @@ use laravel::url;
 
 const PAGE: &str = "/concepts/odds-ratio-collapsibility";
 const TRIAL: &str = "/concepts/odds-ratio-collapsibility/trial";
-const TITLE: &str = "Why does adjusting for a covariate change an odds ratio in a randomized trial?";
+const TITLE: &str = "Why do conditional and marginal odds ratios differ?";
 
 #[laravel::test]
 async fn the_odds_ratio_concept_renders_its_own_page(app: Application) {

@@ -98,8 +98,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
 
     const steps: Step[] = [
         {
-            label: 'No product term',
-            title: 'Without a product term the difference between women and men is the same at every age',
+            label: 'No interaction',
+            title: 'Without an interaction effect the difference between women and men is the same at every age',
             body: (
                 <>
                     <p>
@@ -113,14 +113,14 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         A regression model describes the conditional mean of a dependent variable (the outcome): its
                         average among people who share the same values of the predictors. Here the outcome Y is systolic
                         blood pressure, X is an indicator set to 1 for women and 0 for men, and Z is age in years. The
-                        model below has no product term.
+                        model below has no interaction term.
                     </p>
                     <Equation>{ADDITIVE}</Equation>
                     <p>
                         The two lines are the least-squares fit. The coefficient β₁ is the slope of X: the change in the
                         conditional mean when X increases by 1. Because X is 1 for women and 0 for men, β₁ is the
                         difference between women's and men's conditional means. That difference is{' '}
-                        {show(additive?.b[1], 2)} mmHg at every age, so the two lines are parallel.
+                        {show(additive?.b[1], 2)} mmHg at every age. The two lines are parallel.
                     </p>
                     <p>
                         The model also places a normal distribution with the same standard deviation (SD) around each
@@ -128,9 +128,10 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     </p>
                     <p>
                         We fit the model to the participants without the survey's sample weights, which adjust for
-                        survey design to represent the U.S. population. The estimates therefore describe these
-                        participants and do not represent national averages. Each participant was measured once, so the
-                        slope of age compares people of different ages and does not track individuals over time.
+                        survey design to represent the US population. The estimates therefore describe these
+                        participants and do not represent national averages. Each participant was measured once. The
+                        slope of age therefore compares people of different ages and does not track individuals over
+                        time.
                     </p>
                 </>
             ),
@@ -139,8 +140,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             figure: (
                 <Figure>
                     <SlopeNote age={dataAge}>
-                        Women's conditional mean is {comparison(differenceAt(additive?.b, dataAge))} men's. Without a
-                        product term the difference is β₁ = {show(additive?.b[1], 2)} at every age.
+                        Women's conditional mean is {comparison(differenceAt(additive?.b, dataAge))} men's. Without an
+                        interaction effect the difference is β₁ = {show(additive?.b[1], 2)} at every age.
                     </SlopeNote>
                     <InteractionChart
                         {...linesOf(additive?.b)}
@@ -154,22 +155,22 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             ),
         },
         {
-            label: 'Product term',
-            title: 'A product term lets the difference change with age',
+            label: 'Interaction effect',
+            title: 'An interaction effect lets the difference change with age',
             body: (
                 <>
                     <p>
-                        A product term adds the product of the two predictors, XZ, to the model with its own coefficient
-                        β₃.
+                        An interaction term adds the product of the two predictors, XZ, to the model with its own
+                        coefficient β₃.
                     </p>
                     <Equation>{PRODUCT}</Equation>
                     <p>
-                        For men X is 0, so both terms containing X drop out and the conditional mean is β₀ + β₂Z. For
-                        women X is 1, so the conditional mean is β₀ + β₁ + β₂Z + β₃Z, which groups into (β₀ + β₁) + (β₂
-                        + β₃)Z. Subtracting the men's line from the women's line gives the slope of X at age Z: β₁ +
-                        β₃Z. That difference between women and men changes by β₃ with each additional year of age.
-                        Equivalently, β₃ is the difference between the age slope for women and the age slope for men.
-                        Two predictors interact when the effect of one depends on the value of the other.
+                        For men X is 0. Both terms containing X drop out and the conditional mean is β₀ + β₂Z. For women
+                        X is 1. The conditional mean is β₀ + β₁ + β₂Z + β₃Z, which groups into (β₀ + β₁) + (β₂ + β₃)Z.
+                        Subtracting the men's line from the women's line gives the slope of X at age Z: β₁ + β₃Z. That
+                        difference between women and men changes by β₃ with each additional year of age. Equivalently,
+                        β₃ is the difference between the age slope for women and the age slope for men. Two predictors
+                        interact when the effect of one depends on the value of the other.
                     </p>
                     <p>
                         Use “β₃” below or drag the end of the women's line to change β₃. The other three coefficients
@@ -241,9 +242,9 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             body: (
                 <>
                     <p>
-                        With a product term the slope of X is β₁ + β₃Z. The coefficient β₁ equals that slope only when Z
-                        is 0 (unless β₃ is 0). Here β₁ = {show(full?.b[1], 2)} mmHg is the difference between women's
-                        and men's conditional means at age 0. Because the youngest participant is {AGE_MIN}, β₁
+                        With an interaction effect the slope of X is β₁ + β₃Z. The coefficient β₁ equals that slope only
+                        when Z is 0 (unless β₃ is 0). Here β₁ = {show(full?.b[1], 2)} mmHg is the difference between
+                        women's and men's conditional means at age 0. Because the youngest participant is {AGE_MIN}, β₁
                         extrapolates {AGE_MIN} years outside the data. It describes age 0 and does not give the average
                         difference across the sample. In the same way β₂ = {show(full?.b[2], 3)} is the slope of age
                         when X is 0, which is the slope of age for men.
@@ -256,7 +257,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         Centering subtracts a constant from a predictor so that 0 corresponds to a meaningful value
                         inside the data. The participants' mean age is {MEAN}. Use “Z” below to replace age with age −{' '}
                         {MEAN}. Then β₁ becomes {show(fits?.centered.b[1], 2)} mmHg, the difference between women and
-                        men at age {MEAN}. The intercept β₀ also changes, while β₂, β₃, the fitted lines, and every
+                        men at age {MEAN}. The intercept β₀ also changes. β₂, β₃, the fitted lines, and every
                         conditional mean stay the same.
                     </p>
                 </>
@@ -404,8 +405,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     <p>
                         Each sample gives its own estimates of the coefficients. This simulation draws each person's age
                         and sex from the participants. It generates each systolic pressure from the model with the
-                        coefficients of the “Product term” step plus random normal variation around the line. It then
-                        fits the model to the sample by least squares.
+                        coefficients of the “Interaction effect” step plus random normal variation around the line. It
+                        then fits the model to the sample by least squares.
                     </p>
                     <p>
                         The charts below show two estimates from each sample. Both are in mmHg. The first is the
@@ -428,7 +429,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                             className="text-series-1 underline underline-offset-2"
                         >
                             decreases with the square root of the sample size
-                        </Link>{' '}
+                        </Link>
                         . Use “Sample size” below to change the number of people in each sample.
                     </p>
                 </>
@@ -516,23 +517,23 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         fitted model. Each probability curve is computed directly from the coefficients.
                     </p>
                     <p>
-                        Click “0” beside “γ₃” below to remove the product term. The lines on the left are then parallel:
-                        the difference in log-odds is γ₁ at every age. The difference in probability on the right still
-                        changes with age. A step in log-odds moves the probability most near 50% and least near 0% and
-                        100%, where probabilities are compressed against the boundaries. Two predictors can therefore
-                        interact on one scale and not on the other <Cite id="vanderweele2014" />.
+                        Click “0” beside “γ₃” below to remove the interaction term. The lines on the left are then
+                        parallel: the difference in log-odds is γ₁ at every age. The difference in probability on the
+                        right still changes with age. A step in log-odds moves the probability most near 50% and least
+                        near 0% and 100%, where probabilities are compressed against the boundaries. Two predictors can
+                        therefore interact on one scale and not on the other <Cite id="vanderweele2014" />.
                     </p>
                     <p>
-                        With a product term γ₃ is the change in the log-odds difference per year of age. The change in
-                        the probability difference per year is a different quantity that depends on age and on every
+                        With an interaction term γ₃ is the change in the log-odds difference per year of age. The change
+                        in the probability difference per year is a different quantity that depends on age and on every
                         coefficient in the model. It can be nonzero even when γ₃ is 0. It can also have the opposite
                         sign from γ₃ <Cite id="aiNorton2003" /> <Cite id="norton2004" />. Click “0.01” beside “γ₃” and
                         set “Age (Z)” to 35 to see opposite signs in the table.
                     </p>
                     <p>
                         A marginal effect is the change in predicted probability produced by changing one predictor
-                        while holding the others fixed. The table lists the average marginal effect of X: the predicted
-                        difference in probability between women and men averaged over the participants' ages.
+                        while holding the others constant. The table lists the average marginal effect of X: the
+                        predicted difference in probability between women and men averaged over the participants' ages.
                     </p>
                 </>
             ),

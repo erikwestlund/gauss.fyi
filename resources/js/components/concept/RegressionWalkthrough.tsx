@@ -355,13 +355,13 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         within {kg(BAND.half)} of {kg(state.band, 0)}.{' '}
                         {band.count > 1 &&
                             `Their heights range from ${cm(band.min)} to ${cm(band.max)}. The mean is ${cm(band.mean)} and the standard deviation (SD) is ${cm(band.sd)}. `}{' '}
-                        The bars beside the band stack those heights in {BAND.bin} cm bins, and the curve over them is a
+                        The bars beside the band stack those heights in {BAND.bin} cm bins. The curve over them is a
                         kernel density estimate (a smooth estimate of the distribution built from the sample). Click or
                         drag on the chart to slide the band to another weight. “Weight” below sets the same value.
                     </p>
                 </>
             ),
-            sources: ['rethinkingHowell1', 'mcelreath2026Geocentric'],
+            sources: ['howell1979', 'rethinkingHowell1', 'mcelreath2026Geocentric'],
             controls: <BandControl state={state} update={update} />,
             figure: (
                 <div className="flex flex-col gap-4">
@@ -388,15 +388,15 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
             body: (
                 <>
                     <p>
-                        Fix weight to a single value and you get a conditional distribution: the distribution of heights
-                        given that weight. Its average is the conditional mean.
+                        Holding weight constant at a single value gives a conditional distribution: the distribution of
+                        heights at that weight. Its average is the conditional mean.
                     </p>
                     <p>
                         Each gold dot below marks the mean height of the adults in a band {2 * BAND.half} kg wide. The
-                        conditional means climb along a surprisingly straight line as weight increases, while the spread
-                        stays steady from band to band. Bands with at least 20 adults have an SD between{' '}
-                        {cm(Math.min(...bandSds))} and {cm(Math.max(...bandSds))}. Click or drag on the chart or use
-                        “Weight” below to compare the bars and the kernel density estimate at different weights.
+                        conditional means lie close to a straight line as weight increases. The spread stays steady from
+                        band to band. Bands with at least 20 adults have an SD between {cm(Math.min(...bandSds))} and{' '}
+                        {cm(Math.max(...bandSds))}. Click or drag on the chart or use “Weight” below to compare the bars
+                        and the kernel density estimate at different weights.
                     </p>
                 </>
             ),
@@ -434,7 +434,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                         Linear regression summarizes every conditional distribution with three numbers. The conditional
                         mean at a weight <Tex>x</Tex> is <Tex>{String.raw`\beta_0 + \beta_1 x`}</Tex>, a straight line
                         with intercept <Tex>{String.raw`\beta_0`}</Tex> (the value at weight 0) and slope{' '}
-                        <Tex>{String.raw`\beta_1`}</Tex>. At every <Tex>x</Tex>, heights follow a normal distribution
+                        <Tex>{String.raw`\beta_1`}</Tex>. At every <Tex>x</Tex> heights follow a normal distribution
                         centered on that line with the same standard deviation <Tex>{String.raw`\sigma`}</Tex>.
                     </p>
                     <p>
@@ -555,7 +555,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
                                 records men are on average both heavier and taller than women. Men have a mean weight of{' '}
                                 {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}, compared with{' '}
                                 {kg(meanOf(WOMEN.weight))} and {cm(meanOf(WOMEN.height))} for women. When weight is the
-                                only predictor, its slope absorbs part of that height difference between men and women.
+                                only predictor its slope absorbs part of that height difference between men and women.
                             </p>
                         </>
                     )}
@@ -663,9 +663,9 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
             body: (
                 <>
                     <p>
-                        In a real study you observe only one sample and the true line is unknown. Least squares
-                        estimates the line from that sample. Because the true line is known in this simulation, you can
-                        compare the estimate directly against it.
+                        A real study observes only one sample and the true line is unknown. Least squares estimates the
+                        line from that sample. Because the true line is known in this simulation, the estimate can be
+                        compared directly against it.
                     </p>
                     <p>
                         The {state.n.toLocaleString()} points below are one sample simulated from the model. Every

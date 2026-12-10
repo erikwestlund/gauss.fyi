@@ -117,9 +117,9 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                 <>
                     <p>
                         The odds of an outcome equal the probability that it occurs divided by the probability that it
-                        does not (its complement). A probability of 20% gives odds of 0.20 / 0.80 = 0.25, whereas a
-                        probability of 80% gives odds of 0.80 / 0.20 = 4.0. Odds are close to the probability when the
-                        probability is small. They grow much faster than the probability as it approaches 100%.
+                        does not (its complement). A probability of 20% gives odds of 0.20 / 0.80 = 0.25. A probability
+                        of 80% gives odds of 0.80 / 0.20 = 4.0. Odds are close to the probability when the probability
+                        is small. They grow much faster than the probability as it approaches 100%.
                     </p>
                     <p>
                         An odds ratio compares two groups. It is the odds in one group divided by the odds in the other.
@@ -175,8 +175,8 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         <Cite id="fda2023" />. Half of the participants are positive for a biomarker (a measured
                         biological trait) and half are negative. A baseline variable recorded for each participant
                         besides the treatment and the outcome is called a covariate. The biomarker is the covariate
-                        here. Each participant is assigned to a new drug or a placebo at random, so both treatment
-                        groups are expected to be 50% biomarker-positive. The outcome is treatment success.
+                        here. Each participant is assigned to a new drug or a placebo at random. Both treatment groups
+                        are therefore expected to be 50% biomarker-positive. The outcome is treatment success.
                     </p>
                     <p>
                         Success is more likely for biomarker-positive participants on either treatment. Within each
@@ -229,7 +229,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                     <p>
                         Without confounding the marginal odds ratio lies closer to 1 than a conditional odds ratio
                         shared by every subgroup. The two are equal only when the covariate is unrelated to the outcome
-                        or when the conditional odds ratio is 1 <Cite id="daniel2020" /> .
+                        or when the conditional odds ratio is 1 <Cite id="daniel2020" />.
                     </p>
                     <Edited published={published} />
                 </>
@@ -261,7 +261,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         The pooled risk difference is the average of the subgroup risk differences weighted by the size
                         of each subgroup. The pooled risk ratio is the average of the subgroup risk ratios weighted by
                         each subgroup's share of the successes on the placebo. A weighted average always lies between
-                        the values it combines, so when every subgroup shares the same value the pooled value equals it.
+                        the values it combines. When every subgroup shares the same value the pooled value equals it.
                         Measures with this property are called collapsible <Cite id="fda2023" />.
                     </p>
                     <p>
@@ -298,9 +298,9 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
             body: (
                 <>
                     <p>
-                        On the log-odds scale, multiplying the odds by a constant factor shifts a point sideways by a
-                        fixed distance. Converting log-odds into probabilities produces an S-shaped logistic curve. The
-                        horizontal axis below shows that odds multiplier on a log scale, with the placebo at 1 (no
+                        On the log-odds scale multiplying the odds by a constant factor shifts a point sideways by a
+                        constant distance. Converting log-odds into probabilities produces an S-shaped logistic curve.
+                        The horizontal axis below shows that odds multiplier on a log scale, with the placebo at 1 (no
                         change in odds) and the new drug at {show(orX)}. The two thin curves represent the two biomarker
                         subgroups. Because the biomarker shifts baseline log-odds by a constant amount, both subgroups
                         follow the same logistic curve shifted sideways.
@@ -308,7 +308,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                     <p>
                         The probability of success in a whole treatment group is the average of the two subgroup
                         probabilities. The thick curve shows that average. The two subgroups sit at different positions
-                        on the logistic curve, so one rises steeply where the other is already flat. Their average
+                        on the logistic curve. One rises steeply where the other is already flat. Their average
                         therefore rises more gradually than either single logistic curve <Cite id="daniel2020" />.{' '}
                         {randomized && curves && (
                             <>
@@ -375,7 +375,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         subgroup. The marginal odds ratio compares the odds of success if every participant received the
                         new drug with the odds if every participant received the placebo. The crude odds ratio is the
                         value in the pooled table of the two groups as treated. In a randomized trial without
-                        confounding, the crude and marginal odds ratios coincide.
+                        confounding the crude and marginal odds ratios coincide.
                     </p>
                     <p>
                         The change from the conditional to the marginal odds ratio is noncollapsibility. It does not
@@ -436,7 +436,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         },
         {
             label: 'Simulated trials',
-            title: 'Logistic regression with and without the covariate estimates different quantities',
+            title: 'Logistic regression with and without the biomarker estimates different quantities',
             body: (
                 <>
                     <p>
@@ -455,7 +455,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         quantities <Cite id="daniel2020" />.
                     </p>
                     <p>
-                        Adjusting for the covariate increases the standard error of the log odds ratio, yet still
+                        Controlling for the biomarker increases the standard error of the log odds ratio, yet still
                         increases statistical power to detect an effect. Power rises because the conditional log odds
                         ratio sits farther from zero than the marginal one by a larger factor than the standard error
                         grows <Cite id="daniel2020" />. Use “Participants per trial” below to change the size of each
