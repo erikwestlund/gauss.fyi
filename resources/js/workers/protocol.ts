@@ -20,7 +20,22 @@ export interface SampleMeanParams {
     center: number;
 }
 
-export type DrawSource = ({ kind: 'process' } & ProcessParams) | ({ kind: 'sample-means' } & SampleMeanParams);
+// One draw: the least squares slope fitted to a simulated sample of
+// `sampleSize` observations, minus `center`.
+export interface SlopeParams {
+    // [intercept, slope, group_effect, sigma, spread_growth, x_mean, x_sd], as the engine takes them.
+    params: number[];
+    // Whether observations alternate between two groups, a second predictor in the fit.
+    groups: boolean;
+    sampleSize: number;
+    // Subtracted from each estimate: the true slope.
+    center: number;
+}
+
+export type DrawSource =
+    | ({ kind: 'process' } & ProcessParams)
+    | ({ kind: 'sample-means' } & SampleMeanParams)
+    | ({ kind: 'regression-slopes' } & SlopeParams);
 
 export interface RunRequest {
     type: 'run';

@@ -1,5 +1,6 @@
-// Simulates draws in chunks and streams them to the page. A draw is either a
-// value of an additive process or the average of a sample from a population.
+// Simulates draws in chunks and streams them to the page. A draw is a value of
+// an additive process, the average of a sample from a population, or the slope
+// fitted to a simulated regression sample.
 //
 // Each draw depends only on its parameters, its index, and the seed, so chunks
 // can be any size and arrive in order without changing the result. A new run, or a
@@ -48,6 +49,16 @@ function simulate(stats: Stats, request: RunRequest, start: number, count: numbe
     if (source.kind === 'process') {
         const { shock, k, scale, noiseSd } = source;
         return stats.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
+    }
+
+    if (source.kind === 'regression-slopes') {
+        const { params, groups, sampleSize, center } = source;
+        // Four numbers per fitted sample; the slope is the second.
+        const fits = stats.regression_fits(Float64Array.from(params), groups, sampleSize, start, count, seed);
+        const slopes = new Float64Array(count);
+        for (let i = 0; i < count; i++) slopes[i] = fits[4 * i + 1] - center;
+
+        return slopes;
     }
 
     const { lo, hi, weights, sampleSize, center } = source;
