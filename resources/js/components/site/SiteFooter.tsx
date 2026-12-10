@@ -90,7 +90,7 @@ export function SiteFooter() {
                         .
                     </p>
                 </div>
-                <div className="flex flex-col items-start gap-2 sm:items-center">
+                <div className="flex flex-col items-start gap-2">
                     <img src="/images/under-construction.gif" alt="" width={64} height={64} className="rounded-lg" />
                     <p className="font-semibold text-ink">gauss.fyi is Under Construction!</p>
                 </div>
