@@ -8,6 +8,8 @@ interface Topic {
     simulations: { slug: string; label: string }[];
 }
 
+const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibold';
+
 // A "Topics" button fixed in the top-left corner that opens a drawer listing
 // every topic and its simulations, available on every page.
 export function TopicsMenu() {
@@ -82,17 +84,33 @@ export function TopicsMenu() {
                                 </svg>
                             </button>
                         </div>
-                        <ol className="flex flex-col gap-6">
-                            {topics.map((topic) => (
-                                <li key={topic.slug} className="flex flex-col gap-2">
-                                    <Link
-                                        href={`/concepts/${topic.slug}`}
-                                        className={`text-[15px] leading-snug font-semibold hover:underline ${path.startsWith(`/concepts/${topic.slug}`) ? 'text-ink' : 'text-ink-2'}`}
-                                    >
-                                        {topic.title}
-                                    </Link>
-                                    {topic.simulations.length > 0 && (
-                                        <ul className="flex flex-col gap-1 border-l border-rule pl-3">
+                        <ol className="flex flex-col gap-1">
+                            {topics.map((topic) => {
+                                const inTopic =
+                                    path === `/concepts/${topic.slug}` || path.startsWith(`/concepts/${topic.slug}/`);
+                                // A topic with one simulation is one link straight to it.
+                                if (topic.simulations.length <= 1) {
+                                    const only = topic.simulations[0];
+                                    const href = `/concepts/${topic.slug}${only ? `/${only.slug}` : ''}`;
+                                    return (
+                                        <li key={topic.slug}>
+                                            <Link
+                                                href={href}
+                                                aria-current={inTopic ? 'page' : undefined}
+                                                className={`${ITEM} ${inTopic ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'}`}
+                                            >
+                                                {topic.title}
+                                            </Link>
+                                        </li>
+                                    );
+                                }
+
+                                return (
+                                    <li key={topic.slug} className="flex flex-col gap-0.5">
+                                        <span className={`${ITEM} ${inTopic ? 'text-ink' : 'text-ink-2'}`}>
+                                            {topic.title}
+                                        </span>
+                                        <ul className="ml-3 flex flex-col gap-0.5 border-l border-rule pl-2">
                                             {topic.simulations.map((simulation) => {
                                                 const href = `/concepts/${topic.slug}/${simulation.slug}`;
                                                 const current = path === href;
@@ -101,7 +119,7 @@ export function TopicsMenu() {
                                                         <Link
                                                             href={href}
                                                             aria-current={current ? 'page' : undefined}
-                                                            className={`block rounded-lg px-2 py-1 font-mono text-xs ${current ? 'bg-paper-2 text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'}`}
+                                                            className={`block rounded-lg px-2 py-1 text-sm ${current ? 'bg-paper-2 font-semibold text-ink' : 'text-ink-2 hover:bg-paper-2 hover:text-ink'}`}
                                                         >
                                                             {simulation.label}
                                                         </Link>
@@ -109,9 +127,9 @@ export function TopicsMenu() {
                                                 );
                                             })}
                                         </ul>
-                                    )}
-                                </li>
-                            ))}
+                                    </li>
+                                );
+                            })}
                         </ol>
                     </nav>
                 </div>

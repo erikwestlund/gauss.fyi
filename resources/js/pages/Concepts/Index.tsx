@@ -26,14 +26,14 @@ export default function Index({ concepts }: Props) {
                         <div className="flex flex-1 flex-col gap-2 px-6 pt-5 pb-6">
                             <h2 className="text-xl leading-snug font-bold tracking-tight text-ink">
                                 <Link
-                                    href={`/concepts/${concept.slug}`}
+                                    href={`/concepts/${concept.slug}${concept.simulations.length === 1 ? `/${concept.simulations[0]}` : ''}`}
                                     className="after:absolute after:inset-0 after:rounded-3xl"
                                 >
                                     {concept.title}
                                 </Link>
                             </h2>
                             <p className="text-[15px] leading-relaxed text-ink-2">{concept.summary}</p>
-                            {concept.simulations.length > 0 && (
+                            {concept.simulations.length > 1 && (
                                 <ul className="relative mt-auto flex flex-wrap gap-2 pt-3" aria-label="Simulations">
                                     {concept.simulations.map((simulation) => (
                                         <li key={simulation}>
