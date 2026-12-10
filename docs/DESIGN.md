@@ -109,6 +109,7 @@ statrs 0.19 depends on rand 0.10, so the same RNG type drives both crates. With 
 - `additive`: simulation of sums of `k` shocks.
 - `density`: `Dist` (normal now; Student-t and others later) and `pdf_grid`.
 - `population`: `BinnedPopulation`, a histogram on equal-width bins, and the averages of samples drawn from it.
+- `marginal`: a simulated treatment study, logistic regression, and the marginal quantities computed from the fit.
 
 ### Binned populations
 
@@ -119,6 +120,18 @@ The sampling-distribution page lets the reader draw a population, so the engine 
 - The average of `n` observations has mean μ, SD σ/√n, and skewness γ/√n.
 
 `stats-wasm` exposes `population_moments`, `simulate_sample_means`, and `draw_sample`. Each takes `(lo, hi, weights)`, with the weights as a `Float64Array`. The worker's run request carries a `source` that is either an additive process or sample means, and `useDraws` streams either one.
+
+### Marginalization study
+
+The marginalization page needs a data set with several columns, a fitted model, and quantities computed from the fit. `marginal` holds all of it:
+
+- **Data.** Each person has an age in whole years, a sex, a randomized treatment, and a binary outcome from a logistic model with a treatment × age term. Person `i` has their own `DrawRng` keyed by `(seed, i)` and consumes four uniforms in a fixed order. A larger study extends a smaller one, and changing a coefficient keeps everyone's covariates.
+- **Exact truth.** Ages follow a normal curve cut to whole years from 20 to 85, so the covariate distribution is a finite table. The true marginal risks are exact sums over ages and sexes, with no simulation error.
+- **Fit.** `fit_logistic` is logistic regression by iteratively reweighted least squares on any design matrix, solved by Cholesky factorization. It is tested against `glm` in R.
+- **Marginal quantities.** `predict` gives each person's risk with treatment set to 0 and to 1. `marginal` averages them, with optional weights. `age_weights` gives the weights that standardize to a population with another mean age.
+- **Replicates.** `bootstrap` and `resimulate` return five numbers per replicate. Replicate `r` depends only on its inputs, `r`, and the seed, so chunks line up.
+
+`stats-wasm` passes the data as four columns end to end in one `Float64Array`, instead of the struct with getters proposed under [Later concepts](#later-concepts). Flat arrays need no `free()` calls in JS. The page computes on the main thread: a study of 1,000 people fits in well under a millisecond, and the 2,000 replicates run in short chunks between frames.
 
 ### Per-draw generators
 
