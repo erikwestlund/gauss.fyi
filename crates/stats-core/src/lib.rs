@@ -6,9 +6,13 @@
 
 #![forbid(unsafe_code)]
 
+pub mod additive;
 pub mod density;
+pub mod rng;
+pub mod shocks;
 
 pub use density::{Dist, pdf_grid};
+pub use shocks::{Moments, ShockKind};
 
 /// Errors for invalid parameters. Callers at a boundary turn these into their own error type.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
@@ -17,6 +21,13 @@ pub enum Error {
     NotFinite { name: &'static str, value: f64 },
     #[error("{name} must be positive, got {value}")]
     NotPositive { name: &'static str, value: f64 },
+    #[error("{name} must be between {min} and {max}, got {value}")]
+    OutOfRange {
+        name: &'static str,
+        value: f64,
+        min: f64,
+        max: f64,
+    },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

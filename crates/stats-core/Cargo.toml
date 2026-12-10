@@ -7,10 +7,10 @@ rust-version.workspace = true
 license.workspace = true
 publish = false
 
-# Default features are off so the tree has no getrandom: every seed will come
-# from the caller. The simulation milestone adds rand 0.10, rand_pcg 0.10, and
-# rand_distr 0.6 (also without default features) and statrs's "rand" feature.
+# Default features are off so the tree has no getrandom: every seed comes from the caller.
 [dependencies]
+rand = { version = "0.10", default-features = false, features = ["std"] }
+rand_pcg = "0.10"
 statrs = { version = "0.19", default-features = false, features = ["std"] }
 thiserror = "2"
 
