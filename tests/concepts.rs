@@ -111,3 +111,27 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .equals("topics.0.simulations.0.label", "Genetics")
         .equals("topics.1.slug", "sampling-distributions");
 }
+
+#[laravel::test]
+async fn the_marginalization_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/marginalization")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Marginalization")
+        .equals("concept.title", "What does it mean to marginalize?")
+        .equals("concept.position", 6)
+        .equals("concept.simulations", json!(["treatment-study"]))
+        .equals("exploration", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_treatment_study_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/marginalization/treatment-study")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Marginalization")
+        .equals("simulation", "treatment-study");
+    app.get("/concepts/marginalization/averages").await.assert_not_found();
+}

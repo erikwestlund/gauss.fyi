@@ -50,3 +50,19 @@ async fn sharing_card_pages_exist_only_locally(app: Application) {
         .await
         .assert_not_found();
 }
+
+#[laravel::test]
+async fn the_marginalization_page_has_search_and_sharing_tags(app: Application) {
+    let path = "/concepts/marginalization/treatment-study";
+
+    app.get(path)
+        .await
+        .assert_head()
+        .title("Treatment study: What does it mean to marginalize? · gauss.fyi")
+        .link("canonical", &url::to(path))
+        .meta("og:image", &url::to("/og/marginalization/treatment-study.png"))
+        .schema("LearningResource");
+    app.get("/sitemap.xml")
+        .await
+        .assert_see(&format!("<loc>{}</loc>", url::to(path)));
+}
