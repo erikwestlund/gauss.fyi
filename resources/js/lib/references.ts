@@ -438,16 +438,18 @@ export const REFERENCES = {
             'The bands use a pointwise critical value. Inferences for all values of the moderator at once need a larger critical value (pp. 382–383).',
         ],
     },
-    gelman2018: {
-        authors: 'Gelman',
-        year: 2018,
-        title: 'You need 16 times the sample size to estimate an interaction than to estimate a main effect',
-        venue: 'Statistical Modeling, Causal Inference, and Social Science. Archived by the Internet Archive on June 17, 2023',
-        url: 'https://web.archive.org/web/20230617104616/https://statmodeling.stat.columbia.edu/2018/03/15/need-16-times-sample-size-estimate-interaction-estimate-main-effect/',
-        verify: { text: 'if you have 80% power to estimate the main effect, you have 10% power' },
+    gelman2020: {
+        authors: 'Gelman, Hill, and Vehtari',
+        year: 2020,
+        title: 'Regression and Other Stories',
+        venue: 'Cambridge University Press. Section 16.4, pp. 301–302',
+        url: 'https://doi.org/10.1017/9781139161879',
+        doi: '10.1017/9781139161879',
+        verify: { title: 'Regression and Other Stories' },
         supports: [
-            'With N people in two equal groups, the difference between the group means has standard error 2σ/√N. The interaction, a difference between two such differences in four equal groups, has standard error 4σ/√N, which is twice as large.',
-            'If the interaction is also assumed to be half the size of the main effect, estimating it as precisely relative to its size takes 16 times the sample size.',
+            'With n people in two equal groups, the estimate of the main effect has standard error 2σ/√n. The interaction, a difference between two such differences across four equal groups, has standard error 4σ/√n. "The standard error of an interaction is roughly twice the standard error of the main effect" (p. 301).',
+            'Estimating the interaction to the same accuracy as the main effect takes four times the sample size (p. 301). If the interaction is half the size of the main effect, the same relative precision takes 16 times the sample size (p. 302).',
+            "The section was read in the authors' free PDF of the book at https://users.aalto.fi/~ave/ROS.pdf.",
         ],
     },
     aiNorton2003: {

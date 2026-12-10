@@ -3,6 +3,7 @@
 # in NHANES August 2021-August 2023.
 #
 #   Rscript scripts/nhanes-blood-pressure.R
+#   npm run check:fix    (wraps the long lists to the project's line width)
 #
 # It downloads two public files from the CDC, keeps adults aged 20 to 79 with
 # at least one blood pressure reading, and prints the least-squares fit the
