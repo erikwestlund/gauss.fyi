@@ -23,6 +23,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod collapsibility;
+
 use stats_core::additive::{self, Process};
 use stats_core::{BinnedPopulation, Dist, Moments, population as binned};
 use wasm_bindgen::prelude::*;
