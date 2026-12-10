@@ -1,0 +1,23 @@
+[package]
+name = "stats-wasm"
+version = "0.1.0"
+description = "The WebAssembly boundary between stats-core and the gauss.fyi frontend."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# cdylib is the .wasm module wasm-pack builds for the browser. rlib lets
+# `cargo test` compile and test this crate natively, without a browser.
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+stats-core = { path = "../stats-core" }
+# Pinned exactly: the wasm-bindgen CLI that generates the JS glue must be the
+# same version, and wasm-pack uses a matching CLI from PATH when it finds one.
+wasm-bindgen = "=0.2.130"
+
+[package.metadata.wasm-pack.profile.release]
+# Homebrew's binaryen provides wasm-opt; -Os matches the crate's opt-level.
+wasm-opt = ["-Os"]

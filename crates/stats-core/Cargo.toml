@@ -1,0 +1,18 @@
+[package]
+name = "stats-core"
+version = "0.1.0"
+description = "Pure statistics routines for gauss.fyi: densities and seeded simulations."
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+# Default features are off so the tree has no getrandom: every seed will come
+# from the caller. The simulation milestone adds rand 0.10, rand_pcg 0.10, and
+# rand_distr 0.6 (also without default features) and statrs's "rand" feature.
+[dependencies]
+statrs = { version = "0.19", default-features = false, features = ["std"] }
+thiserror = "2"
+
+[dev-dependencies]
+approx = "0.5"

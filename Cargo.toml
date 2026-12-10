@@ -5,6 +5,18 @@ edition = "2024"
 rust-version = "1.99"
 publish = false
 
+# The app is the root package and also the workspace root. The statistics crates
+# live in crates/. default-members makes `cargo test` and `cargo clippy` cover them too.
+[workspace]
+members = ["crates/*"]
+default-members = [".", "crates/*"]
+resolver = "3"
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+
 # Keep `app` as the library name when renaming the package.
 [lib]
 name = "app"
@@ -24,3 +36,8 @@ debug = "line-tables-only"
 
 [profile.dev.package."*"]
 debug = false
+
+# wasm-pack builds stats-wasm with the release profile. Size matters more than
+# compile time for the browser bundle; profiles can only be set at the workspace root.
+[profile.release.package.stats-wasm]
+opt-level = "s"
