@@ -71,11 +71,11 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Two copies',
-            title: 'You carry two copies of each variant',
+            title: 'Each person carries two copies of each variant',
             body: (
                 <>
                     <p>
-                        One copy comes from each parent, so at each place you have zero, one, or two copies of the
+                        One copy comes from each parent, so at each place a person has zero, one, or two copies of the
                         taller version. A 2022 study of 5.4 million people found 12,111 variants linked to height{' '}
                         <Cite id="yengo2022" />.
                     </p>
