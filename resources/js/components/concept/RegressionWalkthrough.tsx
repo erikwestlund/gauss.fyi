@@ -975,6 +975,7 @@ function bandBars(center: number, band: BandStats, estimate: ChartSlice['estimat
         bars: band.bars,
         barsOnly: !estimate,
         estimate,
+        caption: band.count > 1 ? [`mean ${band.mean.toFixed(1)}`, `SD ${band.sd.toFixed(1)}`] : undefined,
         name: 'Adults in the band',
         valueText: `${band.count} adults`,
     };
