@@ -18,7 +18,7 @@ interface Props {
     mean: number;
 }
 
-const ROW = 44;
+const ROW = 66;
 const TOP = 6;
 
 // Several samples, one per row on the population's axis: each value is a dot
@@ -45,7 +45,7 @@ export function SampleRows({ population, samples, mean }: Props) {
                 />
                 {samples.map((sample, row) => {
                     const top = TOP + row * ROW;
-                    const line = top + 30;
+                    const line = top + 36;
 
                     return (
                         <g key={sample.number}>
