@@ -102,8 +102,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             body: (
                 <>
                     <p>
-                        The data are the systolic blood pressures of {people} adults aged {AGE_MIN} to {AGE_MAX},
-                        measured by the National Health and Nutrition Examination Survey from August 2021 to August 2023{' '}
+                        The data are the systolic blood pressures of {people} adults aged {AGE_MIN} to {AGE_MAX}. The
+                        National Health and Nutrition Examination Survey measured them from August 2021 to August 2023{' '}
                         <Cite id="nhanesBloodPressure2023" />. Each participant's value is the mean of up to three
                         readings in millimeters of mercury (mmHg). The survey also records each participant's age and
                         sex <Cite id="nhanesDemographics2023" />.
@@ -114,9 +114,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         systolic pressure. X is 1 for women and 0 for men. Z is age in years. The model below has no
                         product term.
                     </p>
-                    <Tex display className="text-ink">
-                        {ADDITIVE}
-                    </Tex>
+                    <Equation>{ADDITIVE}</Equation>
                     <p>
                         The two lines are the least-squares fit. β₁ is the slope of X: the change in the conditional
                         mean when X increases by 1. X is either 0 or 1. β₁ is therefore the difference between women's
@@ -148,7 +146,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         age={dataAge}
                         slices
                         density={density}
-                        description={`Systolic pressure against age for ${people} adults, with parallel fitted lines for women and men. At age ${dataAge} the women's conditional mean is ${show(meanAt(additive?.b, 1, dataAge))} mmHg and the men's is ${show(meanAt(additive?.b, 0, dataAge))} mmHg. A normal distribution with SD ${show(additive?.sigma)} mmHg is drawn around each.`}
+                        description={`Systolic pressure against age for ${people} adults with parallel fitted lines for women and men. At age ${dataAge} the women's conditional mean is ${show(meanAt(additive?.b, 1, dataAge))} mmHg and the men's is ${show(meanAt(additive?.b, 0, dataAge))} mmHg. A normal distribution with SD ${show(additive?.sigma)} mmHg is drawn around each.`}
                     />
                 </Figure>
             ),
@@ -159,9 +157,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             body: (
                 <>
                     <p>A product term multiplies the two predictors and gives the product its own coefficient, β₃.</p>
-                    <Tex display className="text-ink">
-                        {PRODUCT}
-                    </Tex>
+                    <Equation>{PRODUCT}</Equation>
                     <p>
                         For men X is 0 and the conditional mean is β₀ + β₂Z. For women X is 1 and the conditional mean
                         is (β₀ + β₁) + (β₂ + β₃)Z. The slope of X is the difference between the two: β₁ + β₃Z. It
@@ -251,9 +247,9 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     </p>
                     <p>
                         Centering subtracts a constant from a predictor. The predictor is then 0 at a different value.
-                        Use “Z” below to replace age with age − {MEAN}, where {MEAN} is the participants' mean age. β₁
-                        becomes {show(fits?.centered.b[1], 2)} mmHg, the difference at age {MEAN}. β₀ also changes. β₂,
-                        β₃, the fitted lines, and every conditional mean stay the same.
+                        The participants' mean age is {MEAN}. Use “Z” below to replace age with age − {MEAN}. β₁ becomes{' '}
+                        {show(fits?.centered.b[1], 2)} mmHg, the difference at age {MEAN}. β₀ also changes. β₂, β₃, the
+                        fitted lines, and every conditional mean stay the same.
                     </p>
                 </>
             ),
@@ -300,7 +296,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                                     : { age: 0, b1: fits.full.b[1] }
                                 : undefined
                         }
-                        description={`Systolic pressure against age from 0 to ${AGE_MAX}, with the fitted lines extended below age ${AGE_MIN}, where there are no participants. Z is 0 at age ${centered ? MEAN : 0}, where the difference between the lines is β₁ = ${show(centered ? fits?.centered.b[1] : full?.b[1], 2)} mmHg.`}
+                        description={`Systolic pressure against age from 0 to ${AGE_MAX} with the fitted lines extended below age ${AGE_MIN}. No participant is younger than ${AGE_MIN}. Z is 0 at age ${centered ? MEAN : 0}. At that age the difference between the lines is β₁ = ${show(centered ? fits?.centered.b[1] : full?.b[1], 2)} mmHg.`}
                     />
                     <CenteringTable model={model} centered={centered} age={age} />
                 </Figure>
@@ -317,8 +313,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         <Cite id="bauer2005" />. The chart below plots the simple slope β₁ + β₃Z against age.
                     </p>
                     <p>
-                        The coefficients are estimates, so each simple slope has a standard error. Its variance is
-                        Var(β₁) + 2Z·Cov(β₁, β₃) + Z²·Var(β₃) <Cite id="bauer2005" />. The band is the 95% confidence
+                        The coefficients are estimates. Each simple slope therefore has a standard error. Its variance
+                        is Var(β₁) + 2Z·Cov(β₁, β₃) + Z²·Var(β₃) <Cite id="bauer2005" />. The band is the 95% confidence
                         interval of the simple slope at each age. The shaded ages are those where the interval excludes
                         zero. Finding them is called the Johnson–Neyman technique. Their boundaries are the ages where
                         an edge of the band crosses zero <Cite id="bauer2005" />.
@@ -381,8 +377,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         age={dataAge}
                         description={
                             slopes
-                                ? `The slope of X, women's conditional mean minus men's, against age, with its 95% confidence band from a fit to ${state.n.toLocaleString('en-US')} participants. The interval excludes zero ${regionText(slopes)}. At age ${dataAge} the slope is ${show(slopes.at.slope)} mmHg, with an interval from ${show(slopes.at.lower)} to ${show(slopes.at.upper)}.`
-                                : 'The slope of X against age, with its 95% confidence band.'
+                                ? `The slope of X (women's conditional mean minus men's) against age with its 95% confidence band from a fit to ${state.n.toLocaleString('en-US')} participants. The interval excludes zero ${regionText(slopes)}. At age ${dataAge} the slope is ${show(slopes.at.slope)} mmHg. Its 95% confidence interval is ${show(slopes.at.lower)} to ${show(slopes.at.upper)}.`
+                                : 'The slope of X against age with its 95% confidence band.'
                         }
                     />
                 </Figure>
@@ -400,31 +396,31 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         by least squares.
                     </p>
                     <p>
-                        The charts below show two estimates from each sample, both in mmHg. The first is the difference
-                        between women and men at the mean age, {MEAN}. The second is the change in that difference from
-                        age {AGE_LOW.toFixed(0)} to age {AGE_HIGH.toFixed(0)}, which is β₃ × {(2 * SD_AGE).toFixed(1)}.
-                        Those ages are one SD of age below and above the mean. Click “Add 100 samples” below to see how
-                        each estimate varies between samples.
+                        The charts below show two estimates from each sample. Both are in mmHg. The first is the
+                        difference between women and men at the mean age of {MEAN}. The second is the change in that
+                        difference from age {AGE_LOW.toFixed(0)} to age {AGE_HIGH.toFixed(0)}. Those ages are one SD of
+                        age below and above the mean. That change is β₃ × {(2 * SD_AGE).toFixed(1)}. Click “Add 100
+                        samples” below to see how each estimate varies between samples.
                     </p>
                     <p>
                         {estimates && estimates.count >= 100
                             ? `In the ${estimates.count.toLocaleString('en-US')} samples shown the SD of the second estimate is ${(estimates.change.sd / estimates.atMean.sd).toFixed(1)} times the SD of the first. `
                             : ''}
-                        A comparison between two equal groups shows the same pattern: the standard error of an
-                        interaction is twice the standard error of a difference between the groups{' '}
-                        <Cite id="gelman2018" />. The SD of an estimate{' '}
+                        A balanced experiment with two equal groups shows the same pattern. The standard error of an
+                        interaction is roughly twice the standard error of the overall difference (the main effect).
+                        Estimating the interaction as accurately takes four times the sample size{' '}
+                        <Cite id="gelman2020" />. The factor is four because the SD of an estimate{' '}
                         <Link
                             href="/concepts/sampling-distributions/averages#square-root-rule"
                             className="text-series-1 underline underline-offset-2"
                         >
                             decreases with the square root of the sample size
                         </Link>
-                        . An SD twice as large therefore takes four times the sample size to match. Use “Sample size”
-                        below to change the number of people in each sample.
+                        . Use “Sample size” below to change the number of people in each sample.
                     </p>
                 </>
             ),
-            sources: ['gelman2018'],
+            sources: ['gelman2020'],
             controls: (
                 <div className="flex w-full flex-col gap-2">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -498,9 +494,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         systolic pressure of {HIGH_PRESSURE} mmHg or higher. The odds are p / (1 − p). The log-odds are
                         the natural logarithm of the odds. The model is a straight line in the log-odds.
                     </p>
-                    <Tex display className="text-ink">
-                        {LOGISTIC}
-                    </Tex>
+                    <Equation>{LOGISTIC}</Equation>
                     <p>
                         Age is centered at {LOGISTIC_CENTER}. γ₁ is therefore the difference in log-odds between women
                         and men at age {LOGISTIC_CENTER}. The dots are the participants' proportions in ten-year age
@@ -515,7 +509,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         <Cite id="vanderweele2014" />.
                     </p>
                     <p>
-                        With a product term, γ₃ is the change in the log-odds difference per year of age. The change in
+                        With a product term γ₃ is the change in the log-odds difference per year of age. The change in
                         the probability difference per year is a different quantity. It can be nonzero when γ₃ is 0. It
                         depends on age and on the other coefficients. It can have the opposite sign from γ₃{' '}
                         <Cite id="aiNorton2003" /> <Cite id="norton2004" />. Click “0.01” beside “γ₃” and set “Age (Z)”
@@ -524,7 +518,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     <p>
                         A marginal effect is the change in the probability that goes with a change in one predictor. The
                         table lists the average marginal effect of X: the difference in probability between women and
-                        men, averaged over the participants' ages.
+                        men averaged over the participants' ages.
                     </p>
                 </>
             ),
@@ -655,6 +649,15 @@ function estimateDomain(model: InteractionModel, size: number): [number, number]
     ];
 }
 
+// A display equation that scrolls sideways on a narrow screen without widening the page.
+function Equation({ children }: { children: string }) {
+    return (
+        <div className="max-w-full overflow-x-auto overflow-y-hidden py-1 text-[15px] text-ink sm:text-[17px]">
+            <Tex display>{children}</Tex>
+        </div>
+    );
+}
+
 function Figure({ children }: { children: ReactNode }) {
     return <div className="flex flex-col gap-3">{children}</div>;
 }
@@ -715,9 +718,7 @@ interface CoefficientCardProps {
 function CoefficientCard({ b, sigma, note }: CoefficientCardProps) {
     return (
         <div className={CARD}>
-            <Tex className="text-[16px] leading-relaxed text-ink">
-                {String.raw`E[Y \mid X, Z] = ${tex(b?.[0], 2)} ${signed(b?.[1], 2)}\,X ${signed(b?.[2], 3)}\,Z ${signed(b?.[3], 3)}\,XZ`}
-            </Tex>
+            <Equation>{String.raw`E[Y \mid X, Z] = ${tex(b?.[0], 2)} ${signed(b?.[1], 2)}\,X ${signed(b?.[2], 3)}\,Z ${signed(b?.[3], 3)}\,XZ`}</Equation>
             <p>
                 The residual SD at this β₃ is {show(sigma, 2)} mmHg. {note}
             </p>
@@ -828,8 +829,8 @@ function EstimateTable({ estimates, size }: { estimates: Estimates | undefined; 
         <div className={`${CARD} overflow-x-auto`}>
             <table className={TABLE}>
                 <caption className="pb-1 text-left font-sans text-[13px] text-ink-2">
-                    Estimates from {(estimates?.count ?? 0).toLocaleString('en-US')} simulated samples of{' '}
-                    {size.toLocaleString('en-US')} people, in mmHg
+                    Estimates in mmHg from {(estimates?.count ?? 0).toLocaleString('en-US')} simulated samples of{' '}
+                    {size.toLocaleString('en-US')} people
                 </caption>
                 <thead>
                     <tr>
@@ -879,7 +880,7 @@ function ScaleTable({ view, state, age }: ScaleTableProps) {
         <div className={`${CARD} overflow-x-auto`}>
             <table className={TABLE}>
                 <caption className="pb-1 text-left font-sans text-[13px] text-ink-2">
-                    Women minus men at age {age}, on each scale
+                    Women minus men at age {age} on each scale
                 </caption>
                 <thead>
                     <tr>
@@ -923,7 +924,7 @@ function ScaleTable({ view, state, age }: ScaleTableProps) {
             )}
             <table className={`${TABLE} mt-2`}>
                 <caption className="pb-1 text-left font-sans text-[13px] text-ink-2">
-                    Average marginal effect of X: the difference in probability between women and men, averaged over the
+                    Average marginal effect of X: the difference in probability between women and men averaged over the
                     participants' ages
                 </caption>
                 <tbody>
