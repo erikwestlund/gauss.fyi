@@ -11,4 +11,61 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+
+    /* Surfaces and ink. Dark values are redefined below, so every utility follows the color scheme. */
+    --color-surface: #fcfcfb;
+    --color-raised: #ffffff;
+    --color-ink: #0b0b0b;
+    --color-ink-2: #52514e;
+    --color-ink-3: #6f6e69;
+    --color-rule: #e2e1dc;
+    --color-grid: #ecebe7;
+    --color-focus: #2a78d6;
+
+    /* Chart series: categorical slots 1 and 2 of the validated reference palette. */
+    --color-series-1: #2a78d6;
+    --color-series-2: #eb6834;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --color-surface: #1a1a19;
+        --color-raised: #222221;
+        --color-ink: #f0efec;
+        --color-ink-2: #c3c2b7;
+        --color-ink-3: #9d9c93;
+        --color-rule: #3a3a37;
+        --color-grid: #2c2c2a;
+        --color-focus: #6da7ec;
+        --color-series-1: #3987e5;
+        --color-series-2: #d95926;
+    }
+}
+
+body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+}
+
+/* Native range inputs, styled once so every slider matches. */
+input[type='range'] {
+    accent-color: var(--color-series-1);
+}
+
+:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* D3 axes draw with currentColor; these keep them recessive. */
+.axis path,
+.axis line {
+    stroke: var(--color-rule);
+}
+
+.axis text {
+    fill: var(--color-ink-3);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
 }
