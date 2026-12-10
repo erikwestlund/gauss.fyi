@@ -20,6 +20,7 @@ import {
     SHAPES,
     type SamplingState,
     type Shape,
+    type ShapeId,
     heightsOf,
     population as findPopulation,
     shapeHeights,
@@ -882,10 +883,14 @@ interface PickerProps {
 }
 
 // Chooses the population: one of the real data sets, an abstract shape on the
-// same axis, or the original data again after an edit.
+// same axis, or the original data again after an edit. The population stays
+// selected after an edit because its axis and unit still apply.
 function PopulationPicker({ state, update }: PickerProps) {
-    const edited = state.heights !== null;
+    const { heights } = state;
+    const edited = heights !== null;
     const bins = findPopulation(state.population).heights.length;
+    const drawnAs = (shape: ShapeId) =>
+        heights !== null && shapeHeights(shape, bins).every((height, bin) => height === heights[bin]);
 
     return (
         <div className="flex w-full flex-col gap-2">
@@ -895,8 +900,8 @@ function PopulationPicker({ state, update }: PickerProps) {
                     <button
                         key={option.id}
                         type="button"
-                        className={chip(option.id === state.population && !edited)}
-                        aria-pressed={option.id === state.population && !edited}
+                        className={chip(option.id === state.population)}
+                        aria-pressed={option.id === state.population}
                         onClick={() => update({ population: option.id, heights: null })}
                     >
                         {option.label}
@@ -909,7 +914,8 @@ function PopulationPicker({ state, update }: PickerProps) {
                     <button
                         key={shape.id}
                         type="button"
-                        className={chip(false)}
+                        className={chip(drawnAs(shape.id))}
+                        aria-pressed={drawnAs(shape.id)}
                         onClick={() => update({ heights: shapeHeights(shape.id, bins) })}
                     >
                         {shape.label}
