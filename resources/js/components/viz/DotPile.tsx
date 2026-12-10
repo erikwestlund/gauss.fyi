@@ -268,7 +268,8 @@ interface SummaryProps {
     item: { one: string; many: string };
 }
 
-// A small table in the corner: the draws' mean and SD next to the curve's.
+// A small table in the corner: the draws' mean and SD next to the values expected in theory,
+// which are also the normal curve's.
 function SummaryPanel({ summary, format, count, item }: SummaryProps) {
     const signed = (value: number) => (value < 0 ? '−' : '') + format(Math.abs(value), 3);
     const rows: [string, (m: Moments) => string][] = [
@@ -279,7 +280,7 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
     return (
         <table className="absolute top-0 left-0 rounded-xl border-2 border-ink bg-card font-mono text-[11px] text-ink-2 tabular-nums shadow-[2px_2px_0_var(--color-ink)]">
             <caption className="sr-only">
-                Mean and standard deviation of the {item.many} shown, and of the normal curve
+                Mean and standard deviation of the {item.many} shown, and the values expected in theory
             </caption>
             <thead>
                 <tr>
@@ -288,7 +289,7 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
                         {count.toLocaleString()} {count === 1 ? item.one : item.many}
                     </th>
                     <th scope="col" className="px-2 pt-1.5 text-right font-normal text-series-2">
-                        curve
+                        expected
                     </th>
                 </tr>
             </thead>
