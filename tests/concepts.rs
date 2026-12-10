@@ -122,10 +122,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/BayesRule")
-        .equals(
-            "concept.title",
-            "How does Bayes' rule combine a base rate with new evidence?",
-        )
+        .equals("concept.title", "Updating probabilities with Bayes' rule")
         .equals("concept.position", 8)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)

@@ -123,12 +123,13 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
                     <p>
                         Amos Tversky and Daniel Kahneman used the description below in a 1974 paper on how people judge
                         probabilities <Cite id="tversky1974" />. They asked how people assess the probability that Steve
-                        has a particular occupation, such as librarian or farmer. Research they cite found that people
+                        has a particular occupation such as librarian or farmer. Research they cite found that people
                         rank the occupations by how closely Steve resembles the stereotype of each one.
                     </p>
                     <p>
-                        The description resembles the stereotype of a librarian <Cite id="kahneman2011" />. Here, Steve
-                        is either a librarian or a farmer. The following steps work out the probability of each.
+                        The description resembles the stereotype of a librarian <Cite id="kahneman2011" />. In this
+                        walkthrough Steve is either a librarian or a farmer. The following steps calculate the
+                        probability of each.
                     </p>
                 </>
             ),
@@ -166,14 +167,14 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
                         <Cite id="kahneman2011" />.
                     </p>
                     <p>
-                        The grid below starts with 10 librarians and 200 farmers, the sample in the 3Blue1Brown lesson{' '}
-                        <Cite id="sanderson2019" />. Steve is one person chosen at random from the grid. The share of
-                        librarians in the population is their base rate. Before the description is taken into account,
-                        the probability that Steve is a librarian equals this base rate. It is called the prior, written{' '}
-                        <Tex>{'P(L)'}</Tex>.
+                        The share of librarians in a population is their base rate. Before taking the description into
+                        account, the probability that a randomly chosen person is a librarian equals this base rate.
+                        This probability is the prior, written <Tex>{'P(L)'}</Tex>.
                     </p>
                     <p>
-                        Drag the divider in the grid below to change the share of librarians. “Librarians” and “Farmers”
+                        The grid below starts with 10 librarians and 200 farmers, the sample in the 3Blue1Brown lesson{' '}
+                        <Cite id="sanderson2019" />. Steve is one person chosen at random from the grid. Drag the
+                        divider in the grid below to change the share of librarians. “Librarians” and “Farmers” below
                         set the size of each group.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
@@ -196,16 +197,17 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
             body: (
                 <>
                     <p>
-                        The description is the evidence, written <Tex>E</Tex>. The share of librarians who fit the
-                        description is the probability of the evidence for a librarian, <Tex>{'P(E \\mid L)'}</Tex>.
-                        This share is called the likelihood. Farmers have their own likelihood,{' '}
-                        <Tex>{'P(E \\mid F)'}</Tex>.
+                        The description is the evidence, written <Tex>E</Tex>. In probability notation the vertical bar
+                        means “given.” The share of librarians who fit the description is therefore the probability of
+                        observing the evidence given that Steve is a librarian, <Tex>{'P(E \\mid L)'}</Tex>. This
+                        probability is the likelihood. Farmers have their own likelihood, <Tex>{'P(E \\mid F)'}</Tex>.
                     </p>
                     <p>
                         These shares are assumptions. The 3Blue1Brown lesson uses 40% of librarians and 10% of farmers
                         as an illustration <Cite id="sanderson2019" />. This page starts with the same numbers. The
-                        filled figures below fit the description. Drag the handle beside each group to change the share
-                        who fit.
+                        filled figures below represent the people who fit the description. Drag the handle beside each
+                        group in the grid below to change the share who fit. “Librarians who fit” and “Farmers who fit”
+                        below set the same shares.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`${L(`P(E \\mid L) = ${frac(fitLibrarians, librarians)} = ${state.fitLibrarians * 10}\\%`)} \\qquad ${F(`P(E \\mid F) = ${frac(fitFarmers, farmers)} = ${state.fitFarmers * 10}\\%`)}`}
@@ -227,9 +229,10 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
             body: (
                 <>
                     <p>
-                        Steve fits the description. He is one of the filled figures. The grid below fades everyone else.
-                        The probability that Steve is a librarian is now the librarians’ share of the people who fit.
-                        This updated probability is called the posterior, written <Tex>{'P(L \\mid E)'}</Tex>.
+                        Steve fits the description, so he must be one of the people represented by the filled figures.
+                        The probability that Steve is a librarian is now the librarians’ share among the people who fit.
+                        This updated probability of being a librarian given the evidence is the posterior, written{' '}
+                        <Tex>{'P(L \\mid E)'}</Tex>. The grid below fades the people who do not fit.
                     </p>
                     <p>
                         {count(fitLibrarians, 'librarian')} and {count(fitFarmers, 'farmer')} fit the description. The
@@ -261,7 +264,7 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
                         {librarians}/{people} times the likelihood {state.fitLibrarians}/10. The{' '}
                         {count(fitFarmers, 'farmer')} who {fits(fitFarmers)} {fitFarmers === 1 ? 'is' : 'are'} {people}{' '}
                         × {farmers}/{people} × {state.fitFarmers}/10. Dividing the librarians who fit by everyone who
-                        fits cancels the {people}. What remains is Bayes’ rule.
+                        fits cancels the total count of {people}, leaving Bayes’ rule.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`\\begin{aligned}
@@ -272,9 +275,10 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
                     </TintedTex>
                     <p>
                         Each prior is a width in the grid and each likelihood is a height. Each product is the area of a
-                        filled region. The 3Blue1Brown lesson calls this view thinking with area{' '}
+                        filled region. The 3Blue1Brown lesson calls this view “thinking with area”{' '}
                         <Cite id="sanderson2019" />. The posterior is the librarians’ filled area as a share of all the
-                        filled area. Drag the divider or either handle below to change the numbers in the formula.
+                        filled area. Drag the divider or either handle in the grid below to change the numbers in the
+                        formula.
                     </p>
                 </>
             ),
@@ -292,13 +296,14 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
             body: (
                 <>
                     <p>
-                        The curve below plots the posterior against the prior for the current likelihoods. The dot marks
-                        the current prior. Drag the divider in the grid to move the dot along the curve. Drag the handle
-                        beside either group to change the curve.
+                        The posterior equals the prior when both groups fit the description equally often. The evidence
+                        then favors neither group.
                     </p>
                     <p>
-                        The posterior equals the prior along the dashed line. The curve follows that line when both
-                        groups fit the description equally often. The evidence then favors neither group.
+                        The curve below plots the posterior against the prior for the current likelihoods. The dashed
+                        line marks where the posterior equals the prior. The dot marks the current prior and posterior.
+                        Drag the divider in the grid below to move the dot along the curve. Drag the handle beside
+                        either group to change the curve.
                     </p>
                 </>
             ),
@@ -364,18 +369,19 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
             body: (
                 <>
                     <p>
-                        The odds of a librarian against a farmer are the ratio of the two probabilities. The prior odds
-                        are {librarians} to {farmers}, or {textOf(priorOdds)}. The likelihood ratio divides the
-                        librarians’ likelihood by the farmers’: {state.fitLibrarians}/10 ÷ {state.fitFarmers}/10 ={' '}
-                        {textOf(likelihoodRatio)}. It says how many times as often a librarian fits the description as a
-                        farmer does.
+                        The odds of Steve being a librarian compared with a farmer equal the ratio of the two
+                        probabilities. The prior odds are {librarians} to {farmers}, or {textOf(priorOdds)}. The
+                        likelihood ratio divides the librarians’ likelihood by the farmers’ likelihood:{' '}
+                        {state.fitLibrarians}/10 ÷ {state.fitFarmers}/10 = {textOf(likelihoodRatio)}. It measures how
+                        many times as often a librarian fits the description as a farmer does.
                     </p>
                     <p>
                         The odds form of Bayes’ rule multiplies the prior odds by the likelihood ratio. The posterior
                         odds are {textOf(priorOdds)} × {textOf(likelihoodRatio)} = {textOf(posteriorOdds)}. That is the
                         same ratio as the {count(fitLibrarians, 'librarian')} to {count(fitFarmers, 'farmer')} who fit.
-                        Odds of {posteriorOdds.n} to {posteriorOdds.d} are a probability of {posteriorOdds.n}/(
-                        {posteriorOdds.n} + {posteriorOdds.d}) = {textOf(posterior)}.
+                        Odds of {posteriorOdds.n} to {posteriorOdds.d} correspond to a probability of {posteriorOdds.n}
+                        /({posteriorOdds.n} + {posteriorOdds.d}) = {textOf(posterior)}. “Librarians who fit” and
+                        “Farmers who fit” below change the likelihood ratio.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`\\begin{aligned}
@@ -399,19 +405,21 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
             body: (
                 <>
                     <p>
-                        A second fact about Steve is that he works indoors. As an illustration, this page assumes that{' '}
-                        {state.secondLibrarians * 10}% of librarians and {state.secondFarmers * 10}% of farmers work
-                        indoors. “Librarians who work indoors” and “Farmers who work indoors” below change these shares.
+                        A second piece of evidence is that Steve works indoors. This page assumes as an illustration
+                        that {state.secondLibrarians * 10}% of librarians and {state.secondFarmers * 10}% of farmers
+                        work indoors. “Librarians who work indoors” and “Farmers who work indoors” below change these
+                        shares.
                     </p>
                     <p>
-                        The posterior from the description is the prior for the second fact. Its odds of{' '}
-                        {textOf(posteriorOdds)} are multiplied by the new likelihood ratio of{' '}
-                        {textOf(counts.secondRatio)}. The result is odds of {textOf(counts.secondOdds)}. That is a
-                        probability of {textOf(counts.secondPosterior)} ({aboutPercent(counts.secondPosterior)}).
+                        The posterior from the description becomes the prior for the second piece of evidence. Its odds
+                        of {textOf(posteriorOdds)} are multiplied by the new likelihood ratio of{' '}
+                        {textOf(counts.secondRatio)}. The resulting posterior odds are {textOf(counts.secondOdds)}.
+                        Those odds correspond to a probability of {textOf(counts.secondPosterior)} (
+                        {aboutPercent(counts.secondPosterior)}).
                     </p>
                     <p>
                         This calculation assumes that librarians who fit the description are as likely to work indoors
-                        as librarians who do not. It assumes the same for farmers. This assumption is called conditional
+                        as librarians who do not. It assumes the same for farmers. This assumption is conditional
                         independence. If the two facts tend to occur together within an occupation, multiplying both
                         likelihood ratios counts some of the same evidence twice.
                     </p>
@@ -541,7 +549,7 @@ function Stage({ label, value }: { label: string; value: Fraction }) {
             <div className="flex flex-wrap justify-between gap-x-4 text-sm">
                 <h3 className="font-semibold text-ink-2">{label}</h3>
                 <span className="font-mono text-series-1">
-                    librarian: {textOf(value)} {isExact(value) ? '=' : '≈'} {percentOf(value)}
+                    Librarian: {textOf(value)} {isExact(value) ? '=' : '≈'} {percentOf(value)}
                 </span>
             </div>
             <ShareBar
