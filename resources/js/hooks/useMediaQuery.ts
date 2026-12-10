@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
+import { isDark, subscribeToTheme } from '@/lib/theme';
+
 export function useMediaQuery(query: string): boolean {
     return useSyncExternalStore(
         (onChange) => {
@@ -17,6 +19,7 @@ export function usePrefersReducedMotion(): boolean {
     return useMediaQuery('(prefers-reduced-motion: reduce)');
 }
 
+// Whether the page shows dark colors: the reader's choice, or else the system's.
 export function usePrefersDark(): boolean {
-    return useMediaQuery('(prefers-color-scheme: dark)');
+    return useSyncExternalStore(subscribeToTheme, isDark, () => false);
 }

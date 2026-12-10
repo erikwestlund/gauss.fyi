@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { ThemeSwitch } from '@/components/site/ThemeSwitch';
 import { TopicsMenu } from '@/components/site/TopicsMenu';
 import { Sketch, sketch } from '@/components/viz/rough';
 
@@ -28,6 +29,9 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                             </svg>
                             gauss.fyi
                         </Link>
+                        <div className="ml-auto">
+                            <ThemeSwitch />
+                        </div>
                     </header>
                     {children}
                 </div>

@@ -32,8 +32,31 @@
     --color-sky-ink: #f3ecdc;
 }
 
+/* Dark colors apply when the reader picks dark, or when the system is dark and
+   the reader has not picked light. The theme switch sets data-theme on <html>. */
+:root[data-theme='dark'] {
+    color-scheme: dark;
+    --color-paper: #1d1a16;
+    --color-paper-2: #2a251f;
+    --color-card: #25211c;
+    --color-ink: #efe6d6;
+    --color-ink-2: #c9bca6;
+    --color-ink-3: #9a8d78;
+    --color-rule: #3a3329;
+    --color-focus: #6da7ec;
+    --color-series-1: #3987e5;
+    --color-series-2: #d95926;
+    --color-series-3: #199e70;
+    --color-gold: #c98500;
+    --color-red: #e66767;
+    --color-pink: #d55181;
+    --color-water: #1f3346;
+    --color-sky: #111a2e;
+    --color-sky-ink: #efe6d6;
+}
+
 @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme='light']) {
         color-scheme: dark;
         --color-paper: #1d1a16;
         --color-paper-2: #2a251f;
@@ -53,6 +76,10 @@
         --color-sky: #111a2e;
         --color-sky-ink: #efe6d6;
     }
+}
+
+:root[data-theme='light'] {
+    color-scheme: light;
 }
 
 body {
