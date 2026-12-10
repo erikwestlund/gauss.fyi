@@ -27,7 +27,7 @@ interface Props {
     markers?: Marker[];
     // Mean and SD of the draws shown, set beside the normal curve's, in a corner panel.
     summary?: { sample: Moments | undefined; curve: Moments };
-    // Hide the labeled arrows, e.g. when the surrounding text already explains the figure.
+    // Hide the legend, e.g. when the surrounding text already explains the figure.
     plain?: boolean;
 }
 
@@ -38,14 +38,12 @@ export interface Marker {
 }
 
 const HEIGHT = 300;
-// Below this width the labeled arrows crowd the pile, so a legend replaces them.
-const NARROW = 520;
 // Past this many draws the pile is drawn as solid columns, one rectangle per bin.
 const MAX_DOTS = 30_000;
 const MARGIN = { top: 28, right: 12, bottom: 34, left: 12 };
 
-// A pile of dots, one per draw, stacked in bins on Canvas. A sketched axis,
-// the normal curve, and labeled arrows are drawn over it in SVG.
+// A pile of dots, one per draw, stacked in bins on Canvas. A sketched axis
+// and the normal curve are drawn over it in SVG, under a legend that names each mark.
 export function DotPile(props: Props) {
     const { values, received, shown, total, center, domain, curve, unit, digits, item, redrawKey, description } = props;
     const { markers = [], plain = false, summary } = props;
@@ -131,7 +129,6 @@ export function DotPile(props: Props) {
         [curve, shown, dotStep, binWidth, width, domain],
     );
 
-    const narrow = width < NARROW;
     const format = (value: number, places = digits) =>
         props.format
             ? props.format(value, places)
@@ -150,116 +147,121 @@ export function DotPile(props: Props) {
     };
 
     return (
-        <figure className={`relative ${narrow && !plain ? 'mb-6' : ''}`} ref={ref} style={{ height: HEIGHT }}>
-            <canvas ref={canvas} style={{ width, height: HEIGHT }} className="absolute inset-0" aria-hidden="true" />
-            <svg
-                width={width}
-                height={HEIGHT}
-                className="absolute inset-0 overflow-visible"
-                role="img"
-                aria-label={description}
-            >
-                <Sketch
-                    drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, { strokeWidth: 1.6 })}
+        <figure className="flex flex-col gap-1.5">
+            {!plain && <Legend item={item} shown={shown} latest={latest !== undefined} />}
+            <div className="relative" ref={ref} style={{ height: HEIGHT }}>
+                <canvas
+                    ref={canvas}
+                    style={{ width, height: HEIGHT }}
+                    className="absolute inset-0"
+                    aria-hidden="true"
                 />
-                {ticks.map((tick) => (
-                    <g key={tick}>
-                        <Sketch drawable={sketch.line(x(tick), base + 3, x(tick), base + 9, { strokeWidth: 1.2 })} />
-                        <text
-                            x={x(tick)}
-                            y={base + 25}
-                            textAnchor="middle"
-                            className="fill-ink-2 font-mono text-[11px]"
-                        >
-                            {tickLabel(tick)}
-                        </text>
-                    </g>
-                ))}
-                {shown >= 20 && (
-                    <Sketch
-                        drawable={sketch.curve(curvePoints, { strokeWidth: 2.6, roughness: 0.9 })}
-                        stroke="series-2"
-                    />
-                )}
-                {markers.map((marker) => (
-                    <g key={marker.label}>
-                        <Sketch
-                            drawable={sketch.line(x(marker.value), MARGIN.top - 6, x(marker.value), base + 3, {
-                                strokeWidth: 2,
-                                strokeLineDash: [6, 5],
-                            })}
-                            stroke={marker.tone}
-                        />
-                        <text
-                            x={x(marker.value) + (x(marker.value) > width * 0.6 ? -6 : 6)}
-                            y={MARGIN.top + (marker.tone === 'gold' ? 4 : 20)}
-                            textAnchor={x(marker.value) > width * 0.6 ? 'end' : 'start'}
-                            className={`${marker.tone === 'gold' ? 'fill-gold' : 'fill-ink'} font-mono text-[12px]`}
-                        >
-                            {marker.label}
-                        </text>
-                    </g>
-                ))}
-                {!plain && !narrow && (
-                    <Annotations
-                        shown={shown}
-                        curve={curve}
-                        curvePoints={curvePoints}
-                        x={x}
-                        width={width}
-                        base={base}
-                        latest={latest}
-                        latestTop={
-                            latestBin !== undefined && latestBin >= 0 && latestBin < counts.length
-                                ? base - dotStep * (counts[latestBin] - 0.5)
-                                : undefined
-                        }
-                        format={format}
-                        item={item}
-                        counts={counts}
-                        binX={binX}
-                        pileTop={pileTop}
-                        domain={domain}
-                        binWidth={binWidth}
-                    />
-                )}
-                <rect
-                    x={MARGIN.left}
-                    y={MARGIN.top}
-                    width={Math.max(0, plotWidth)}
-                    height={base - MARGIN.top}
-                    fill="transparent"
-                    onPointerMove={onPointerMove}
-                    onPointerLeave={() => setHoverBin(undefined)}
-                />
-            </svg>
-            {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
-            {narrow && !plain && shown >= 20 && (
-                <div className="absolute right-0 bottom-[-22px] left-0 flex justify-center gap-4 font-mono text-[11px]">
-                    <span className="flex items-center gap-1.5 text-series-1">
-                        <span className="inline-block size-2 rounded-full bg-series-1" aria-hidden="true" />
-                        {shown > MAX_DOTS ? `stacked ${item.many}` : `each dot is a ${item.one}`}
-                    </span>
-                    <span className="flex items-center gap-1.5 text-series-2">
-                        <span className="inline-block h-0.5 w-4 rounded-full bg-series-2" aria-hidden="true" />
-                        normal curve
-                    </span>
-                </div>
-            )}
-            {hoverBin !== undefined && (
-                <div
-                    className="pointer-events-none absolute top-0 rounded-lg border-2 border-ink bg-card px-2 py-1 font-mono text-xs text-ink"
-                    style={
-                        binX(hoverBin) > width / 2
-                            ? { right: width - binX(hoverBin) + 8 }
-                            : { left: binX(hoverBin) + 8 }
-                    }
+                <svg
+                    width={width}
+                    height={HEIGHT}
+                    className="absolute inset-0 overflow-visible"
+                    role="img"
+                    aria-label={description}
                 >
-                    {format(domain[0] + hoverBin * binWidth)}: {counts[hoverBin].toLocaleString()}{' '}
-                    {counts[hoverBin] === 1 ? item.one : item.many}
-                </div>
-            )}
+                    <Sketch
+                        drawable={sketch.line(MARGIN.left, base + 3, width - MARGIN.right, base + 3, {
+                            strokeWidth: 1.6,
+                        })}
+                    />
+                    {ticks.map((tick) => (
+                        <g key={tick}>
+                            <Sketch
+                                drawable={sketch.line(x(tick), base + 3, x(tick), base + 9, { strokeWidth: 1.2 })}
+                            />
+                            <text
+                                x={x(tick)}
+                                y={base + 25}
+                                textAnchor="middle"
+                                className="fill-ink-2 font-mono text-[11px]"
+                            >
+                                {tickLabel(tick)}
+                            </text>
+                        </g>
+                    ))}
+                    {shown >= 20 && (
+                        <Sketch
+                            drawable={sketch.curve(curvePoints, { strokeWidth: 2.6, roughness: 0.9 })}
+                            stroke="series-2"
+                        />
+                    )}
+                    {markers.map((marker) => (
+                        <g key={marker.label}>
+                            <Sketch
+                                drawable={sketch.line(x(marker.value), MARGIN.top - 6, x(marker.value), base + 3, {
+                                    strokeWidth: 2,
+                                    strokeLineDash: [6, 5],
+                                })}
+                                stroke={marker.tone}
+                            />
+                            <text
+                                x={x(marker.value) + (x(marker.value) > width * 0.6 ? -6 : 6)}
+                                y={MARGIN.top + (marker.tone === 'gold' ? 4 : 20)}
+                                textAnchor={x(marker.value) > width * 0.6 ? 'end' : 'start'}
+                                className={`${marker.tone === 'gold' ? 'fill-gold' : 'fill-ink'} font-mono text-[12px]`}
+                            >
+                                {marker.label}
+                            </text>
+                        </g>
+                    ))}
+                    <rect
+                        x={MARGIN.left}
+                        y={MARGIN.top}
+                        width={Math.max(0, plotWidth)}
+                        height={base - MARGIN.top}
+                        fill="transparent"
+                        onPointerMove={onPointerMove}
+                        onPointerLeave={() => setHoverBin(undefined)}
+                    />
+                </svg>
+                {summary && <SummaryPanel summary={summary} format={format} count={shown} item={item} />}
+                {hoverBin !== undefined && (
+                    <div
+                        className="pointer-events-none absolute top-0 rounded-lg border-2 border-ink bg-card px-2 py-1 font-mono text-xs text-ink"
+                        style={
+                            binX(hoverBin) > width / 2
+                                ? { right: width - binX(hoverBin) + 8 }
+                                : { left: binX(hoverBin) + 8 }
+                        }
+                    >
+                        {format(domain[0] + hoverBin * binWidth)}: {counts[hoverBin].toLocaleString()}{' '}
+                        {counts[hoverBin] === 1 ? item.one : item.many}
+                    </div>
+                )}
+            </div>
         </figure>
+    );
+}
+
+// Names each mark by its own glyph, in a row above the chart: the dots, the
+// normal curve once it is drawn, and the highlighted latest draw.
+function Legend({ item, shown, latest }: { item: { one: string; many: string }; shown: number; latest: boolean }) {
+    return (
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-ink-2" aria-label="Legend">
+            <li className="flex items-center gap-1.5">
+                <span className="inline-block size-2 rounded-full bg-series-1" aria-hidden="true" />
+                {shown > MAX_DOTS ? `stacked ${item.many}` : item.one}
+            </li>
+            {shown >= 20 && (
+                <li className="flex items-center gap-1.5">
+                    <span className="inline-block h-0.5 w-4 rounded-full bg-series-2" aria-hidden="true" />
+                    normal curve
+                </li>
+            )}
+            {latest && (
+                <li className="flex items-center gap-1.5">
+                    <span
+                        className="inline-block size-2.5 rounded-full border-[1.5px] border-ink bg-series-2"
+                        aria-hidden="true"
+                    />
+                    latest
+                </li>
+            )}
+        </ul>
     );
 }
 
@@ -308,140 +310,6 @@ function SummaryPanel({ summary, format, count, item }: SummaryProps) {
             </tbody>
         </table>
     );
-}
-
-interface AnnotationProps {
-    shown: number;
-    curve: { mean: number; sd: number };
-    curvePoints: [number, number][];
-    x: (value: number) => number;
-    width: number;
-    base: number;
-    latest: number | undefined;
-    latestTop: number | undefined;
-    format: (value: number) => string;
-    item: { one: string; many: string };
-    counts: Uint32Array;
-    binX: (bin: number) => number;
-    pileTop: (count: number) => number;
-    domain: [number, number];
-    binWidth: number;
-}
-
-// Short labels with hand-drawn arrows: what a dot is, which curve is the
-// normal one, and where the newest draw landed. Each label sits just above
-// the tallest dot or curve point within its own width, so it never covers data.
-const CHAR_WIDTH = 7.3;
-const LINE = 14;
-
-function Annotations(props: AnnotationProps) {
-    const { shown, curve, curvePoints, x, width, latest, latestTop, format, item, counts, binX, pileTop } = props;
-    const notes = [];
-    const placed: { x0: number; x1: number; y: number }[] = [];
-
-    // The highest point of data (dots or curve) between two x positions.
-    const clearance = (x0: number, x1: number) => {
-        let top = Infinity;
-        for (let bin = 0; bin < counts.length; bin++) {
-            const bx = binX(bin);
-            if (bx >= x0 && bx <= x1 && counts[bin] > 0) top = Math.min(top, pileTop(counts[bin]));
-        }
-        for (const [px, py] of curvePoints) if (px >= x0 && px <= x1) top = Math.min(top, py);
-
-        return top;
-    };
-
-    const place = (text: string, anchorX: number, anchor: 'start' | 'end', below: number) => {
-        const w = text.length * CHAR_WIDTH;
-        let x0 = anchor === 'start' ? anchorX : anchorX - w;
-        x0 = Math.min(Math.max(2, x0), width - w - 2);
-        let y = Math.max(LINE, Math.min(below, clearance(x0, x0 + w) - 10));
-        for (const other of placed) {
-            if (x0 < other.x1 && x0 + w > other.x0 && Math.abs(y - other.y) < LINE)
-                y = Math.max(LINE, other.y - LINE - 4);
-        }
-        placed.push({ x0, x1: x0 + w, y });
-
-        return { x0, y, w };
-    };
-
-    // Past a few hundred draws one dot is not worth pointing at.
-    if (latest !== undefined && latestTop !== undefined && shown < 200) {
-        const target = { x: x(latest), y: latestTop };
-        const text = `latest ${item.one}, ${format(latest)}`;
-        const toRight = target.x < width * 0.6;
-        const label = place(text, toRight ? target.x + 26 : target.x - 26, toRight ? 'start' : 'end', target.y - 26);
-        const from: [number, number] = [toRight ? label.x0 - 3 : label.x0 + label.w + 3, label.y - 4];
-        notes.push(
-            <g key="latest">
-                <Sketch
-                    drawable={sketch.curve([from, [(from[0] + target.x) / 2, from[1] + 6], [target.x, target.y - 6]], {
-                        strokeWidth: 1.4,
-                    })}
-                />
-                <text x={label.x0} y={label.y} className="fill-ink font-mono text-[12px]">
-                    {text}
-                </text>
-            </g>,
-        );
-    }
-
-    if (shown >= 20) {
-        const i = nearestIndex(curvePoints, x(curve.mean + 1.3 * curve.sd));
-        const at = curvePoints[i];
-        const label = place('normal curve', at[0] + 28, 'start', at[1] - 22);
-        const from: [number, number] = [label.x0 - 3, label.y - 4];
-        notes.push(
-            <g key="curve">
-                <Sketch
-                    drawable={sketch.curve([from, [(from[0] + at[0]) / 2, from[1] + 8], [at[0] + 2, at[1] - 5]], {
-                        strokeWidth: 1.6,
-                    })}
-                    stroke="series-2"
-                />
-                <text x={label.x0} y={label.y} className="fill-series-2 font-mono text-[12px]">
-                    normal curve
-                </text>
-            </g>,
-        );
-    }
-
-    if (shown >= 20) {
-        const bin = binOf(curve.mean - 1.7 * curve.sd, props.domain, props.binWidth);
-        if (bin >= 0 && bin < counts.length && counts[bin] > 0) {
-            const target = { x: binX(bin), y: pileTop(counts[bin]) };
-            const text = shown > MAX_DOTS ? `stacked ${item.many}` : `each dot is a ${item.one}`;
-            const label = place(text, target.x - 24, 'end', target.y - 26);
-            const from: [number, number] = [label.x0 + label.w * 0.75, label.y + 4];
-            notes.push(
-                <g key="dot">
-                    <Sketch
-                        drawable={sketch.curve(
-                            [from, [(from[0] + target.x) / 2 + 6, from[1] + 10], [target.x, target.y - 5]],
-                            {
-                                strokeWidth: 1.6,
-                            },
-                        )}
-                        stroke="series-1"
-                    />
-                    <text x={label.x0} y={label.y} className="fill-series-1 font-mono text-[12px]">
-                        {text}
-                    </text>
-                </g>,
-            );
-        }
-    }
-
-    return <>{notes}</>;
-}
-
-function nearestIndex(points: [number, number][], targetX: number): number {
-    let best = 0;
-    for (let i = 1; i < points.length; i++) {
-        if (Math.abs(points[i][0] - targetX) < Math.abs(points[best][0] - targetX)) best = i;
-    }
-
-    return best;
 }
 
 // The pile's horizontal layout for a chart `width` pixels wide. A figure drawn
