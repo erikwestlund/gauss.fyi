@@ -10,15 +10,34 @@ interface Topic {
 
 const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibold';
 
-// A "Topics" button fixed in the top-left corner that opens a drawer listing
-// every topic and its simulations, available on every page.
+// A "Topics" button aligned in the page header that fixes to the top-left corner
+// once the header scrolls out of view, opening a drawer listing every topic.
 export function TopicsMenu() {
     const { props, url } = usePage<{ topics?: Topic[] }>();
     const topics = props.topics ?? [];
     const [open, setOpen] = useState(false);
-    const trigger = useRef<HTMLButtonElement>(null);
+    const [scrolled, setScrolled] = useState(false);
+    const anchor = useRef<HTMLSpanElement>(null);
+    const inlineTrigger = useRef<HTMLButtonElement>(null);
+    const fixedTrigger = useRef<HTMLButtonElement>(null);
+    const scrolledRef = useRef(false);
     const close = useRef<HTMLButtonElement>(null);
     const path = url.split(/[?#]/)[0];
+
+    useEffect(() => {
+        const node = anchor.current;
+        if (!node || typeof IntersectionObserver === 'undefined') return;
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                const pastHeader = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
+                scrolledRef.current = pastHeader;
+                setScrolled(pastHeader);
+            },
+            { threshold: 0 },
+        );
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, []);
 
     useEffect(() => {
         if (!open) return;
@@ -27,32 +46,52 @@ export function TopicsMenu() {
             if (event.key === 'Escape') setOpen(false);
         };
         document.addEventListener('keydown', onKey);
-        const button = trigger.current;
         return () => {
             document.removeEventListener('keydown', onKey);
-            button?.focus();
+            (scrolledRef.current ? fixedTrigger.current : inlineTrigger.current)?.focus();
         };
     }, [open]);
 
     // Following a link closes the drawer.
     useEffect(() => setOpen(false), [path]);
 
+    const icon = (
+        <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
+            <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+    );
+
     return (
         <>
-            <button
-                ref={trigger}
-                type="button"
-                onClick={() => setOpen(true)}
-                aria-expanded={open}
-                aria-controls="topics-menu"
-                aria-label="Topics"
-                className="fixed top-2 left-2 z-40 flex items-center gap-2 p-2 text-sm font-semibold text-ink-2 hover:text-ink"
-            >
-                <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
-                    <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
-                </svg>
-                <span className="hidden 2xl:inline">Topics</span>
-            </button>
+            <span ref={anchor} className="inline-flex">
+                <button
+                    ref={inlineTrigger}
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-expanded={open}
+                    aria-controls="topics-menu"
+                    aria-hidden={scrolled || undefined}
+                    tabIndex={scrolled ? -1 : 0}
+                    className="-ml-2 flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-semibold text-ink-2 hover:text-ink"
+                >
+                    {icon}
+                    <span>Topics</span>
+                </button>
+            </span>
+
+            {scrolled && (
+                <button
+                    ref={fixedTrigger}
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    aria-expanded={open}
+                    aria-controls="topics-menu"
+                    className="fixed top-3 left-3 z-40 flex items-center gap-2 rounded-full border border-rule bg-card/95 px-3 py-1.5 text-sm font-semibold text-ink-2 shadow-sm backdrop-blur-sm hover:text-ink"
+                >
+                    {icon}
+                    <span>Topics</span>
+                </button>
+            )}
 
             {open && (
                 <div className="fixed inset-0 z-50">

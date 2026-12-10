@@ -48,7 +48,7 @@ export default function SamplingDistributions({ concept, simulation, exploration
 
     return (
         <SiteLayout>
-            <div className="flex max-w-2xl flex-col gap-3">
+            <div className="flex max-w-4xl flex-col gap-3">
                 <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
                     {concept.title}
                 </h1>
