@@ -38,7 +38,7 @@ export default function Card({ concept, simulation }: Props) {
             </div>
             <div className="flex w-[420px] flex-col gap-8 rounded-[36px] bg-card px-8 py-10 shadow-[0_20px_50px_-24px_rgba(43,33,24,0.45)] [&_svg]:h-auto">
                 {example && <ExampleIllustration id={example.id} />}
-                <ConceptIllustration />
+                <ConceptIllustration slug={concept?.slug} />
             </div>
         </div>
     );

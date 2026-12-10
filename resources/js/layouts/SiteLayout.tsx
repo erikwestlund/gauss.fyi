@@ -1,6 +1,7 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 
+import { SiteFooter } from '@/components/site/SiteFooter';
 import { ThemeSwitch } from '@/components/site/ThemeSwitch';
 import { TopicsMenu } from '@/components/site/TopicsMenu';
 import { Sketch, sketch } from '@/components/viz/rough';
@@ -34,6 +35,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                         </div>
                     </header>
                     {children}
+                    <SiteFooter />
                 </div>
             </div>
         </>

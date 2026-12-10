@@ -14,14 +14,14 @@ export default function Index({ concepts }: Props) {
     return (
         <SiteLayout>
             <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">Topics</h1>
-            <ol className="grid gap-5 md:grid-cols-2">
+            <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                 {concepts.map((concept) => (
                     <li
                         key={concept.slug}
                         className="group relative flex flex-col rounded-3xl bg-card shadow-[0_10px_30px_-18px_rgba(43,33,24,0.5)] transition-transform focus-within:-translate-y-0.5 hover:-translate-y-0.5 motion-reduce:transition-none"
                     >
                         <div className="rounded-t-3xl bg-paper-2 px-6 pt-5 pb-3">
-                            <ConceptIllustration />
+                            <ConceptIllustration slug={concept.slug} />
                         </div>
                         <div className="flex flex-1 flex-col gap-2 px-6 pt-5 pb-6">
                             <h2 className="text-xl leading-snug font-bold tracking-tight text-ink">
