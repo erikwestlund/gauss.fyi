@@ -1,7 +1,8 @@
-// Simulates draws of an additive process in chunks and streams them to the page.
+// Simulates draws in chunks and streams them to the page. A draw is either a
+// value of an additive process or the average of a sample from a population.
 //
-// Each draw depends only on (shock, k, draw index, seed), so chunks can be any
-// size and arrive in order without changing the result. A new run, or a
+// Each draw depends only on its parameters, its index, and the seed, so chunks
+// can be any size and arrive in order without changing the result. A new run, or a
 // cancel, stops the previous run at its next chunk boundary.
 import { loadStats, type Stats } from '@/lib/stats';
 import { toShockKind } from '@/lib/shock-kind';
@@ -42,9 +43,18 @@ async function run(request: RunRequest): Promise<void> {
 }
 
 function simulate(stats: Stats, request: RunRequest, start: number, count: number): Float64Array {
-    const { shock, k, scale, noiseSd, seed } = request;
+    const { source, seed } = request;
 
-    return stats.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
+    if (source.kind === 'process') {
+        const { shock, k, scale, noiseSd } = source;
+        return stats.simulate_process(toShockKind(shock), k, scale, noiseSd, start, count, seed);
+    }
+
+    const { lo, hi, weights, sampleSize, center } = source;
+    const means = stats.simulate_sample_means(lo, hi, Float64Array.from(weights), sampleSize, start, count, seed);
+    for (let i = 0; i < means.length; i++) means[i] -= center;
+
+    return means;
 }
 
 function post(message: FromWorker, transfer: Transferable[] = []): void {

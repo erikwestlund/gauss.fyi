@@ -9,9 +9,23 @@ export interface ProcessParams {
     noiseSd: number;
 }
 
-export interface RunRequest extends ProcessParams {
+// One draw: the average of `sampleSize` values from a population given as
+// weights on equal-width bins from `lo` to `hi`, minus `center`.
+export interface SampleMeanParams {
+    lo: number;
+    hi: number;
+    weights: number[];
+    sampleSize: number;
+    // Subtracted from each average, so the page's running sums stay small.
+    center: number;
+}
+
+export type DrawSource = ({ kind: 'process' } & ProcessParams) | ({ kind: 'sample-means' } & SampleMeanParams);
+
+export interface RunRequest {
     type: 'run';
     runId: number;
+    source: DrawSource;
     // Draws start .. n - 1; earlier draws are already on the page.
     start: number;
     n: number;
