@@ -90,34 +90,47 @@ const LEAD = [
     132_416, 93_581, 311_686, 25_547, 98_714, 139_734,
 ].map((count, bin) => ({ from: bin / 10, to: (bin + 1) / 10, count }));
 
-// A shape that spells LOL, as 120 heights across the axis. Each L is a tall
-// narrow stem with a low foot to its right. The O is a wide block with rounded
-// top corners. It is drawn on the current population's axis like the other shapes.
-const LOL_STEM = 0.95;
-const LOL_FOOT = 0.2;
-const O_WIDTH = 29;
-// The corners round over this many bins and drop this share of the height at the edge.
-const O_CORNER = 6;
-const O_CORNER_DROP = 0.45;
-const roundedBlock = (width: number, height: number) =>
-    Array.from({ length: width }, (_, i) => {
-        const fromEdge = Math.min(i, width - 1 - i) + 0.5;
-        if (fromEdge >= O_CORNER) return height;
-        const dx = (O_CORNER - fromEdge) / O_CORNER;
-        return height * (1 - O_CORNER_DROP * (1 - Math.sqrt(1 - dx * dx)));
-    });
-const run = (width: number, height: number) => Array.from({ length: width }, () => height);
-const LOL = [
-    ...run(9, 0),
-    ...run(7, LOL_STEM),
-    ...run(17, LOL_FOOT),
-    ...run(10, 0),
-    ...roundedBlock(O_WIDTH, LOL_STEM),
-    ...run(10, 0),
-    ...run(7, LOL_STEM),
-    ...run(17, LOL_FOOT),
-    ...run(14, 0),
+// A shape that spells LOL in bold letters across the whole axis, laid out on
+// a grid of 24 columns. Each L is a full-height stem with a low foot to its
+// right. The O is one block with rounded top corners. Column edges snap to
+// bin edges, so the letters are sharp for any number of bins.
+const LOL_COLUMNS = 24;
+const LOL_HEIGHT = 1;
+const LOL_FOOT = 0.3;
+const LOL_LETTERS: { letter: 'L' | 'O'; from: number; to: number }[] = [
+    { letter: 'L', from: 1, to: 7 },
+    { letter: 'O', from: 8, to: 16 },
+    { letter: 'L', from: 17, to: 23 },
 ];
+// The stem's share of an L's width.
+const L_STEM = 1 / 3;
+// The O's corners round over this share of its width and drop this share of its height at the edge.
+const O_CORNER = 0.3;
+const O_CORNER_DROP = 0.7;
+
+function lolHeights(bins: number): number[] {
+    const heights = Array.from({ length: bins }, () => 0);
+    const edge = (column: number) => Math.round((column * bins) / LOL_COLUMNS);
+
+    for (const { letter, from, to } of LOL_LETTERS) {
+        const start = edge(from);
+        const width = edge(to) - start;
+        const stem = Math.max(1, Math.round(width * L_STEM));
+        const corner = Math.max(1, Math.round(width * O_CORNER));
+
+        for (let i = 0; i < width; i++) {
+            if (letter === 'L') {
+                heights[start + i] = i < stem ? LOL_HEIGHT : LOL_FOOT;
+                continue;
+            }
+            const fromEdge = Math.min(i, width - 1 - i) + 0.5;
+            const dx = Math.max(0, (corner - fromEdge) / corner);
+            heights[start + i] = round(LOL_HEIGHT * (1 - O_CORNER_DROP * (1 - Math.sqrt(1 - dx * dx))));
+        }
+    }
+
+    return heights;
+}
 
 export const POPULATIONS: Population[] = [
     {
@@ -193,22 +206,8 @@ export function shapeHeights(shape: ShapeId, bins: number): number[] {
         case 'spike':
             return Array.from({ length: bins }, (_, bin) => (bin === Math.floor(bins * 0.7) ? 1 : 0));
         case 'lol':
-            return resample(LOL, bins);
+            return lolHeights(bins);
     }
-}
-
-// Averages a profile over each of `bins` equal spans, so it fits any population's bins.
-function resample(profile: number[], bins: number): number[] {
-    return Array.from({ length: bins }, (_, bin) => {
-        const from = (bin * profile.length) / bins;
-        const to = ((bin + 1) * profile.length) / bins;
-        let total = 0;
-        for (let i = Math.floor(from); i < Math.ceil(to); i++) {
-            total += profile[i] * (Math.min(to, i + 1) - Math.max(from, i));
-        }
-        const height = total / (to - from);
-        return height < MIN_HEIGHT ? 0 : round(height);
-    });
 }
 
 // Heights below this are drawn and stored as 0, so a bin is either visible or empty.
