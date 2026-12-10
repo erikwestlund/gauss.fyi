@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::str;
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule, invalid};
 
+use crate::features;
 use crate::models::{Concept, Exploration};
 
 /// Saved state larger than this is refused. Pages store a handful of controls, not data.
@@ -32,6 +33,7 @@ pub async fn store(Valid(input): Valid<NewExploration>) -> laravel::Result<Redir
         .filter(Concept::slug.eq(&input.concept_slug))
         .first_or_fail()
         .await?;
+    laravel::abort_if(!features::is_topic_enabled(&concept.slug).await?, 404)?;
     let exploration = create_with_unique_id(&concept, input.state, input.seed).await?;
 
     Ok(redirect!(show, &exploration))
@@ -39,6 +41,7 @@ pub async fn store(Valid(input): Valid<NewExploration>) -> laravel::Result<Redir
 
 pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
     let concept = Concept::find_or_fail(exploration.concept_id).await?;
+    laravel::abort_if(!features::is_topic_enabled(&concept.slug).await?, 404)?;
     // A saved exploration repeats its concept page, so search engines index the concept instead.
     head::merge(
         concept

@@ -2,7 +2,8 @@ use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
 use serde::Serialize;
 
-use crate::models::{Concept, simulation_label};
+use crate::features;
+use crate::models::simulation_label;
 
 pub struct HandleInertiaRequests;
 
@@ -22,9 +23,7 @@ struct Simulation {
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
-        let topics: Vec<Topic> = Concept::query()
-            .order_by(Concept::position.asc())
-            .get()
+        let topics: Vec<Topic> = features::visible_concepts()
             .await?
             .into_iter()
             .map(|concept| Topic {
