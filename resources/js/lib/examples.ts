@@ -91,7 +91,8 @@ export const EXAMPLES: Example[] = [
     {
         id: 'measurement',
         title: 'Measurement',
-        scenario: "A star's position: each sighting includes many small errors.",
+        scenario:
+            "Each measurement of a star's location adds up many small errors from the instrument, the air, and the observer.",
         shock: 'uniform',
         shocks: (k) => k,
         center: 0,
@@ -120,7 +121,7 @@ export const EXAMPLES: Example[] = [
     {
         id: 'genetics',
         title: 'Genetics',
-        scenario: 'Height: many genes each add or subtract a small amount.',
+        scenario: "A person's height adds up small effects from thousands of genetic variants and their environment.",
         shock: 'coin',
         shocks: (k) => 2 * k,
         center: HEIGHT.mean,
@@ -157,7 +158,7 @@ export const EXAMPLES: Example[] = [
     {
         id: 'diffusion',
         title: 'Diffusion',
-        scenario: 'Ink in water: molecules push each particle in random directions.',
+        scenario: 'Each particle of ink moves as water molecules collide with it from random directions.',
         shock: 'uniform',
         shocks: (k) => k,
         center: 0,
