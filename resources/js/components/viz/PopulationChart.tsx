@@ -13,7 +13,7 @@ interface Props {
     heights: number[];
     // Marks the population's mean μ and lists μ, σ, and the skewness.
     moments?: Moments;
-    // List the moments under the chart, not only the mean line.
+    // Also lists the moments under the chart.
     stats?: boolean;
     // Makes the chart drawable: a drag or the arrow keys change the bar heights.
     onChange?: (heights: number[]) => void;

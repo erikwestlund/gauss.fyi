@@ -85,8 +85,8 @@ const SE_HAT = tex(String.raw`s/\sqrt{n}`);
 // normal: a population the reader can redraw, one sample, several samples, the
 // mean as a sum, a pile of sample means added by hand, thousands of them, the
 // sample size, the square-root rule, and the standardized mean. Then how it
-// supports inference: one sample with μ unknown, confidence intervals, where
-// they fall short, and a poll's margin of error.
+// supports inference: one sample with μ unknown, confidence intervals, their
+// coverage in small samples, and a poll's margin of error.
 export function AveragesWalkthrough(props: Props) {
     const { state, update, run, actions } = props;
     const [sample, setSample] = useState(0);
@@ -224,7 +224,7 @@ export function AveragesWalkthrough(props: Props) {
         item: { one: 'standardized sample mean', many: 'standardized sample means' },
     };
 
-    const description = `${run.shown.toLocaleString()} sample means stacked by value, with the normal curve that has the same mean and standard deviation.`;
+    const description = `${run.shown.toLocaleString()} sample means stacked by value, with the normal curve that has mean μ and standard deviation σ/√n.`;
     const populationDescription = (of: Population, m: Shape | undefined) =>
         `The distribution of ${of.quantity.many} in the population.${m ? ` The mean is ${of.format(m.mean, of.digits)} and the standard deviation is ${of.format(m.sd, of.digits)}.` : ''}`;
 
@@ -282,7 +282,7 @@ export function AveragesWalkthrough(props: Props) {
                     mu={moments.mean}
                     span={(5 * moments.sd) / Math.sqrt(intervalSize)}
                     format={(value) => show(value)}
-                    description={`${LADDER} confidence intervals, one per sample. ${ladderHits} contain the population's mean and ${ladder.length - ladderHits} miss it.`}
+                    description={`${LADDER} confidence intervals, one per sample. ${ladderHits} contain the population's mean and ${ladder.length - ladderHits} do not.`}
                 />
             )}
             <CoverageTable
@@ -603,9 +603,9 @@ export function AveragesWalkthrough(props: Props) {
                         distribution, {tex('N(0, 1)')}. The second is a normal Q–Q plot. Each point pairs a quantile of{' '}
                         {tex('z')} with the same quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the two
                         distributions agree. With a small {N} and a skewed population the points bend away from the line
-                        in the tails. As {N} increases they move onto the line for every population. Use “Sample size”
-                        and “Population” below to compare. Both charts use at most the first {Z_CAP.toLocaleString()}{' '}
-                        sample means.
+                        in the tails. As {N} increases the points are closer to the line for every population. Use
+                        “Sample size” and “Population” below to compare. Both charts use at most the first{' '}
+                        {Z_CAP.toLocaleString()} sample means.
                     </p>
                 </>
             ),
@@ -699,11 +699,11 @@ export function AveragesWalkthrough(props: Props) {
                     <Tex className="text-[17px] text-ink">{String.raw`\bar{x} \pm 1.96 \, \dfrac{s}{\sqrt{n}}`}</Tex>
                     <p>
                         This is a 95% confidence interval. It uses only the sample. Each bar below represents the
-                        interval from one sample. Its dot marks {XBAR}. Red bars miss {MU}. The 95% describes the
-                        procedure over many samples. A single interval either contains {MU} or does not. Click “Take{' '}
-                        {LADDER} more samples” below for another set. The table counts the intervals from all{' '}
-                        {state.n.toLocaleString()} samples. With a small {N} the share is below 95%. It approaches 95%
-                        as {N} increases. Use “Sample size” below to compare 10 with 100.
+                        interval from one sample. Its dot marks {XBAR}. A red bar is an interval that does not contain{' '}
+                        {MU}. The 95% describes the procedure over many samples. A single interval either contains {MU}{' '}
+                        or does not. Click “Take {LADDER} more samples” below for another set. The table counts the
+                        intervals from all {state.n.toLocaleString()} samples. With a small {N} the share is below 95%.
+                        It approaches 95% as {N} increases. Use “Sample size” below to compare 10 with 100.
                     </p>
                 </>
             ),
@@ -723,10 +723,10 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The interval rests on two approximations. The sampling distribution of {XBAR} is close to
-                        normal. The sample's standard deviation {S} is close to {SIGMA}. Both are poor for a small
-                        sample from a skewed population. Click “Household income, n = 5” below. With the multiplier{' '}
-                        {Z_95} the share of intervals that contain {MU} is then well below 95%.
+                        The interval uses two approximations. The sampling distribution of {XBAR} is close to normal.
+                        The sample's standard deviation {S} is close to {SIGMA}. Both are poor for a small sample from a
+                        skewed population. Click “Household income, n = 5” below. With the multiplier {Z_95} the share
+                        of intervals that contain {MU} is then well below 95%.
                     </p>
                     <p>
                         A partial fix replaces {Z_95} with a larger multiplier from Student's t distribution with{' '}
@@ -766,12 +766,12 @@ export function AveragesWalkthrough(props: Props) {
                         A poll is a sample. Each answer counts as 1 if it supports a candidate and 0 if it does not. The
                         candidate's share in the poll is the sample mean of those values. The margin of sampling error
                         describes how close a poll's result is expected to be to the value in the full population. At
-                        the 95% confidence level, about 95 of 100 polls run the same way would be within the margin{' '}
+                        the 95% confidence level about 95 of 100 polls run the same way would be within the margin{' '}
                         <Cite id="mercer2016" />.
                     </p>
                     <p>
                         The margin of error is the {Z_95} standard errors on each side of the sample mean in a 95%
-                        confidence interval. When support is near 50%, the answers have an SD close to 0.5. A poll of
+                        confidence interval. When support is near 50% the answers have an SD close to 0.5. A poll of
                         1,000 people then has a standard error of 0.5 / √1,000, or{' '}
                         {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of error is{' '}
                         {marginOfError(1000)} points. This calculation assumes a simple random sample.

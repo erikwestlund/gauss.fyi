@@ -55,7 +55,7 @@ export default function SamplingDistributions({ concept, simulation, exploration
                 <p className="text-lg text-ink-2">{concept.summary}</p>
             </div>
 
-            <Stage label="Averages of samples">
+            <Stage label="Sample means">
                 <AveragesWalkthrough
                     state={state}
                     update={update}

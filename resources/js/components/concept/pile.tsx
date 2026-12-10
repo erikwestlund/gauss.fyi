@@ -1,5 +1,5 @@
 // The pile steps every walkthrough shares: a pile of draws, adding draws by
-// hand, and watching thousands arrive at a chosen speed.
+// hand, and watching thousands accumulate at a chosen speed.
 import { useEffect, useRef } from 'react';
 
 import { NumberControl } from '@/components/controls/NumberControl';
