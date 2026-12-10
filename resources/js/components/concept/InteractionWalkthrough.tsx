@@ -110,26 +110,27 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         sex <Cite id="nhanesDemographics2023" />.
                     </p>
                     <p>
-                        A regression model describes the conditional mean of an outcome. The conditional mean is the
-                        outcome's mean among people who share the same values of the predictors. Here the outcome Y is
-                        systolic pressure. X is 1 for women and 0 for men. Z is age in years. The model below has no
-                        product term.
+                        A regression model describes the conditional mean of a dependent variable (the outcome): its
+                        average among people who share the same values of the predictors. Here the outcome Y is systolic
+                        blood pressure, X is an indicator set to 1 for women and 0 for men, and Z is age in years. The
+                        model below has no product term.
                     </p>
                     <Equation>{ADDITIVE}</Equation>
                     <p>
-                        The two lines are the least-squares fit. β₁ is the slope of X: the change in the conditional
-                        mean when X increases by 1. X is either 0 or 1. β₁ is therefore the difference between women's
-                        and men's conditional means. That difference is {show(additive?.b[1], 2)} mmHg at every age and
-                        the lines are parallel.
+                        The two lines are the least-squares fit. The coefficient β₁ is the slope of X: the change in the
+                        conditional mean when X increases by 1. Because X is 1 for women and 0 for men, β₁ is the
+                        difference between women's and men's conditional means. That difference is{' '}
+                        {show(additive?.b[1], 2)} mmHg at every age, so the two lines are parallel.
                     </p>
                     <p>
                         The model also places a normal distribution with the same standard deviation (SD) around each
                         conditional mean. Use “Age (Z)” below to see the two distributions at that age.
                     </p>
                     <p>
-                        We fit the model to the participants without the survey's sample weights. The estimates describe
-                        these participants and are not national estimates. Each participant was measured once. The slope
-                        of age therefore compares people of different ages and does not follow anyone over time.
+                        We fit the model to the participants without the survey's sample weights, which adjust for
+                        survey design to represent the U.S. population. The estimates therefore describe these
+                        participants and do not represent national averages. Each participant was measured once, so the
+                        slope of age compares people of different ages and does not track individuals over time.
                     </p>
                 </>
             ),
@@ -157,13 +158,18 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             title: 'A product term lets the difference change with age',
             body: (
                 <>
-                    <p>A product term multiplies the two predictors and gives the product its own coefficient, β₃.</p>
+                    <p>
+                        A product term adds the product of the two predictors, XZ, to the model with its own coefficient
+                        β₃.
+                    </p>
                     <Equation>{PRODUCT}</Equation>
                     <p>
-                        For men X is 0 and the conditional mean is β₀ + β₂Z. For women X is 1 and the conditional mean
-                        is (β₀ + β₁) + (β₂ + β₃)Z. The slope of X is the difference between the two: β₁ + β₃Z. It
-                        changes by β₃ with each year of age. β₃ is also the difference between the women's slope of age
-                        and the men's. Two predictors interact when the slope of one depends on the value of the other.
+                        For men X is 0, so both terms containing X drop out and the conditional mean is β₀ + β₂Z. For
+                        women X is 1, so the conditional mean is β₀ + β₁ + β₂Z + β₃Z, which groups into (β₀ + β₁) + (β₂
+                        + β₃)Z. Subtracting the men's line from the women's line gives the slope of X at age Z: β₁ +
+                        β₃Z. That difference between women and men changes by β₃ with each additional year of age.
+                        Equivalently, β₃ is the difference between the age slope for women and the age slope for men.
+                        Two predictors interact when the effect of one depends on the value of the other.
                     </p>
                     <p>
                         Use “β₃” below or drag the end of the women's line to change β₃. The other three coefficients
@@ -235,22 +241,23 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             body: (
                 <>
                     <p>
-                        With a product term the slope of X is β₁ + β₃Z. β₁ is that slope when Z is 0 and at no other
-                        value. Here β₁ = {show(full?.b[1], 2)} mmHg is the difference between women's and men's
-                        conditional means at age 0. The youngest participant is {AGE_MIN}. β₁ therefore describes an age{' '}
-                        {AGE_MIN} years outside the data. It is not the difference at a typical age and it is not an
-                        average difference. In the same way β₂ = {show(full?.b[2], 3)} is the slope of age when X is 0:
-                        the slope of age for men.
+                        With a product term the slope of X is β₁ + β₃Z. The coefficient β₁ equals that slope only when Z
+                        is 0 (unless β₃ is 0). Here β₁ = {show(full?.b[1], 2)} mmHg is the difference between women's
+                        and men's conditional means at age 0. Because the youngest participant is {AGE_MIN}, β₁
+                        extrapolates {AGE_MIN} years outside the data. It describes age 0 and does not give the average
+                        difference across the sample. In the same way β₂ = {show(full?.b[2], 3)} is the slope of age
+                        when X is 0, which is the slope of age for men.
                     </p>
                     <p>
                         Use “Age (Z)” below to see the slope of X at that age. The dashed lines extend the fitted lines
                         below age {AGE_MIN}.
                     </p>
                     <p>
-                        Centering subtracts a constant from a predictor. The predictor is then 0 at a different value.
-                        The participants' mean age is {MEAN}. Use “Z” below to replace age with age − {MEAN}. β₁ becomes{' '}
-                        {show(fits?.centered.b[1], 2)} mmHg, the difference at age {MEAN}. β₀ also changes. β₂, β₃, the
-                        fitted lines, and every conditional mean stay the same.
+                        Centering subtracts a constant from a predictor so that 0 corresponds to a meaningful value
+                        inside the data. The participants' mean age is {MEAN}. Use “Z” below to replace age with age −{' '}
+                        {MEAN}. Then β₁ becomes {show(fits?.centered.b[1], 2)} mmHg, the difference between women and
+                        men at age {MEAN}. The intercept β₀ also changes, while β₂, β₃, the fitted lines, and every
+                        conditional mean stay the same.
                     </p>
                 </>
             ),
@@ -310,15 +317,19 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                 <>
                     <p>
                         A predictor whose value changes another predictor's slope is called a moderator. Age is the
-                        moderator here. The slope of X at one value of the moderator is called a simple slope{' '}
-                        <Cite id="bauer2005" />. The chart below plots the simple slope β₁ + β₃Z against age.
+                        moderator here because the blood-pressure gap between women and men changes with age. The slope
+                        of X evaluated at one value of the moderator is called a simple slope <Cite id="bauer2005" />.
+                        The chart below plots the simple slope β₁ + β₃Z against age.
                     </p>
                     <p>
-                        The coefficients are estimates. Each simple slope therefore has a standard error. Its variance
-                        is Var(β₁) + 2Z·Cov(β₁, β₃) + Z²·Var(β₃) <Cite id="bauer2005" />. The band is the 95% confidence
-                        interval of the simple slope at each age. The shaded ages are those where the interval excludes
-                        zero. Finding them is called the Johnson–Neyman technique. Their boundaries are the ages where
-                        an edge of the band crosses zero <Cite id="bauer2005" />.
+                        Because β₁ and β₃ are estimated from a sample, each simple slope has a standard error. Its
+                        variance is Var(β₁) + 2Z·Cov(β₁, β₃) + Z²·Var(β₃), where Cov(β₁, β₃) is the covariance measuring
+                        how estimation errors in β₁ and β₃ move together <Cite id="bauer2005" />. The Z² term makes the
+                        confidence band narrowest near the mean age and wider toward the extremes. The band shows the
+                        95% confidence interval of the simple slope at each age. The shaded ages are those where the
+                        interval excludes zero, indicating statistical evidence of a difference between women and men at
+                        those ages. Finding the boundary ages where the band crosses zero is called the Johnson–Neyman
+                        technique <Cite id="bauer2005" />.
                     </p>
                     <p>
                         {slopes
@@ -328,9 +339,9 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         at one age.
                     </p>
                     <p>
-                        Each interval is for one age on its own. Covering the whole line with 95% confidence takes a
-                        wider band <Cite id="bauer2005" />. The intervals treat the participants as a simple random
-                        sample and leave out the survey's sample weights.
+                        Each interval has 95% confidence at a single chosen age. Guaranteeing 95% confidence across
+                        every age on the line at once requires a wider band <Cite id="bauer2005" />. The intervals treat
+                        the participants as a simple random sample and leave out the survey's sample weights.
                     </p>
                 </>
             ),
@@ -393,8 +404,8 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     <p>
                         Each sample gives its own estimates of the coefficients. This simulation draws each person's age
                         and sex from the participants. It generates each systolic pressure from the model with the
-                        coefficients of the “Product term” step and normal errors. It then fits the model to the sample
-                        by least squares.
+                        coefficients of the “Product term” step plus random normal variation around the line. It then
+                        fits the model to the sample by least squares.
                     </p>
                     <p>
                         The charts below show two estimates from each sample. Both are in mmHg. The first is the
@@ -406,17 +417,18 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                     <p>
                         {estimates && estimates.count >= 100
                             ? `In the ${estimates.count.toLocaleString('en-US')} samples shown the SD of the second estimate is ${(estimates.change.sd / estimates.atMean.sd).toFixed(1)} times the SD of the first. `
-                            : ''}
-                        A balanced experiment with two equal groups shows the same pattern. The standard error of an
-                        interaction is roughly twice the standard error of the overall difference (the main effect).
-                        Estimating the interaction as accurately takes four times the sample size{' '}
+                            : ''}{' '}
+                        A balanced experiment with two equal groups shows the same pattern. Because an interaction
+                        measures how a difference changes across subgroups, its standard error is roughly twice the
+                        standard error of the overall difference (the main effect). Estimating the interaction with the
+                        same precision as the main effect therefore requires four times the sample size{' '}
                         <Cite id="gelman2020" />. The factor is four because the SD of an estimate{' '}
                         <Link
                             href="/concepts/sampling-distributions/averages#square-root-rule"
                             className="text-series-1 underline underline-offset-2"
                         >
                             decreases with the square root of the sample size
-                        </Link>
+                        </Link>{' '}
                         . Use “Sample size” below to change the number of people in each sample.
                     </p>
                 </>
@@ -491,35 +503,36 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             body: (
                 <>
                     <p>
-                        A logistic model describes the probability p of a yes-or-no outcome. Here the outcome is a
-                        systolic pressure of {HIGH_PRESSURE} mmHg or higher. The odds are p / (1 − p). The log-odds are
-                        the natural logarithm of the odds. The model is a straight line in the log-odds.
+                        A logistic model describes the probability p of a binary outcome, here having a systolic
+                        pressure of {HIGH_PRESSURE} mmHg or higher. Because probabilities stay between 0 and 1, logistic
+                        regression works on the log-odds scale instead. The odds are p / (1 − p) and the log-odds are
+                        the natural logarithm of the odds. The model forms a straight line on the log-odds scale.
                     </p>
                     <Equation>{LOGISTIC}</Equation>
                     <p>
-                        Age is centered at {LOGISTIC_CENTER}. γ₁ is therefore the difference in log-odds between women
-                        and men at age {LOGISTIC_CENTER}. The dots are the participants' proportions in ten-year age
+                        Age is centered at {LOGISTIC_CENTER}, so γ₁ is the difference in log-odds between women and men
+                        at age {LOGISTIC_CENTER}. The dots show the participants' observed proportions in ten-year age
                         groups. We chose the starting coefficients by hand to roughly follow the dots. They are not a
-                        fitted model. Each probability is computed exactly from the coefficients.
+                        fitted model. Each probability curve is computed directly from the coefficients.
                     </p>
                     <p>
                         Click “0” beside “γ₃” below to remove the product term. The lines on the left are then parallel:
                         the difference in log-odds is γ₁ at every age. The difference in probability on the right still
                         changes with age. A step in log-odds moves the probability most near 50% and least near 0% and
-                        100%. Two predictors can therefore interact on one scale and not on the other{' '}
-                        <Cite id="vanderweele2014" />.
+                        100%, where probabilities are compressed against the boundaries. Two predictors can therefore
+                        interact on one scale and not on the other <Cite id="vanderweele2014" />.
                     </p>
                     <p>
                         With a product term γ₃ is the change in the log-odds difference per year of age. The change in
-                        the probability difference per year is a different quantity. It can be nonzero when γ₃ is 0. It
-                        depends on age and on the other coefficients. It can have the opposite sign from γ₃{' '}
-                        <Cite id="aiNorton2003" /> <Cite id="norton2004" />. Click “0.01” beside “γ₃” and set “Age (Z)”
-                        to 35 to see opposite signs in the table.
+                        the probability difference per year is a different quantity that depends on age and on every
+                        coefficient in the model. It can be nonzero even when γ₃ is 0. It can also have the opposite
+                        sign from γ₃ <Cite id="aiNorton2003" /> <Cite id="norton2004" />. Click “0.01” beside “γ₃” and
+                        set “Age (Z)” to 35 to see opposite signs in the table.
                     </p>
                     <p>
-                        A marginal effect is the change in the probability that goes with a change in one predictor. The
-                        table lists the average marginal effect of X: the difference in probability between women and
-                        men averaged over the participants' ages.
+                        A marginal effect is the change in predicted probability produced by changing one predictor
+                        while holding the others fixed. The table lists the average marginal effect of X: the predicted
+                        difference in probability between women and men averaged over the participants' ages.
                     </p>
                 </>
             ),

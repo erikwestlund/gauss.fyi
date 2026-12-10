@@ -23,7 +23,7 @@ async fn the_linear_regression_concept_renders_its_own_page(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/LinearRegression")
-        .equals("concept.title", "What does a regression line describe?")
+        .equals("concept.title", "What is a regression line, really?")
         .equals("concept.simulations", json!(["heights"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -52,7 +52,7 @@ async fn the_heights_simulation_has_search_and_sharing_tags(app: Application) {
     app.get(HEIGHTS)
         .await
         .assert_head()
-        .title("Heights: What does a regression line describe? · gauss.fyi")
+        .title("Heights: What is a regression line, really? · gauss.fyi")
         .link("canonical", &url::to(HEIGHTS))
         .meta("og:image", &url::to("/og/linear-regression/heights.png"))
         .schema("LearningResource")

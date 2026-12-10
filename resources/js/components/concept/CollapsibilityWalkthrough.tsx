@@ -116,10 +116,10 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
             body: (
                 <>
                     <p>
-                        The odds of an outcome are the probability that it occurs divided by the probability that it
-                        does not. A probability of 20% gives odds of 0.20 / 0.80 = 0.25. Odds are close to the
-                        probability when the probability is small. They increase much faster than the probability as it
-                        approaches 100%.
+                        The odds of an outcome equal the probability that it occurs divided by the probability that it
+                        does not (its complement). A probability of 20% gives odds of 0.20 / 0.80 = 0.25, whereas a
+                        probability of 80% gives odds of 0.80 / 0.20 = 4.0. Odds are close to the probability when the
+                        probability is small. They grow much faster than the probability as it approaches 100%.
                     </p>
                     <p>
                         An odds ratio compares two groups. It is the odds in one group divided by the odds in the other.
@@ -172,11 +172,11 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                 <>
                     <p>
                         The example is a hypothetical trial from guidance by the US Food and Drug Administration (FDA){' '}
-                        <Cite id="fda2023" />. Half of the participants are biomarker-positive and half are
-                        biomarker-negative. A variable recorded for each participant besides the treatment and the
-                        outcome is called a covariate. The biomarker is the covariate here. Each participant is assigned
-                        to a new drug or a placebo at random. Both treatment groups are therefore expected to be 50%
-                        biomarker-positive. The outcome is treatment success.
+                        <Cite id="fda2023" />. Half of the participants are positive for a biomarker (a measured
+                        biological trait) and half are negative. A baseline variable recorded for each participant
+                        besides the treatment and the outcome is called a covariate. The biomarker is the covariate
+                        here. Each participant is assigned to a new drug or a placebo at random, so both treatment
+                        groups are expected to be 50% biomarker-positive. The outcome is treatment success.
                     </p>
                     <p>
                         Success is more likely for biomarker-positive participants on either treatment. Within each
@@ -227,10 +227,9 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         subgroup without confounding is called noncollapsible <Cite id="fda2023" />.
                     </p>
                     <p>
-                        Without confounding the marginal odds ratio is closer to 1 than a conditional odds ratio shared
-                        by every subgroup. The exceptions are a covariate that is unrelated to the outcome and a
-                        conditional odds ratio of exactly 1. The two odds ratios are then equal <Cite id="daniel2020" />
-                        .
+                        Without confounding the marginal odds ratio lies closer to 1 than a conditional odds ratio
+                        shared by every subgroup. The two are equal only when the covariate is unrelated to the outcome
+                        or when the conditional odds ratio is 1 <Cite id="daniel2020" /> .
                     </p>
                     <Edited published={published} />
                 </>
@@ -255,14 +254,15 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                     <p>
                         Two other measures compare the same probabilities. The risk difference is the probability of
                         success on the new drug minus the probability on the placebo. The risk ratio is the first
-                        probability divided by the second. “Risk” is the conventional name for the probability of the
-                        outcome.
+                        probability divided by the second. “Risk” is the conventional epidemiological term for the
+                        probability of the outcome, even when the outcome is favorable.
                     </p>
                     <p>
                         The pooled risk difference is the average of the subgroup risk differences weighted by the size
                         of each subgroup. The pooled risk ratio is the average of the subgroup risk ratios weighted by
-                        each subgroup's share of the successes on the placebo. A weighted average is between the values
-                        it averages. Measures with this property are called collapsible <Cite id="fda2023" />.
+                        each subgroup's share of the successes on the placebo. A weighted average always lies between
+                        the values it combines, so when every subgroup shares the same value the pooled value equals it.
+                        Measures with this property are called collapsible <Cite id="fda2023" />.
                     </p>
                     <p>
                         The chart below marks the two subgroup values and the pooled value of each measure. The pooled
@@ -298,14 +298,18 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
             body: (
                 <>
                     <p>
-                        Multiplying the odds by a factor moves a probability along a logistic curve. The horizontal axis
-                        below is that factor on a log scale. The placebo is at 1 and the new drug is at {show(orX)}. The
-                        two thin curves are the subgroups. Each is the same logistic curve shifted sideways.
+                        On the log-odds scale, multiplying the odds by a constant factor shifts a point sideways by a
+                        fixed distance. Converting log-odds into probabilities produces an S-shaped logistic curve. The
+                        horizontal axis below shows that odds multiplier on a log scale, with the placebo at 1 (no
+                        change in odds) and the new drug at {show(orX)}. The two thin curves represent the two biomarker
+                        subgroups. Because the biomarker shifts baseline log-odds by a constant amount, both subgroups
+                        follow the same logistic curve shifted sideways.
                     </p>
                     <p>
                         The probability of success in a whole treatment group is the average of the two subgroup
-                        probabilities. The thick curve is that average. It is flatter than a single logistic curve{' '}
-                        <Cite id="daniel2020" />.{' '}
+                        probabilities. The thick curve shows that average. The two subgroups sit at different positions
+                        on the logistic curve, so one rises steeply where the other is already flat. Their average
+                        therefore rises more gradually than either single logistic curve <Cite id="daniel2020" />.{' '}
                         {randomized && curves && (
                             <>
                                 The dashed curve multiplies the odds of the pooled placebo probability,{' '}
@@ -370,7 +374,8 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         The scale below marks three odds ratios. The conditional odds ratio is the value within each
                         subgroup. The marginal odds ratio compares the odds of success if every participant received the
                         new drug with the odds if every participant received the placebo. The crude odds ratio is the
-                        value in the pooled table of the two groups as treated.
+                        value in the pooled table of the two groups as treated. In a randomized trial without
+                        confounding, the crude and marginal odds ratios coincide.
                     </p>
                     <p>
                         The change from the conditional to the marginal odds ratio is noncollapsibility. It does not
@@ -442,18 +447,19 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
                         the biomarker.
                     </p>
                     <p>
-                        An estimand is the quantity that an estimate targets. The estimand of the regression on
-                        treatment alone is the marginal odds ratio, {marginal}. The estimand of the regression with the
-                        biomarker is the conditional odds ratio, {conditional}. Each histogram below shows one
-                        regression's estimates from {TRIALS.toLocaleString()} trials and marks its estimand. Neither set
-                        of estimates is biased. The two regressions estimate different quantities{' '}
-                        <Cite id="daniel2020" />.
+                        An estimand is the true population quantity that a statistical analysis aims to estimate. The
+                        estimand of the regression on treatment alone is the marginal odds ratio, {marginal}. The
+                        estimand of the regression with the biomarker is the conditional odds ratio, {conditional}. Each
+                        histogram below shows one regression's estimates from {TRIALS.toLocaleString()} trials and marks
+                        its estimand. Neither set of estimates is biased. The two regressions estimate different
+                        quantities <Cite id="daniel2020" />.
                     </p>
                     <p>
-                        Adjusting for the covariate makes the estimates less precise on the log scale and still
-                        increases the power to detect an effect <Cite id="daniel2020" />. Use “Participants per trial”
-                        below to change the size of each trial. Click “Simulate new trials” to repeat the simulation
-                        with new random numbers.
+                        Adjusting for the covariate increases the standard error of the log odds ratio, yet still
+                        increases statistical power to detect an effect. Power rises because the conditional log odds
+                        ratio sits farther from zero than the marginal one by a larger factor than the standard error
+                        grows <Cite id="daniel2020" />. Use “Participants per trial” below to change the size of each
+                        trial. Click “Simulate new trials” to repeat the simulation with new random numbers.
                     </p>
                 </>
             ),
@@ -495,16 +501,16 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
             body: (
                 <>
                     <p>
-                        Trials with time-to-event outcomes such as survival time often report a hazard ratio. The hazard
-                        ratio can also be noncollapsible <Cite id="fda2023" />. Its marginal value is closer to 1 than a
-                        conditional value shared by every subgroup <Cite id="daniel2020" />. This page does not simulate
-                        hazard ratios.
+                        Trials with time-to-event outcomes such as survival time often report a hazard ratio, which
+                        compares the instantaneous rate of events between groups. The hazard ratio can also be
+                        noncollapsible <Cite id="fda2023" />. Its marginal value is closer to 1 than a conditional value
+                        shared by every subgroup <Cite id="daniel2020" />. This page does not simulate hazard ratios.
                     </p>
                     <p>
-                        Gail, Wieand, and Piantadosi showed in 1984 that omitting a covariate changes the estimated
+                        In 1984 Gail, Wieand, and Piantadosi showed that omitting a covariate shifts the estimated
                         treatment effect in randomized experiments under certain nonlinear regression models. They
-                        described the change as bias. They found none when the regression is linear or exponential{' '}
-                        <Cite id="gail1984" />. Those two forms give the risk difference and the risk ratio{' '}
+                        described that shift as bias. They found no shift when the regression is linear or exponential{' '}
+                        <Cite id="gail1984" />. Those two forms correspond to the risk difference and the risk ratio{' '}
                         <Cite id="daniel2020" />.
                     </p>
                     <p>

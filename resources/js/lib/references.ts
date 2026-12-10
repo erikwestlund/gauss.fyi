@@ -479,6 +479,18 @@ export const REFERENCES = {
             'Interaction can be assessed on an additive scale or a multiplicative scale using risks, and the two relate to linear, log-linear, and logistic models (abstract).',
         ],
     },
+    howell1979: {
+        authors: 'Howell',
+        year: 1979,
+        title: 'Demography of the Dobe !Kung',
+        venue: 'Academic Press. Reissued by Routledge, 2017',
+        url: 'https://doi.org/10.4324/9780203793480',
+        // The 1979 edition has no DOI. The link is the Routledge reissue's; its Crossref record confirms the title.
+        verify: { text: 'Demography of the Dobe !Kung', at: 'https://api.crossref.org/works/10.4324/9780203793480' },
+        supports: [
+            "Nancy Howell's demographic study of the !Kung San of the Dobe area of the Kalahari, published in 1979 and reissued by Routledge in 2017 (title and publisher records).",
+        ],
+    },
 } satisfies Record<string, Reference>;
 
 export type ReferenceId = keyof typeof REFERENCES;

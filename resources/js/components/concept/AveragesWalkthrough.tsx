@@ -342,16 +342,17 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        A population is the full set of values in question, such as the commute time of every worker in
-                        the United States. The chart below shows how one population's values are distributed. Its mean
-                        is written {MU} and its standard deviation (SD) is written {SIGMA}. Both are listed under the
-                        chart with the skewness. Skewness measures asymmetry. It is 0 for a symmetric distribution and
-                        positive when the longer tail is on the right.
+                        A population is the entire group a study aims to describe, such as every worker in the United
+                        States. The chart below shows how one measurement, such as commute time, is distributed across
+                        that group. The population mean is written {MU} and the population standard deviation (SD), a
+                        measure of spread around the mean, is written {SIGMA}. Both appear under the chart with the
+                        skewness. Skewness measures asymmetry. It is 0 for a symmetric distribution and positive when
+                        the tail stretches farther to the right.
                     </p>
                     <PopulationCaption id={drawn.id} edited={edited} />
                     <p>
-                        Click and drag on the chart to reshape the population. Any shape works, including spikes, gaps,
-                        and a single tall tail. Click “Restore the data” below to return to the original data.
+                        Click and drag on the chart to reshape the distribution. Any shape works, including spikes,
+                        gaps, and a long tail. Click “Restore the data” below to return to the original data.
                     </p>
                 </>
             ),
@@ -374,12 +375,13 @@ export function AveragesWalkthrough(props: Props) {
             title: "A sample's mean differs from the population's mean",
             body: (
                 <p>
-                    A sample is a set of values drawn at random from the population. The number of values is the sample
-                    size, written {N}. The mean of the sample's values is the sample mean, written {XBAR}. Sample{' '}
-                    {current.number} below has {members(size)}. Each dot represents one value. Its sample mean is{' '}
-                    {show(current.average)} and {MU} is {moments ? show(moments.mean) : '…'}. This simulation draws each
-                    value independently from the population's distribution. Click “Take another sample” below to see how{' '}
-                    {XBAR} differs from sample to sample. Use “Sample size” below to change {N}.
+                    A sample is a subset drawn at random from the population. The number of values in the sample is the
+                    sample size, written {N}. Their mean is the sample mean, written {XBAR}. Sample {current.number}{' '}
+                    below has {members(size)}. Each dot represents one value. Its sample mean is {show(current.average)}{' '}
+                    and the population mean {MU} is {moments ? show(moments.mean) : '…'}. This simulation draws each
+                    value independently from the population's distribution, so one draw does not affect the next. Click
+                    “Take another sample” below to see how {XBAR} varies across samples. Use “Sample size” below to
+                    change {N}.
                 </p>
             ),
             figure: (
@@ -403,10 +405,10 @@ export function AveragesWalkthrough(props: Props) {
             title: 'The sample mean varies from sample to sample',
             body: (
                 <p>
-                    Each row below is a separate sample of {members(size)}. The dots are its values and the bar marks{' '}
-                    {XBAR}. Every sample has a different {XBAR}. The sample means vary less than the single values do
-                    because each one combines high and low values. Click “Take {ROWS} more samples” below to see another
-                    set.
+                    Each row below is a separate sample of {members(size)}. The dots show its values and the bar marks{' '}
+                    {XBAR}. Each sample produces its own {XBAR}. The sample means vary less than individual values do
+                    because high and low values within a sample tend to offset one another. Click “Take {ROWS} more
+                    samples” below to see another set.
                 </p>
             ),
             figure: (
@@ -433,21 +435,27 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The values of a sample are written {tex('X_1, X_2, \\ldots, X_n')}. The sample mean adds them
-                        and divides by {N}. Each value is an independent draw from the same population. The first topic,{' '}
+                        The values in a sample are written {tex('X_1, X_2, \\ldots, X_n')}. Each is an independent draw
+                        from the same population. The sample mean sums them and divides by {N}. Dividing a sum by a
+                        fixed number rescales the horizontal axis without changing the shape of the distribution. The
+                        first topic,{' '}
                         <Link
                             href="/concepts/normal-distributions-in-nature"
                             className="text-series-1 underline underline-offset-2"
                         >
                             Why do normal distributions show up in nature?
-                        </Link>
-                        , shows that a sum of many small independent pieces follows a distribution close to normal. A
-                        sample mean is a sum of that kind. This is the reason its distribution is close to normal.
+                        </Link>{' '}
+                        , shows that adding many independent random contributions produces a distribution close to
+                        normal. Because the sample mean is a rescaled sum of independent draws, its distribution
+                        approaches a normal distribution as {N} grows.
                     </p>
                     <p>
-                        The sum also gives the mean and the spread of {XBAR}. The expected value of a sum is the sum of
-                        the expected values. The variances of independent values add as well. Dividing a quantity by {N}{' '}
-                        divides its variance by {tex('n^2')}. The SD of {XBAR} is therefore {SE}.
+                        The sum also determines the mean and spread of {XBAR}. Adding {N} draws multiplies the expected
+                        value by {N} and dividing by {N} returns the mean of {XBAR} to the population mean. Spread adds
+                        in variance, which is the squared standard deviation. Adding {N} independent draws multiplies
+                        the variance by {N}. Because variance is in squared units, dividing the sum by {N} divides its
+                        variance by {tex('n^2')}, leaving the population variance divided by {N}. Taking the square root
+                        to return to standard deviation gives {SE}.
                     </p>
                 </>
             ),
@@ -471,10 +479,10 @@ export function AveragesWalkthrough(props: Props) {
             title: 'Add sample means to see their distribution',
             body: (
                 <p>
-                    Each dot below represents the mean {XBAR} of one sample of {members(size)}. Click “Add 1” or “Add 5”
-                    below to add several at a time. Then use the larger buttons to add more and see how the sample means
-                    are distributed. The distribution of {XBAR} over all possible samples is called the sampling
-                    distribution of the mean.
+                    Each dot below represents the mean {XBAR} of one entire sample of {members(size)}. Click “Add 1” or
+                    “Add 5” below to add one or five sample means at a time. Then use the larger buttons to add more and
+                    see how the sample means are distributed. The distribution of {XBAR} across all possible samples is
+                    called the sampling distribution of the mean.
                 </p>
             ),
             figure: stacked({ total: Math.max(HAND_SIZING, run.shown) }),
@@ -486,10 +494,10 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <p>
                     Click “Play” below to watch the sample means accumulate. Their distribution is centered on {MU}. It
-                    is narrower than the population's distribution and closer to a normal curve even when the population
-                    is far from normal. A sample mean far from {MU} needs most of a sample's values to be high or most
-                    to be low, which is rare. Use “Population” below to switch populations or go back to the first step
-                    to draw one.
+                    is narrower than the population distribution and closer to a normal curve even when the population
+                    is far from normal. A sample mean far from {MU} requires the values in a sample to fall unusually
+                    high or unusually low together, which is rare. Use “Population” below to switch datasets or return
+                    to step 1 to draw a custom distribution.
                 </p>
             ),
             figure: stacked(),
@@ -508,9 +516,9 @@ export function AveragesWalkthrough(props: Props) {
                     <p>
                         With a sample size of 1, each sample mean is a single value. The sample means then follow the
                         population's own distribution. As the sample size increases, the distribution of the sample
-                        means narrows and its shape converges to a normal distribution. The convergence of the shape is
-                        the central limit theorem. Use “Sample size” below to change the number of values in each
-                        sample.
+                        means narrows and its shape converges to a normal distribution. That convergence to a normal
+                        shape is the central limit theorem. Use “Sample size” below to change the number of values in
+                        each sample.
                     </p>
                     <p>
                         The SD of {XBAR} measures how far a typical sample mean is from {MU}. It equals {SE} and is
@@ -518,11 +526,11 @@ export function AveragesWalkthrough(props: Props) {
                     </p>
                     <p>
                         The shape converges at a known rate. The skewness of {XBAR} is the population's skewness divided
-                        by {tex('\\sqrt{n}')}. Excess kurtosis measures how heavy a distribution's tails are. It is 0
-                        for a normal distribution. The excess kurtosis of {XBAR} is the population's divided by {N}.
-                        Both go to 0 as {N} increases. Skewness approaches 0 more slowly. Four times the sample size
-                        only halves it. The table under the chart compares these expected values with the simulated
-                        sample means.
+                        by {tex('\\sqrt{n}')}. Excess kurtosis measures how often extreme values appear in the tails
+                        compared with a normal distribution, which has an excess kurtosis of 0. The excess kurtosis of{' '}
+                        {XBAR} is the population's excess kurtosis divided by {N}. Both approach 0 as {N} increases.
+                        Skewness approaches 0 more slowly. Multiplying the sample size by 4 cuts skewness only in half.
+                        The table under the chart compares these theoretical values with the simulated sample means.
                     </p>
                 </>
             ),
@@ -555,10 +563,10 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The standard error {SE} decreases with the square root of the sample size. A sample four times
-                        as large has half the standard error.{' '}
+                        The standard error {SE} shrinks in proportion to the square root of the sample size. A sample
+                        four times as large has half the standard error.{' '}
                         {moments &&
-                            `With this population the standard error is ${show(moments.sd / 2, 1)} at n = 4, ${show(moments.sd / 4, 1)} at n = 16, and ${show(moments.sd / 8, 1)} at n = 64. `}
+                            `With this population the standard error is ${show(moments.sd / 2, 1)} at n = 4, ${show(moments.sd / 4, 1)} at n = 16, and ${show(moments.sd / 8, 1)} at n = 64. `}{' '}
                         Click the 4, 16, and 64 presets under “Sample size” below and compare the SD in the corner of
                         the chart.
                     </p>
@@ -594,19 +602,21 @@ export function AveragesWalkthrough(props: Props) {
                 <>
                     <p>
                         The sampling distribution of {XBAR} has a different center and width for each population and
-                        sample size. Standardizing removes those differences. Subtracting {MU} and dividing by the
-                        standard error gives {tex('z')}. Its mean is 0 and its SD is 1 for every population and every{' '}
-                        {N}.
+                        sample size. Standardizing puts every distribution on the same scale so they can be compared
+                        directly. Subtracting {MU} from {XBAR} centers the distribution at 0 and dividing by the
+                        standard error rescales its SD to 1. The result is the standardized mean {tex('z')}, which has
+                        mean 0 and SD 1 for every population and every {N}.
                     </p>
                     <Tex className="text-[17px] text-ink">{String.raw`z = \dfrac{\bar{x} - \mu}{\sigma / \sqrt{n}}`}</Tex>
                     <p>
                         The first chart below shows the distribution of {tex('z')} with the standard normal
-                        distribution, {tex('N(0, 1)')}. The second is a normal Q–Q plot. Each point pairs a quantile of{' '}
-                        {tex('z')} with the same quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the two
-                        distributions agree. With a small {N} and a skewed population the points bend away from the line
-                        in the tails. As {N} increases the points are closer to the line for every population. Use
-                        “Sample size” and “Population” below to compare. Both charts use at most the first{' '}
-                        {Z_CAP.toLocaleString()} sample means.
+                        distribution, {tex('N(0, 1)')}. The second is a normal Q–Q plot. A quantile is the cutoff below
+                        which a given share of values falls, such as the median at 50%. Each point pairs a quantile of{' '}
+                        {tex('z')} with the matching quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the
+                        two distributions agree. With a small {N} and a skewed population the points bend away from the
+                        line at the extreme low and high ends (the tails). As {N} increases the points move closer to
+                        the line for every population. Use “Sample size” and “Population” below to compare. Both charts
+                        use at most the first {Z_CAP.toLocaleString()} sample means.
                     </p>
                 </>
             ),
@@ -649,9 +659,9 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The steps so far used {MU} and {SIGMA}, which are known here because the whole population is. A
-                        study usually observes one sample and nothing else. The sample mean {XBAR} estimates {MU}. The
-                        sample's standard deviation is written {S}. It estimates {SIGMA}.
+                        The steps so far used {MU} and {SIGMA}, which are known here because the full population is
+                        visible. Real studies usually observe only one sample. The sample mean {XBAR} estimates {MU} and
+                        the sample standard deviation {S} estimates {SIGMA}.
                     </p>
                     <Tex className="text-[17px] text-ink">
                         {String.raw`s = \sqrt{\dfrac{(X_1 - \bar{x})^2 + \cdots + (X_n - \bar{x})^2}{n - 1}}`}
@@ -661,7 +671,7 @@ export function AveragesWalkthrough(props: Props) {
                         below. Sample {sample + 1} of {members(intervalSize)} has a sample mean of {show(lone.average)}{' '}
                         and an {S} of {show(lone.sd)}. Its estimated standard error is {show(loneError, 1)}. The bar
                         marks {XBAR} plus and minus that amount. Click “Take another sample” below to see how the
-                        estimates change. A sample needs at least 2 values to have an {S}.
+                        estimates change. A sample needs at least 2 values to compute {S}.
                     </p>
                 </>
             ),
@@ -693,18 +703,21 @@ export function AveragesWalkthrough(props: Props) {
                 <>
                     <p>
                         For a large enough {N} the sampling distribution of {XBAR} is close to normal with mean {MU} and
-                        SD {SE}. In a normal distribution 95% of values are within {Z_95} SDs of the mean. About 95% of
-                        samples therefore have {XBAR} within {Z_95} standard errors of {MU}. For each of those samples
-                        the interval below contains {MU} as long as {S} is close to {SIGMA}.
+                        SD {SE}. In a normal distribution 95% of values fall within {Z_95} SDs of the mean. About 95% of
+                        samples therefore have {XBAR} within {Z_95} standard errors of {MU}. Whenever {XBAR} lies within
+                        that distance of {MU}, {MU} lies within that same distance of {XBAR}. The interval below extends
+                        that distance on each side of {XBAR} using {SE_HAT}, so it contains {MU} for about 95% of
+                        samples as long as {S} is close to {SIGMA}.
                     </p>
                     <Tex className="text-[17px] text-ink">{String.raw`\bar{x} \pm 1.96 \, \dfrac{s}{\sqrt{n}}`}</Tex>
                     <p>
                         This is a 95% confidence interval. It uses only the sample. Each bar below represents the
                         interval from one sample. Its dot marks {XBAR}. A red bar is an interval that does not contain{' '}
-                        {MU}. The 95% describes the procedure over many samples. A single interval either contains {MU}{' '}
-                        or does not. Click “Take {LADDER} more samples” below for another set. The table counts the
-                        intervals from all {state.n.toLocaleString()} samples. With a small {N} the share is below 95%.
-                        It approaches 95% as {N} increases. Use “Sample size” below to compare 10 with 100.
+                        {MU}. The 95% describes how often this procedure succeeds across repeated samples. Once a single
+                        interval is computed, {MU} is either inside it or outside it. Click “Take {LADDER} more samples”
+                        below for another set. The table counts the intervals from all {state.n.toLocaleString()}{' '}
+                        samples. With a small {N} the share containing {MU} falls below 95%. It approaches 95% as {N}{' '}
+                        increases. Use “Sample size” below to compare 10 with 100.
                     </p>
                 </>
             ),
@@ -724,18 +737,20 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The interval uses two approximations. The sampling distribution of {XBAR} is close to normal.
-                        The sample's standard deviation {S} is close to {SIGMA}. Both are poor for a small sample from a
-                        skewed population. Click “Household income, n = 5” below. With the multiplier {Z_95} the share
-                        of intervals that contain {MU} is then well below 95%.
+                        The interval relies on two approximations: that the sampling distribution of {XBAR} is close to
+                        normal and that {S} is close to {SIGMA}. Both fail for a small sample from a skewed population.
+                        Click “Household income, n = 5” below. With the multiplier {Z_95} the share of intervals
+                        containing {MU} drops well below 95%.
                     </p>
                     <p>
                         A partial fix replaces {Z_95} with a larger multiplier from Student's t distribution with{' '}
-                        {tex('n - 1')} degrees of freedom. For samples of {intervalSize.toLocaleString()} the multiplier
-                        is {tMultiplier.toFixed(3)}. It allows for the error in estimating {SIGMA} with {S}. It makes
-                        the coverage exactly 95% when the population is normal. It does not allow for skewness. Use
-                        “Multiplier” below to compare the two. Increasing {N} with “Sample size” brings the coverage of
-                        both toward 95%.
+                        {tex('n - 1')} degrees of freedom, a symmetric distribution with wider tails than the normal
+                        distribution. For samples of {intervalSize.toLocaleString()} the multiplier is{' '}
+                        {tMultiplier.toFixed(3)}. Widening the interval accounts for the extra uncertainty from
+                        estimating {SIGMA} with {S}. It makes the share of intervals containing {MU} (the coverage)
+                        exactly 95% when the population is normal. It does not account for skewness. Use “Multiplier”
+                        below to compare the two. Increasing {N} with “Sample size” brings the coverage of both toward
+                        95%.
                     </p>
                 </>
             ),
@@ -764,18 +779,19 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        A poll is a sample. Each answer counts as 1 if it supports a candidate and 0 if it does not. The
-                        candidate's share in the poll is the sample mean of those values. The margin of sampling error
-                        describes how close a poll's result is expected to be to the value in the full population. At
-                        the 95% confidence level about 95 of 100 polls run the same way would be within the margin{' '}
-                        <Cite id="mercer2016" />.
+                        A poll is a sample of respondents. Each response counts as 1 if it supports a candidate and 0 if
+                        it does not. The candidate's share in the poll is the sample mean of those 0s and 1s. The margin
+                        of sampling error measures how close a poll's result is expected to be to the share in the full
+                        population. At the 95% confidence level about 95 of 100 polls run the same way fall within the
+                        margin <Cite id="mercer2016" />.
                     </p>
                     <p>
                         The margin of error is the {Z_95} standard errors on each side of the sample mean in a 95%
-                        confidence interval. When support is near 50% the answers have an SD close to 0.5. A poll of
-                        1,000 people then has a standard error of 0.5 / √1,000, or{' '}
-                        {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of error is{' '}
-                        {marginOfError(1000)} points. This calculation assumes a simple random sample.
+                        confidence interval. When support is near 50% every 0 and 1 lies 0.5 from the mean, so the
+                        answers have an SD close to 0.5. A poll of 1,000 people then has a standard error of 0.5 /
+                        √1,000, or {(100 * standardErrorOfShare(1000)).toFixed(1)} percentage points. Its margin of
+                        error is {marginOfError(1000)} percentage points. This calculation assumes a simple random
+                        sample.
                     </p>
                 </>
             ),

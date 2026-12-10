@@ -117,8 +117,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     </p>
                     <p>
                         Each person's probability of recovery <Tex>p</Tex> comes from the logistic model below. The left
-                        side is the log-odds of recovery. The treated × age term makes the effect of treatment differ by
-                        age.
+                        side is the log-odds of recovery, which maps probabilities between 0 and 1 onto an unbounded
+                        scale. The treated × age term lets the treatment effect vary with age.
                     </p>
                     <Formula>{MODEL}</Formula>
                     <p>
@@ -190,9 +190,11 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         is the share of the {n.toLocaleString()} people with that combination.
                     </p>
                     <p>
-                        To marginalize over a variable is to sum the joint distribution over every value of that
-                        variable. The result is the marginal distribution of the variables that remain. The totals in
-                        the table's margins are the marginal distributions of recovery and of {grouping.symbol}.
+                        To marginalize over a variable is to sum the joint distribution across every value of that
+                        variable, collapsing it out of the table. The result is the marginal distribution of the
+                        remaining variables, named after the row and column totals written in the margins of a
+                        contingency table. The totals in the table's margins below are the marginal distributions of
+                        recovery and of {grouping.symbol}.
                     </p>
                     <p>
                         A conditional probability is a share within one group, such as the share of{' '}
@@ -260,8 +262,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         A logistic regression of recovery on treatment, age, sex, and treated × age is fit to the{' '}
                         {n.toLocaleString()} people. The table below lists each estimated coefficient and its standard
                         error beside the true value that generated the data. The estimates differ from the true values
-                        because the people are a random sample. The fit uses iteratively reweighted least squares and
-                        took {fit.iterations} iterations.
+                        because the people are a random sample. Because logistic regression has no closed-form solution,
+                        the fit uses an iterative algorithm (iteratively reweighted least squares) and took{' '}
+                        {fit.iterations} iterations.
                     </p>
                     <p>
                         Each coefficient is a conditional quantity. It is a difference in the log-odds of recovery
@@ -272,8 +275,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     </p>
                     <p>
                         The linear predictor <Tex>\eta</Tex> is the right side of the model computed for one person. The
-                        inverse logit function turns it into a probability. The curves below show the fitted probability
-                        of recovery at each age.
+                        inverse logit function converts that log-odds value into a probability between 0 and 1. The
+                        curves below show the fitted probability of recovery at each age.
                     </p>
                     <Formula>{String.raw`p = \frac{1}{1 + e^{-\eta}}`}</Formula>
                 </>
@@ -283,8 +286,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <CoefficientTable truth={truth} fit={fit} />
                     {!fit.converged && (
                         <p className="text-[14px] text-ink-2">
-                            The estimates were still changing after {fit.iterations} iterations. One term separates the
-                            people who recovered from those who did not.
+                            The estimates had not converged after {fit.iterations} iterations because one predictor
+                            completely separates the people who recovered from those who did not.
                         </p>
                     )}
                     <RiskCurves
@@ -310,10 +313,11 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
             body: (
                 <>
                     <p>
-                        {who} is {description}. The fitted model gives this person two predictions: the probability of
-                        recovery with treatment set to 0 and with treatment set to 1. Age and sex stay at the person's
-                        own values. The usual word for the probability of an outcome is risk. Here risk is the
-                        probability of recovery.
+                        {who} is {description}. Even though this person received only one treatment in the data, the
+                        fitted model can predict their probability of recovery under both counterfactual scenarios: with
+                        treatment set to 0 and with treatment set to 1, holding age and sex at the person's own values.
+                        The usual term for the probability of an outcome is risk, so here risk means the probability of
+                        recovery.
                     </p>
                     <p>
                         The difference between the two predictions is this person's predicted risk difference. It is
@@ -374,21 +378,23 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     <p>
                         The same two predictions are computed for every person. The average of the predictions with
                         treatment set to 1 is the marginal risk if treated. The average with treatment set to 0 is the
-                        marginal risk if untreated. Averaging over the people marginalizes over age and sex. It is the
-                        sum from step 2. Each person's age and sex has a share of 1/{n.toLocaleString()}.
+                        marginal risk if untreated. Averaging across everyone marginalizes over age and sex by giving
+                        each person's combination of age and sex a weight of 1/{n.toLocaleString()}.
                     </p>
                     <p>
                         The difference between the two marginal risks is the marginal risk difference. It equals the
                         average of the individual risk differences. Each dot below represents one person's predicted
-                        risk difference. This procedure is called g-computation. It is equivalent to standardization
-                        with the people's own distribution of age and sex as the standard <Cite id="snowden2011" />.
+                        risk difference. This predict-then-average procedure is called g-computation. It is equivalent
+                        to direct standardization using the sample's own distribution of age and sex{' '}
+                        <Cite id="snowden2011" />.
                     </p>
                     <p>
-                        An estimand is the quantity an analysis aims to estimate. The estimand here is the marginal risk
-                        difference in the population the people were sampled from. Econometrics calls the average of
-                        individual slopes the average marginal effect <Cite id="arelBundock2024" />. The marginal risk
-                        difference is the same kind of average for a treatment with two values. The marginal risk ratio
-                        and odds ratio are computed from the two marginal risks.
+                        An estimand is the true population quantity an analysis aims to estimate. The estimand here is
+                        the marginal risk difference in the population the people were sampled from. In econometrics the
+                        average of individual treatment effects (or slopes) across the sample is called the average
+                        marginal effect <Cite id="arelBundock2024" />. The marginal risk difference is the same kind of
+                        average for a binary treatment. The marginal risk ratio and odds ratio are computed from the two
+                        marginal risks.
                     </p>
                 </>
             ),
@@ -451,12 +457,15 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         the two marginal risks and is {fixed(marginal.oddsRatio, 2)}.
                     </p>
                     <p>
-                        For the risk difference the order of the two operations does not matter. The average of the
-                        individual differences equals the difference between the marginal risks. For the odds ratio and
-                        the risk ratio the order matters. The table below compares both orders. A comparison with this
-                        property is called noncollapsible <Cite id="arelBundock2024" />. Noncollapsibility is distinct
-                        from confounding <Cite id="greenland1999" />. Treatment here is assigned at random. Age and sex
-                        therefore do not confound it.
+                        For the risk difference the order of averaging and comparing does not matter. The average of
+                        individual differences equals the difference between the two marginal risks. For the risk ratio
+                        and the odds ratio the order matters because a simple average of ratios does not equal the ratio
+                        of averages <Cite id="arelBundock2024" />. The table below compares both orders. The risk ratio
+                        is still collapsible because the marginal risk ratio is a weighted average of individual risk
+                        ratios (weighted by untreated risk). The odds ratio is noncollapsible. Even when every person
+                        has the same conditional odds ratio, the marginal odds ratio lies closer to 1. Noncollapsibility
+                        is distinct from confounding <Cite id="greenland1999" />. Because treatment is assigned at
+                        random here, age and sex do not confound it.
                     </p>
                     {constant ? (
                         <p>
@@ -569,12 +578,12 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
             body: (
                 <>
                     <p>
-                        The marginal risk difference averages over the ages and sexes of the people in the data. A
-                        population with different ages has a different marginal risk difference even when the same model
-                        holds for every person.
+                        The marginal risk difference averages over the ages and sexes of the people in the data. Because
+                        the treatment effect depends on age, a population with a different age mix has a different
+                        marginal risk difference even when the same model holds for every person.
                     </p>
                     <p>
-                        Standardizing to a target population averages the same predictions with weights that reflect the
+                        Standardizing to a target population reweights those same individual predictions to match the
                         target's distribution of variables such as age and sex <Cite id="muller2014" />. Here the target
                         population differs only in age. Each person's weight is the share of the target population at
                         the person's age divided by the share of the simulated population at that age. The fitted
@@ -676,11 +685,12 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         people. Both differ from sample to sample. The estimate therefore has a sampling distribution.
                     </p>
                     <p>
-                        The bootstrap estimates that distribution from the data alone <Cite id="efron1979" />. Each
-                        bootstrap replicate draws {n.toLocaleString()} people from the data with replacement, fits the
-                        model again, and repeats the averaging in step 5. The standard deviation of the replicates
-                        estimates the standard error. The middle 95% of the replicates is a 95% percentile interval.
-                        Analyses that use g-computation often take their standard errors from the bootstrap{' '}
+                        The bootstrap estimates that sampling distribution from the observed sample alone{' '}
+                        <Cite id="efron1979" />. Each bootstrap replicate draws {n.toLocaleString()} people from the
+                        sample with replacement, so some people appear more than once and others are omitted. The model
+                        is refit to each replicate and the predictions are averaged again. The standard deviation of the
+                        replicate estimates gives the standard error. Their middle 95% forms a 95% percentile interval.
+                        Analyses that use g-computation often obtain standard errors from the bootstrap{' '}
                         <Cite id="snowden2011" />.
                     </p>
                     <p>
