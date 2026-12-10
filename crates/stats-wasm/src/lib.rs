@@ -24,7 +24,7 @@
 #![forbid(unsafe_code)]
 
 use stats_core::additive::{self, Process};
-use stats_core::{BinnedPopulation, Dist, Moments, population as binned};
+use stats_core::{BinnedPopulation, Dist, Moments, Regression, population as binned, regression as linear};
 use wasm_bindgen::prelude::*;
 
 /// Distribution families that `pdf_grid` accepts.
@@ -161,6 +161,140 @@ pub fn simulate_sample_means(
 #[wasm_bindgen]
 pub fn draw_sample(lo: f64, hi: f64, weights: &[f64], n: u32, draw_index: u32, seed: u32) -> Result<Vec<f64>, JsError> {
     Ok(sample(lo, hi, weights, n, draw_index, seed)?)
+}
+
+// Every regression export takes the same description of the data-generating
+// process: seven numbers and a flag.
+//   params = [intercept, slope, group_effect, sigma, spread_growth, x_mean, x_sd]
+//   Y = intercept + slope·x + group_effect·g + sigma·exp(spread_growth·(x − x_mean))·Z
+// With `groups`, observations alternate between g = 0 and g = 1.
+
+/// One simulated sample, a typed array per column.
+///
+/// A `#[wasm_bindgen]` struct stays in WASM memory and JS holds a handle to
+/// it. Each getter copies one column out as a `Float64Array`, and JS calls
+/// `free()` on the handle when it has the columns it needs.
+#[wasm_bindgen]
+pub struct RegressionSample {
+    x: Vec<f64>,
+    group: Vec<f64>,
+    y: Vec<f64>,
+}
+
+#[wasm_bindgen]
+impl RegressionSample {
+    #[wasm_bindgen(getter)]
+    pub fn x(&self) -> Vec<f64> {
+        self.x.clone()
+    }
+
+    /// 0 or 1 for each observation.
+    #[wasm_bindgen(getter)]
+    pub fn group(&self) -> Vec<f64> {
+        self.group.clone()
+    }
+
+    #[wasm_bindgen(getter)]
+    pub fn y(&self) -> Vec<f64> {
+        self.y.clone()
+    }
+}
+
+/// Sample `sample_index` of `n` observations. A sample of `n + 1` extends the sample of `n`.
+///
+/// JS: `regression_sample(params, false, 50, 0, 42) -> RegressionSample`
+#[wasm_bindgen]
+pub fn regression_sample(
+    params: &[f64],
+    groups: bool,
+    n: u32,
+    sample_index: u32,
+    seed: u32,
+) -> Result<RegressionSample, JsError> {
+    let sample = regression(params, groups)?.sample(n, sample_index, seed)?;
+
+    Ok(RegressionSample {
+        x: sample.x,
+        group: sample.group,
+        y: sample.y,
+    })
+}
+
+/// Least squares fits of samples `start .. start + count`, four numbers per
+/// sample: `[intercept, slope, group_effect, residual_sd, intercept, …]`.
+///
+/// Sample `i` depends only on the parameters, `n`, `i`, and `seed`, so a worker
+/// can stream any range in any chunk size and the results line up exactly.
+///
+/// JS: `regression_fits(params, false, 50, 0, 2000, 42) -> Float64Array(8000)`
+#[wasm_bindgen]
+pub fn regression_fits(
+    params: &[f64],
+    groups: bool,
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, JsError> {
+    Ok(fits(params, groups, n, start, count, seed)?)
+}
+
+/// SD of the slope estimate across samples of `n` when the spread is constant.
+#[wasm_bindgen]
+pub fn regression_slope_sd(params: &[f64], groups: bool, n: u32) -> Result<f64, JsError> {
+    Ok(slope_sd(params, groups, n)?)
+}
+
+/// Least squares estimates for data the page already has:
+/// `[intercept, slope, second_coefficient, residual_sd]`. An empty `second`
+/// fits one predictor and reports 0 for the second coefficient.
+///
+/// JS: `least_squares(midparent, daughter, height) -> Float64Array(4)`
+#[wasm_bindgen]
+pub fn least_squares(x: &[f64], second: &[f64], y: &[f64]) -> Result<Vec<f64>, JsError> {
+    Ok(fit(x, second, y)?)
+}
+
+/// Builds a validated data-generating process from the flat list JS sends.
+pub fn regression(params: &[f64], groups: bool) -> Result<Regression, BoundaryError> {
+    match *params {
+        [intercept, slope, group_effect, sigma, spread_growth, x_mean, x_sd] => Ok(Regression::new(
+            intercept,
+            slope,
+            group_effect,
+            sigma,
+            spread_growth,
+            x_mean,
+            x_sd,
+            groups,
+        )?),
+        _ => Err(BoundaryError::ParamCount {
+            expected: 7,
+            got: params.len(),
+        }),
+    }
+}
+
+pub fn fits(
+    params: &[f64],
+    groups: bool,
+    n: u32,
+    start: u32,
+    count: u32,
+    seed: u32,
+) -> Result<Vec<f64>, BoundaryError> {
+    Ok(regression(params, groups)?.fits(n, start, count, seed)?)
+}
+
+pub fn slope_sd(params: &[f64], groups: bool, n: u32) -> Result<f64, BoundaryError> {
+    Ok(regression(params, groups)?.slope_sd(n)?)
+}
+
+pub fn fit(x: &[f64], second: &[f64], y: &[f64]) -> Result<Vec<f64>, BoundaryError> {
+    let second = (!second.is_empty()).then_some(second);
+    let fit = linear::least_squares(x, second, y)?;
+
+    Ok(vec![fit.intercept, fit.slope, fit.group_effect, fit.sigma])
 }
 
 /// Builds a validated population from the table JS sends.
@@ -331,6 +465,49 @@ mod tests {
 
         assert_eq!(observations.len(), 10);
         assert!((observations.iter().sum::<f64>() / 10.0 - mean).abs() < 1e-12);
+    }
+
+    const SONS: [f64; 7] = [19.91, 0.713, 0.0, 2.3, 0.0, 69.2, 1.8];
+
+    #[test]
+    fn regressions_are_validated_at_the_boundary() {
+        assert!(regression(&SONS, false).is_ok());
+        assert_eq!(
+            regression(&SONS[..6], false),
+            Err(BoundaryError::ParamCount { expected: 7, got: 6 })
+        );
+        let mut no_spread = SONS;
+        no_spread[3] = 0.0;
+        assert!(matches!(regression(&no_spread, false), Err(BoundaryError::Invalid(_))));
+        assert!(matches!(slope_sd(&SONS, false, 3), Err(BoundaryError::Invalid(_))));
+    }
+
+    #[test]
+    fn fits_come_four_numbers_to_a_sample() {
+        let all = fits(&SONS, true, 20, 3, 50, 42).unwrap();
+
+        assert_eq!(all.len(), 200);
+        assert!(all.iter().all(|value| value.is_finite()));
+        assert_eq!(all[..4], fits(&SONS, true, 20, 3, 1, 42).unwrap()[..]);
+        assert!(matches!(
+            fits(&SONS, true, 3, 0, 10, 42),
+            Err(BoundaryError::Invalid(_))
+        ));
+    }
+
+    #[test]
+    fn a_fit_reports_zero_for_a_missing_second_predictor() {
+        let x = [1.0, 2.0, 3.0, 4.0, 5.0];
+        let g = [0.0, 1.0, 0.0, 1.0, 0.0];
+        let y = [2.0, 9.0, 6.0, 13.0, 10.0];
+
+        let one = fit(&x, &[], &y).unwrap();
+        let two = fit(&x, &g, &y).unwrap();
+
+        assert_eq!(one.len(), 4);
+        assert_eq!(one[2], 0.0);
+        assert!((two[0] - 0.0).abs() < 1e-9 && (two[1] - 2.0).abs() < 1e-9 && (two[2] - 5.0).abs() < 1e-9);
+        assert!(matches!(fit(&x, &g[..3], &y), Err(BoundaryError::Invalid(_))));
     }
 
     #[test]
