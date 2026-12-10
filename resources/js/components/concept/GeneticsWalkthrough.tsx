@@ -1,9 +1,10 @@
 import { useState } from 'react';
 
+import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { Bean, GenePairs } from '@/components/viz/GenePairs';
 import { PersonFigure } from '@/components/viz/PersonFigure';
-import { HEIGHT } from '@/lib/examples';
+import { HEIGHT, formatEffect, perCopyEffect } from '@/lib/examples';
 
 import { MathCard } from './MathCard';
 import {
@@ -19,22 +20,32 @@ import {
 import { type Step, Walkthrough } from './Walkthrough';
 import type { WalkthroughProps } from './walkthrough-props';
 
-// Height as a sum of gene effects: variants linked to height, two copies of
-// each gene, one person built gene by gene, many people, more genes, and what
-// the model leaves out.
+// How many of a person's variants to draw as beans; the rest are counted.
+const SHOWN_VARIANTS = 60;
+
+// Height as the sum of many small genetic effects plus environment, with
+// real numbers: about 12,000 variants, two copies each, and an 80% genetic share.
 export function GeneticsWalkthrough(props: WalkthroughProps) {
     const { example, state, update, run, actions } = props;
     const [person, setPerson] = useState(0);
     const go = usePileSteps(run, state, update, { hand: 3, play: 4 });
 
-    const perCopy = example.scale(state.k);
+    const variants = state.k;
+    const perCopy = perCopyEffect(variants);
     const parts = run.partsOf(person);
     const environment = parts ? parts[0] : 0;
-    const copies = parts ? Array.from(parts.subarray(1)) : [];
-    const taller = copies.filter((copy) => copy > 0).length;
-    const height = HEIGHT.mean + environment + copies.reduce((sum, copy) => sum + copy, 0);
+    const copies = parts ? parts.subarray(1) : new Float64Array(0);
+    let taller = 0;
+    for (const copy of copies) if (copy > 0) taller++;
+    const shorter = copies.length - taller;
+    const genetic = (taller - shorter) * perCopy;
+    const height = HEIGHT.mean + genetic + environment;
+
     const cm = (value: number, digits = 1) => `${value.toFixed(digits)} cm`;
     const signedCm = (value: number) => `${value >= 0 ? '+' : '−'}${cm(Math.abs(value))}`;
+    const signedEffect = (value: number) =>
+        value === 0 ? '0' : `${value > 0 ? '+' : '−'}${formatEffect(Math.abs(value))}`;
+    const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
     const description = `${run.shown} people stacked by height, with the normal curve that has the same mean and standard deviation.`;
 
     const steps: Step[] = [
@@ -43,11 +54,14 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: 'Height runs partly in families',
             body: (
                 <p>
-                    Tall parents tend to have tall children, and part of the reason is DNA. At many places in the
-                    genome, people carry slightly different versions of the DNA, called variants. At some of these
-                    places, one version is linked to being a little taller and the other to being a little shorter.
+                    Tall parents tend to have tall children, and much of the reason is DNA: in twin studies, genes
+                    account for most of the differences in height between people <Cite id="silventoinen2003" />. At many
+                    places in the genome, people carry slightly different versions of the DNA, called variants. At some
+                    of these places, one version is linked to being a little taller and the other to being a little
+                    shorter.
                 </p>
             ),
+            sources: ['silventoinen2003'],
             figure: (
                 <div className="flex flex-wrap items-center gap-8 rounded-2xl bg-paper-2 px-6 py-5">
                     <Version taller label="taller version" />
@@ -57,22 +71,24 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Two copies',
-            title: 'You carry two copies of each gene',
+            title: 'You carry two copies of each variant',
             body: (
                 <>
                     <p>
                         One copy comes from each parent, so at each place you have zero, one, or two copies of the
-                        taller version. In this simulation each taller copy adds {cm(perCopy, 2)} and each shorter copy
-                        subtracts the same amount.
+                        taller version. A 2022 study of 5.4 million people found 12,111 variants linked to height{' '}
+                        <Cite id="yengo2022" />.
                     </p>
                     <p>
-                        Real variants usually shift height by a millimeter or less, and thousands of them matter. The
-                        simulation uses fewer, larger effects so that each one is visible.
+                        This simulation uses {variants.toLocaleString()} variants. With the genetic share of height
+                        spread evenly across them, each taller copy adds {formatEffect(perCopy)} and each shorter copy
+                        subtracts the same amount.
                     </p>
                 </>
             ),
+            sources: ['yengo2022'],
             figure: (
-                <div className="flex flex-wrap gap-4 rounded-2xl bg-paper-2 px-6 py-5">
+                <div className="flex flex-wrap gap-6 rounded-2xl bg-paper-2 px-6 py-5">
                     {[0, 1, 2].map((tallerCopies) => (
                         <div key={tallerCopies} className="flex flex-col items-center gap-2">
                             <div className="flex gap-1">
@@ -80,7 +96,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                                 <Bean taller={tallerCopies === 2} size="lg" />
                             </div>
                             <span className="font-mono text-xs text-ink-2">
-                                {tallerCopies} taller: {signedCm((2 * tallerCopies - 2) * perCopy)}
+                                {tallerCopies} taller: {signedEffect((2 * tallerCopies - 2) * perCopy)}
                             </span>
                         </div>
                     ))}
@@ -89,25 +105,30 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'One person',
-            title: 'One person, gene by gene',
+            title: 'One person, variant by variant',
             body: (
                 <>
                     <p>
-                        Person {person + 1} carries {taller} taller and {copies.length - taller} shorter copies across{' '}
-                        {state.k} {state.k === 1 ? 'gene' : 'genes'}. Their environment, such as nutrition and health in
-                        childhood, adds {signedCm(environment)}. Together that makes {cm(height, 0)}.
+                        Person {person + 1} carries {plural(taller, 'taller copy', 'taller copies')} and{' '}
+                        {plural(shorter, 'shorter copy', 'shorter copies')} across{' '}
+                        {plural(variants, 'variant', 'variants')}. The difference of{' '}
+                        {Math.abs(taller - shorter).toLocaleString()} copies adds {signedCm(genetic)}. Their
+                        environment, such as nutrition and health in childhood, adds {signedCm(environment)}. Together
+                        that makes {cm(height, 0)}.
                     </p>
-                    <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
+                    <Tex className="text-[17px] text-ink">{example.formula(variants)}</Tex>
                 </>
             ),
             figure: (
                 <div className="flex flex-wrap items-end gap-6">
                     <PersonFigure height={height} average={HEIGHT.mean} />
-                    <div className="flex max-w-md min-w-[14rem] flex-1 flex-col gap-2">
+                    <div className="flex max-w-xl min-w-[14rem] flex-1 flex-col gap-2">
                         <h3 className="text-sm font-semibold text-ink-2">
-                            Their {state.k} {state.k === 1 ? 'gene' : 'genes'}
+                            {variants > SHOWN_VARIANTS
+                                ? `Their first ${SHOWN_VARIANTS} of ${variants.toLocaleString()} variants`
+                                : `Their ${plural(variants, 'variant', 'variants')}`}
                         </h3>
-                        <GenePairs copies={copies} />
+                        <GenePairs copies={Array.from(copies.subarray(0, 2 * SHOWN_VARIANTS))} />
                     </div>
                 </div>
             ),
@@ -135,21 +156,22 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Press Play. Most people end up near the average, because their taller and shorter copies roughly
-                    balance. Very tall or very short people need most of their copies to point the same way, and that is
-                    rare.
+                    balance. A very tall or very short person needs far more copies of one kind than the other, and that
+                    is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
             controls: <PlayControls {...props} />,
         },
         {
-            label: 'More genes',
-            title: 'More genes bring the pile closer to the normal curve',
+            label: 'Fewer variants',
+            title: 'What if height depended on fewer variants?',
             body: (
                 <p>
-                    With one gene, people fall into three groups: zero, one, or two taller copies. The environment blurs
-                    each group a little. With a few genes the pile is lumpy. With twenty or more it closely follows the
-                    normal curve. The total spread stays the same here, so only the shape changes.
+                    Real height depends on thousands of variants. To see why that matters, give the model fewer. With
+                    one variant, people fall into three groups: zero, one, or two taller copies, each blurred a little
+                    by the environment. With ten the pile is still lumpy. With hundreds or more it follows the normal
+                    curve. The total spread stays the same here, so only the shape changes.
                 </p>
             ),
             figure: (
@@ -157,7 +179,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     <PileFigure {...props} description={description} />
                     <MathCard
                         example={example}
-                        k={state.k}
+                        k={variants}
                         theory={run.theory}
                         sample={run.sample}
                         format={(value) => run.format(value, example.digits + 1)}
@@ -186,24 +208,26 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        Real height involves thousands of variants. A 2022 study of more than five million people found
-                        about 12,000 that together account for roughly 40% of the variation in height among people of
-                        European ancestry.
+                        The 12,111 variants found in the 2022 study account for about 40% of the variation in height
+                        among people of European ancestry <Cite id="yengo2022" />. Twin studies put the genetic share
+                        higher: between 68% and 84% for women across eight countries <Cite id="silventoinen2003" />.
+                        This model assumes an 80% genetic share, spread evenly across its variants, and gives every
+                        variant the same effect and the same 50% chance of each version. Real variants differ in both.
                     </p>
                     <p>
-                        Twin studies put the heritability of height at about 80% in well-fed populations. The rest comes
-                        from the environment, especially nutrition and health in childhood. Average heights in many
-                        countries rose by several centimeters during the 20th century as diets improved.
+                        Average height also follows living conditions. Over the century studied, women in South Korea
+                        became about 20 cm taller on average, while height changed little in some other countries{' '}
+                        <Cite id="ncdrisc2016" />.
                     </p>
                     <p>
-                        The model gives every variant the same effect and assumes effects simply add up. Real effects
-                        differ in size, but adding them up is a reasonable approximation for height. The model also
-                        covers one sex. Men are on average about 13 cm taller than women, so a mixed population is a
-                        blend of two overlapping bell curves. The numbers here (a mean of {HEIGHT.mean} cm and a
-                        standard deviation of {HEIGHT.sd} cm, as for adult women in some populations) are illustrative.
+                        The model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
+                        Netherlands, and men 177 cm and 184 cm <Cite id="silventoinen2003" />, so a population of men
+                        and women together is a blend of two overlapping bell curves. Here the mean is {HEIGHT.mean} cm,
+                        as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling choice.
                     </p>
                 </>
             ),
+            sources: ['yengo2022', 'silventoinen2003', 'ncdrisc2016'],
             figure: <PileFigure {...props} plain description={description} />,
         },
     ];

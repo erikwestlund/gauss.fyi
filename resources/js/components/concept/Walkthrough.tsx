@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 
+import { SourceList } from '@/components/cite/Cite';
+import type { ReferenceId } from '@/lib/references';
+
 export interface Step {
     // Short name for the step list, e.g. "One sighting".
     label: string;
@@ -7,6 +10,8 @@ export interface Step {
     body: ReactNode;
     figure: ReactNode;
     controls?: ReactNode;
+    // Sources for the step's claims, listed under its text.
+    sources?: ReferenceId[];
 }
 
 interface Props {
@@ -68,6 +73,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
                     <div className="flex max-w-2xl flex-col gap-2 text-[16px] leading-relaxed text-ink-2">
                         {step.body}
                     </div>
+                    {step.sources && step.sources.length > 0 && <SourceList ids={step.sources} />}
                 </div>
                 {step.controls && <div className="flex flex-wrap items-center gap-2.5">{step.controls}</div>}
                 {step.figure}

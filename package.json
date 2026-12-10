@@ -17,7 +17,8 @@
         "types:check": "tsc --noEmit",
         "precheck": "npm run build:wasm:dev",
         "check": "vp check",
-        "check:fix": "vp check --fix"
+        "check:fix": "vp check --fix",
+        "refs:check": "node --experimental-strip-types --no-warnings .agents/skills/citations/scripts/verify-references.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.8.0",

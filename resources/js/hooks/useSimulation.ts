@@ -86,9 +86,11 @@ export function useSimulation({ shock, k, scale, noiseSd, n, seed }: SimulationC
         instance.onerror = (event) =>
             publish({ done: true, error: event.message || 'The simulation worker failed to load.' });
 
-        // About two million shocks per chunk: small runs arrive in one message, and
-        // a million draws do not mean thousands of re-renders.
-        const chunkSize = Math.min(200_000, Math.max(500, Math.round(2_000_000 / Math.max(1, k))));
+        // About two million shocks' worth of work per chunk: small runs arrive in one
+        // message, and a million draws do not mean thousands of re-renders. Coin
+        // shocks are read 64 at a time, so each costs about 1/64 as much.
+        const cost = shock === 'coin' ? Math.max(1, k / 64) : Math.max(1, k);
+        const chunkSize = Math.min(200_000, Math.max(500, Math.round(2_000_000 / cost)));
         send(instance, { type: 'run', runId: id, shock, k, scale, noiseSd, start, n, seed, chunkSize });
 
         return () => send(instance, { type: 'cancel', runId: id });

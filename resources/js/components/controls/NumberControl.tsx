@@ -27,7 +27,7 @@ export function NumberControl(props: Props) {
 
     const toPosition = (v: number) => (log ? Math.round((LOG_STOPS * Math.log10(v / min)) / Math.log10(max / min)) : v);
     const fromPosition = (position: number) =>
-        log ? clamp(roundTwo(min * (max / min) ** (position / LOG_STOPS)), min, max) : position;
+        log ? clamp(Math.round(roundTwo(min * (max / min) ** (position / LOG_STOPS))), min, max) : position;
     const set = (v: number) => onChange(clamp(v, min, max));
     const iconButton =
         'grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card font-mono text-base leading-none text-ink disabled:cursor-not-allowed disabled:opacity-40';

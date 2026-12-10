@@ -43,7 +43,8 @@ export function useExampleRun(
 
     const simulation = useSimulation({
         shock: example.shock,
-        k: state.k,
+        // The engine's k counts shocks: two per gene in the genetics example.
+        k: shocks,
         scale,
         noiseSd: example.noiseSd,
         n: state.n,

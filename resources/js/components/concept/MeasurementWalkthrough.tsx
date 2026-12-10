@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { SkyRuler } from '@/components/viz/SkyRuler';
 import { ERROR_SOURCES } from '@/lib/examples';
@@ -71,13 +72,14 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                 <>
                     <p>
                         In 1837 the engineer Gotthilf Hagen proposed that every measurement error is the sum of many
-                        small, independent errors. Here, {state.k} sources each push the sighting by up to 0.5″ in
-                        either direction, with every amount equally likely. Some push right and some push left, so they
-                        partly cancel.
+                        small, independent errors <Cite id="hald1998" />. Here, {state.k} sources each push the sighting
+                        by up to 0.5″ in either direction, with every amount equally likely. Some push right and some
+                        push left, so they partly cancel.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
             ),
+            sources: ['hald1998'],
             figure: <SkyRuler sighting={current} sources={ERROR_SOURCES} breakdown />,
             controls: nextSighting,
         },
@@ -151,13 +153,13 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                     <p>
                         In 1801 Giuseppe Piazzi found the dwarf planet Ceres and then lost it behind the Sun. Carl
                         Friedrich Gauss, then 24, used Piazzi's few imperfect sightings to compute its orbit.
-                        Astronomers found Ceres again close to where he predicted.
+                        Astronomers found Ceres again close to where he predicted <Cite id="teets1999" />.
                     </p>
                     <p>
                         In 1809 Gauss published the method. He tied the normal curve to measurement error. The normal
                         curve is the error curve under which the average of many sightings is the most likely true
                         position. That is why the normal distribution is also called the Gaussian distribution. Abraham
-                        de Moivre had found the same curve in 1733 from counts of coin flips.
+                        de Moivre had found the same curve in 1733 from counts of coin flips <Cite id="hald1998" />.
                     </p>
                     {run.sample && run.theory && (
                         <p>
@@ -168,6 +170,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                     )}
                 </>
             ),
+            sources: ['teets1999', 'hald1998'],
             figure: (
                 <PileFigure
                     {...props}

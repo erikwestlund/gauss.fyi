@@ -43,15 +43,26 @@ export interface Example {
     rules: (k: number) => string[];
 }
 
-// Illustrative heights for adult women in one population: a mean of 164 cm and
-// an SD of 7 cm, about 80% of the variance genetic (twin-study heritability in
-// well-nourished populations) and 20% environmental.
+// Height for adult women: a mean of 163 cm (women in Italy, silventoinen2003),
+// an SD of 7 cm (a modeling choice), 80% of the variance genetic (within the
+// 68–84% twin-study range for women, silventoinen2003) and 20% environmental,
+// spread over about 12,000 variants (12,111 mapped by yengo2022).
 export const HEIGHT = {
-    mean: 164,
+    mean: 163,
     sd: 7,
     geneticSd: 7 * Math.sqrt(0.8),
     environmentSd: 7 * Math.sqrt(0.2),
+    variants: 12_000,
 };
+
+// How much one copy of one variant shifts height, in cm, when k variants
+// share the genetic variance equally: 2k copies, each ±s, so 2k·s² = geneticSd².
+export const perCopyEffect = (k: number) => HEIGHT.geneticSd / Math.sqrt(2 * k);
+
+// Effects under a centimeter read better in millimeters.
+export function formatEffect(cm: number): string {
+    return cm < 1 ? `${(cm * 10).toFixed(cm < 0.1 ? 2 : 1)} mm` : `${cm.toFixed(2)} cm`;
+}
 
 export interface Axis {
     domain: [number, number];
@@ -113,12 +124,19 @@ export const EXAMPLES: Example[] = [
         shock: 'coin',
         shocks: (k) => 2 * k,
         center: HEIGHT.mean,
-        scale: (k) => HEIGHT.geneticSd / Math.sqrt(2 * k),
+        scale: perCopyEffect,
         noiseSd: HEIGHT.environmentSd,
         unit: 'cm',
         digits: 0,
         axis: fixedAxis([130, 200]),
-        k: { label: 'Genes', min: 1, max: 500, default: 20, presets: [1, 2, 5, 20, 100, 500] },
+        k: {
+            label: 'Variants',
+            min: 1,
+            max: 25_000,
+            default: HEIGHT.variants,
+            log: true,
+            presets: [1, 2, 10, 100, 1000, HEIGHT.variants],
+        },
         n: {
             label: 'People',
             min: 1000,
@@ -128,11 +146,11 @@ export const EXAMPLES: Example[] = [
             presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
         },
         item: { one: 'person', many: 'people' },
-        part: { one: 'gene', many: 'genes' },
+        part: { one: 'variant', many: 'variants' },
         formula: (k) =>
-            String.raw`\text{height} = ${HEIGHT.mean} + \text{gene}_1 + \cdots + \text{gene}_{${k}} + \text{environment}`,
+            String.raw`\text{height} = ${HEIGHT.mean} + \text{variant}_1 + \cdots + \text{variant}_{${k.toLocaleString()}} + \text{environment}`,
         rules: (k) => [
-            `Each copy of a gene adds or subtracts ${(HEIGHT.geneticSd / Math.sqrt(2 * k)).toFixed(2)} cm with equal chance.`,
+            `Each copy of a variant adds or subtracts ${formatEffect(perCopyEffect(k))} with equal chance.`,
             `Environment adds normal variation with a standard deviation of ${HEIGHT.environmentSd.toFixed(1)} cm.`,
         ],
     },

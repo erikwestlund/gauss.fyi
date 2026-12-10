@@ -47,3 +47,4 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 - `inertia-frontend` — Building Inertia v3 + React + TypeScript pages, forms, shared props, and Vite Plus assets.
 - `upgrading-laravel-rust` — Upgrading `laravel-rust` to the latest release and applying applicable changes from the bundled `docs/upgrade.md`.
 - `writing` — Reviewing reader-facing text with Gemini 4 Neon against Erik's writing rules and the project's style. Run it after a substantial batch of writing, not after every edit.
+- `citations` — Citing, linking, and verifying every factual claim through `resources/js/lib/references.ts`. Always cite, always link, always verify (`npm run refs:check`).

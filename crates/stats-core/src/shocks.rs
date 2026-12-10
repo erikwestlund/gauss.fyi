@@ -1,8 +1,11 @@
 //! The random shocks that additive processes sum.
 //!
-//! Every shock consumes exactly two uniforms and maps them through an inverse
-//! CDF. Switching the shock kind therefore transforms the same underlying
-//! randomness, so a reader sees the shape change rather than a fresh sample.
+//! Every continuous shock consumes exactly two uniforms and maps them through
+//! an inverse CDF. Switching between continuous kinds therefore transforms the
+//! same underlying randomness, so a reader sees the shape change rather than a
+//! fresh sample. Coin shocks are the exception: a draw of many coins reads 64
+//! flips per random word (see `additive`), because realistic genetics needs
+//! tens of thousands per draw.
 
 use statrs::distribution::{Continuous, ContinuousCDF, Normal};
 

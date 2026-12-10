@@ -10,7 +10,7 @@
 //!   (one more shock) keeps every earlier value.
 
 use rand::distr::Open01;
-use rand::{RngExt, SeedableRng};
+use rand::{Rng, RngExt, SeedableRng};
 use rand_pcg::Pcg64Mcg;
 
 /// The generator for one draw of a seeded simulation.
@@ -26,6 +26,11 @@ impl DrawRng {
     /// A uniform number strictly between 0 and 1, safe for inverse CDFs and logarithms.
     pub fn uniform(&mut self) -> f64 {
         self.0.sample(Open01)
+    }
+
+    /// 64 independent fair coin flips, one per bit.
+    pub fn coins(&mut self) -> u64 {
+        self.0.next_u64()
     }
 }
 

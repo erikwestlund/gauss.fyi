@@ -130,6 +130,7 @@ export function KControl({ example, state, update }: Omit<ControlProps, 'run'>) 
             value={state.k}
             min={example.k.min}
             max={example.k.max}
+            log={example.k.log}
             presets={example.k.presets}
             onChange={(k) => update({ k })}
         />

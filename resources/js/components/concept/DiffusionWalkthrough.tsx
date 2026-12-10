@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 
+import { Cite } from '@/components/cite/Cite';
 import { Tex } from '@/components/math/Tex';
 import { InkTank } from '@/components/viz/InkTank';
 import { WalkTrace } from '@/components/viz/WalkTrace';
@@ -211,16 +212,18 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                 <>
                     <p>
                         In 1827 the botanist Robert Brown watched tiny particles from pollen grains jiggle in water
-                        under a microscope. Nothing seemed to push them, and the motion never stopped.
+                        under a microscope. Nothing seemed to push them, and the motion never stopped{' '}
+                        <Cite id="brown1828" />.
                     </p>
                     <p>
                         In 1905 Albert Einstein explained the jiggling as the result of countless collisions with water
-                        molecules, and he predicted that the spread would grow with the square root of time. Around 1908
-                        Jean Perrin confirmed the prediction in experiments, which helped settle that atoms and
-                        molecules are real.
+                        molecules, and he predicted that the spread would grow with the square root of time{' '}
+                        <Cite id="einstein1905" />. In 1908 Jean Perrin confirmed Einstein's explanation in experiments{' '}
+                        <Cite id="perrinNobel" />.
                     </p>
                 </>
             ),
+            sources: ['brown1828', 'einstein1905', 'perrinNobel'],
             figure: <PileFigure {...props} plain description={description} />,
         },
     ];

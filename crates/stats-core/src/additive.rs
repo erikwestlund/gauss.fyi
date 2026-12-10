@@ -15,7 +15,8 @@ use crate::rng::DrawRng;
 use crate::shocks::{Moments, ShockKind};
 use crate::{Error, Result, finite, positive};
 
-pub const MAX_SHOCKS: u32 = 1_000;
+// Large enough for realistic genetics: about 12,000 variants, two copies each.
+pub const MAX_SHOCKS: u32 = 50_000;
 pub const MAX_DRAWS_PER_CALL: u32 = 1_000_000;
 
 /// The recipe for one draw.
@@ -75,10 +76,34 @@ impl Process {
     }
 
     fn value(&self, draw_index: u32, seed: u32) -> f64 {
+        if self.kind == ShockKind::Coin {
+            return self.coin_value(draw_index, seed);
+        }
+
         let mut value = 0.0;
         self.fold(draw_index, seed, |part| value += part);
 
         value
+    }
+
+    // Coin shocks read 64 flips from each random word and count the heads, so
+    // 24,000 gene copies cost 375 words instead of 48,000 uniforms. The flips
+    // are the same ones `fold` reports, in the same order.
+    fn coin_value(&self, draw_index: u32, seed: u32) -> f64 {
+        let mut rng = DrawRng::new(seed, draw_index);
+        let noise = self.noise_sd * standard_normal().inverse_cdf(rng.uniform());
+
+        let mut heads = 0_u32;
+        let mut left = self.k;
+        while left > 0 {
+            let take = left.min(64);
+            let word = rng.coins();
+            let mask = if take == 64 { u64::MAX } else { (1_u64 << take) - 1 };
+            heads += (word & mask).count_ones();
+            left -= take;
+        }
+
+        noise + self.scale * (2.0 * f64::from(heads) - f64::from(self.k))
     }
 
     // The noise always uses the draw's first uniform, so changing `k` or the
@@ -87,6 +112,18 @@ impl Process {
         let mut rng = DrawRng::new(seed, draw_index);
         let z = standard_normal().inverse_cdf(rng.uniform());
         visit(self.noise_sd * z);
+
+        if self.kind == ShockKind::Coin {
+            let mut word = 0_u64;
+            for i in 0..self.k {
+                if i % 64 == 0 {
+                    word = rng.coins();
+                }
+                let heads = (word >> (i % 64)) & 1 == 1;
+                visit(if heads { self.scale } else { -self.scale });
+            }
+            return;
+        }
 
         let mean = self.kind.moments().mean;
         for _ in 0..self.k {
@@ -230,6 +267,27 @@ mod tests {
             .unwrap()
             .moments();
         assert_relative_eq!(m.sd, (6.5_f64.powi(2) + 2.5_f64.powi(2)).sqrt(), max_relative = 1e-12);
+    }
+
+    #[test]
+    fn realistic_genetics_runs_and_matches_its_moments() {
+        // About 12,000 variants, two copies each, carrying 80% of a 7 cm SD.
+        let copies = 24_000;
+        let p = Process::new(
+            ShockKind::Coin,
+            copies,
+            (0.8 * 49.0 / f64::from(copies)).sqrt(),
+            7.0 * 0.2_f64.sqrt(),
+        )
+        .unwrap();
+        let values = simulate(&p, 0, 20_000, 9).unwrap();
+        let n = values.len() as f64;
+        let mean = values.iter().sum::<f64>() / n;
+        let sd = (values.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+
+        assert_relative_eq!(p.moments().sd, 7.0, max_relative = 1e-12);
+        assert_relative_eq!(sd, 7.0, max_relative = 0.02);
+        assert!(mean.abs() < 0.15);
     }
 
     #[test]
