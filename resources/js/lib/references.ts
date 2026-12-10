@@ -75,6 +75,20 @@ export const REFERENCES = {
             'Mean height of women was 163 cm in Italy and 171 cm in the Netherlands; of men, 177 cm and 184 cm (abstract).',
         ],
     },
+    jelenkovic2016: {
+        authors: 'Jelenkovic et al.',
+        year: 2016,
+        title: 'Genetic and environmental influences on adult human height across birth cohorts from 1886 to 1994',
+        venue: 'eLife 5, e20320',
+        url: 'https://doi.org/10.7554/eLife.20320',
+        doi: '10.7554/elife.20320',
+        verify: { title: 'Genetic and environmental influences on adult human height across birth cohorts' },
+        supports: [
+            'Among women in 40 twin cohorts, the standard deviation of adult height was 7.00 cm for those born 1960–1969, 7.27 cm for 1970–1979, and 7.07 cm for 1980–1994 (Table 1, all cohorts).',
+            'The standard deviation differs by region: among women born 1980–1994 it was 6.77 cm in Europe, 6.96 cm in North America and Australia, and 5.74 cm in East Asia (Table 1).',
+            'Twins born 1980–1994, mean and SD of adult height in cm (Table 1): all cohorts, women 164.7 and 7.07, men 178.4 and 7.59; Europe, women 165.6 and 6.77, men 178.8 and 7.22; North America and Australia, women 164.9 and 6.96, men 179.4 and 7.49; East Asia, women 159.8 and 5.74, men 173.1 and 6.37.',
+        ],
+    },
     ncdrisc2016: {
         authors: 'NCD Risk Factor Collaboration',
         year: 2016,

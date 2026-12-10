@@ -7,16 +7,7 @@ import { PersonFigure } from '@/components/viz/PersonFigure';
 import { HEIGHT, formatEffect, perCopyEffect } from '@/lib/examples';
 
 import { MathCard } from './MathCard';
-import {
-    CountControl,
-    HAND_SIZING,
-    HandControls,
-    KControl,
-    PLAY_DEFAULT,
-    PileFigure,
-    PlayControls,
-    usePileSteps,
-} from './pile';
+import { CountControl, HAND_SIZING, HandControls, KControl, PileFigure, PlayControls, usePileSteps } from './pile';
 import { type Step, Walkthrough } from './Walkthrough';
 import type { WalkthroughProps } from './walkthrough-props';
 
@@ -28,7 +19,7 @@ const SHOWN_VARIANTS = 60;
 export function GeneticsWalkthrough(props: WalkthroughProps) {
     const { example, state, update, run, actions } = props;
     const [person, setPerson] = useState(0);
-    const go = usePileSteps(run, state, update, { hand: 3, play: 4 });
+    const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
     const variants = state.k;
     const perCopy = perCopyEffect(variants);
@@ -55,16 +46,17 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Tall parents tend to have tall children. Twin studies find that genes account for most of the
-                differences in height between people <Cite id="silventoinen2003" />. People's DNA differs from other people's at many spots in the genome.
-                  Each of these differences is called a variant, some of which
-                    are linked to height. Some of these variants are associated with being taller, others with being shorter.
+                    differences in height between people <Cite id="silventoinen2003" />. People's DNA differs from other
+                    people's at many spots in the genome. Each of these differences is called a variant, some of which
+                    are linked to height. Each height-linked variant comes in two versions, one associated with being
+                    taller and the other with being shorter.
                 </p>
             ),
             sources: ['silventoinen2003'],
             figure: (
                 <div className="flex flex-wrap items-center gap-8 rounded-2xl bg-paper-2 px-6 py-5">
-                    <Version taller label="taller version" />
-                    <Version taller={false} label="shorter version" />
+                    <Version taller label="Taller version" />
+                    <Version taller={false} label="Shorter version" />
                 </div>
             ),
         },
@@ -74,13 +66,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        One copy comes from each parent. At each variant a person has zero, one, or two copies of the
-                        taller version. A 2022 study of 5.4 million people found 12,111 variants linked to height{' '}
-                        <Cite id="yengo2022" />.
+                        One copy of each variant comes from each parent. For each variant, a person has either zero,
+                        one, or two copies of the tall-linked version. A 2022 study of 5.4 million people found 12,111
+                        variants linked to height <Cite id="yengo2022" />.
                     </p>
                     <p>
-                        This simulation uses {variants.toLocaleString()} variants. With the genetic share of height
-                        spread evenly across them, each taller copy adds {formatEffect(perCopy)} and each shorter copy
+                        Here, we simulate {variants.toLocaleString()} variants. With the genetic share of height spread
+                        evenly across them, each taller copy adds {formatEffect(perCopy)} and each shorter copy
                         subtracts the same amount.
                     </p>
                 </>
@@ -155,9 +147,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             title: `Watch the heights of ${state.n.toLocaleString()} people accumulate`,
             body: (
                 <p>
-                    Click “Play” below to watch the heights accumulate into a bell shape. Most people are close to the
-                    average height because their taller and shorter copies roughly balance. A very tall or very short
-                    person needs far more copies of one kind than the other, which is rare.
+                    Click “Play” below to watch the heights accumulate into a normal-shaped curve. Most people are close
+                    to the average height because their taller and shorter copies roughly balance. A very tall or very
+                    short person needs far more copies of one kind than the other, which is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -169,9 +161,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
-                    variant, people fall into three groups: zero, one, or two taller copies, each blurred a little by
-                    the environment. With ten the distribution is still uneven. With hundreds or more it follows the
-                    normal curve. The total spread stays the same here. Only the shape changes.
+                    variant, people have either zero, one, or two tall-linked copies, each modified slightly by the
+                    environment. With ten the distribution is still uneven. With hundreds or more it follows the normal
+                    curve. The total spread stays the same, while the shape of the curve changes.
                 </p>
             ),
             figure: (
@@ -194,7 +186,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         <button
                             type="button"
                             className="btn"
-                            onClick={() => update({ k: example.k.default, n: PLAY_DEFAULT })}
+                            onClick={() => update({ k: example.k.default, n: example.n.default })}
                         >
                             Reset
                         </button>
@@ -210,29 +202,76 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     <p>
                         The 12,111 variants found in the 2022 study account for about 40% of the variation in height
                         among people of European ancestry <Cite id="yengo2022" />. Twin studies put the genetic share
-                        higher: between 68% and 84% for women across eight countries <Cite id="silventoinen2003" />.
+                        higher, between 68% and 84% for women across eight countries <Cite id="silventoinen2003" />.
                         This model assumes an 80% genetic share spread evenly across its variants. It gives every
-                        variant the same effect and the same 50% chance of each version. Real variants differ in both.
+                        variant the same effect and a 50% chance of each copy being shorter or taller. Real variants
+                        differ in both effect size and how common the tall-linked version is.
                     </p>
                     <p>
-                        Average height also follows living conditions. Over the century studied, women in South Korea
-                        became about 20 cm taller on average. Height changed little in some other countries{' '}
+                        Average height also depends on living conditions. Over the century studied, women in South Korea
+                        became on average about 20 cm taller. Height changed little in some other countries{' '}
                         <Cite id="ncdrisc2016" />.
                     </p>
                     <p>
-                        The model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
+                        This model covers one sex. In the twin study, women averaged 163 cm in Italy and 171 cm in the
                         Netherlands. Men averaged 177 cm and 184 cm <Cite id="silventoinen2003" />. A population of men
                         and women together is a blend of two overlapping normal curves. Here the mean is {HEIGHT.mean}{' '}
-                        cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm is a modeling choice.
+                        cm, as for women in Italy. The standard deviation of {HEIGHT.sd} cm comes from a study of twin
+                        cohorts <Cite id="jelenkovic2016" />. It differs by population.
                     </p>
+                    <HeightByRegion />
                 </>
             ),
-            sources: ['yengo2022', 'silventoinen2003', 'ncdrisc2016'],
+            sources: ['yengo2022', 'silventoinen2003', 'ncdrisc2016', 'jelenkovic2016'],
             figure: <PileFigure {...props} plain description={description} />,
         },
     ];
 
     return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
+}
+
+// Jelenkovic et al. 2016, Table 1: twins born 1980–1994, all cohorts and by region.
+const HEIGHT_BY_REGION = [
+    { region: 'All cohorts', women: { mean: 164.7, sd: 7.07 }, men: { mean: 178.4, sd: 7.59 } },
+    { region: 'Europe', women: { mean: 165.6, sd: 6.77 }, men: { mean: 178.8, sd: 7.22 } },
+    { region: 'North America and Australia', women: { mean: 164.9, sd: 6.96 }, men: { mean: 179.4, sd: 7.49 } },
+    { region: 'East Asia', women: { mean: 159.8, sd: 5.74 }, men: { mean: 173.1, sd: 6.37 } },
+];
+
+function HeightByRegion() {
+    const cell = 'px-3 py-1.5 text-right font-mono tabular-nums';
+
+    return (
+        <div className="overflow-x-auto">
+            <table className="text-[14px] text-ink-2">
+                <caption className="pb-2 text-left text-ink-2">
+                    Adult height of twins born 1980–1994, in cm <Cite id="jelenkovic2016" />
+                </caption>
+                <thead className="border-b border-rule text-ink">
+                    <tr>
+                        <th className="py-1.5 pr-3 text-left font-semibold">Region</th>
+                        <th className="px-3 py-1.5 text-right font-semibold">Women, mean</th>
+                        <th className="px-3 py-1.5 text-right font-semibold">Women, SD</th>
+                        <th className="px-3 py-1.5 text-right font-semibold">Men, mean</th>
+                        <th className="px-3 py-1.5 text-right font-semibold">Men, SD</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {HEIGHT_BY_REGION.map(({ region, women, men }) => (
+                        <tr key={region} className="border-b border-rule/50">
+                            <th scope="row" className="py-1.5 pr-3 text-left font-normal">
+                                {region}
+                            </th>
+                            <td className={cell}>{women.mean.toFixed(1)}</td>
+                            <td className={cell}>{women.sd.toFixed(2)}</td>
+                            <td className={cell}>{men.mean.toFixed(1)}</td>
+                            <td className={cell}>{men.sd.toFixed(2)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }
 
 function Version({ taller, label }: { taller: boolean; label: string }) {

@@ -6,16 +6,7 @@ import { SkyRuler } from '@/components/viz/SkyRuler';
 import { ERROR_SOURCES } from '@/lib/examples';
 
 import { MathCard } from './MathCard';
-import {
-    CountControl,
-    HAND_SIZING,
-    HandControls,
-    KControl,
-    PLAY_DEFAULT,
-    PileFigure,
-    PlayControls,
-    usePileSteps,
-} from './pile';
+import { CountControl, HAND_SIZING, HandControls, KControl, PileFigure, PlayControls, usePileSteps } from './pile';
 import { type Step, Walkthrough } from './Walkthrough';
 import type { WalkthroughProps } from './walkthrough-props';
 
@@ -26,7 +17,7 @@ import type { WalkthroughProps } from './walkthrough-props';
 export function MeasurementWalkthrough(props: WalkthroughProps) {
     const { example, state, update, run, actions } = props;
     const [sighting, setSighting] = useState(0);
-    const go = usePileSteps(run, state, update, { hand: 3, play: 4 });
+    const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
     const parts = run.partsOf(sighting);
     const errors = parts ? Array.from(parts.subarray(1)) : [];
@@ -47,8 +38,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'A star has one true position',
             body: (
                 <p>
-                    Astronomers record a star's position in the sky. This star has one true east–west position marked at
-                    0. Distances are in arcseconds (″). One arcsecond is 1/3600 of a degree.
+                    Each star has one true east–west position in the sky. Below, we denote that position at 0, meaning a
+                    sighting there has no measurement error. Distances from it are measured in arcseconds (″). One
+                    arcsecond is 1/3600 of a degree.
                 </p>
             ),
             figure: <SkyRuler />,
@@ -58,8 +50,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'Each sighting misses a little',
             body: (
                 <p>
-                    No measurement is exact. Sighting {sighting + 1} is {signed(miss)} from the true position. Click
-                    “Take another sighting” below to see how each sighting misses by a slightly different amount.
+                    No measurement of a star's position is exact. Below, sighting #{sighting + 1} is {signed(miss)} from
+                    the true position. Click “Take another sighting” below to simulate how a sighting misses by a
+                    slightly different amount for each attempt at measurement.
                 </p>
             ),
             figure: <SkyRuler sighting={current} />,
@@ -71,10 +64,13 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        In 1837 the engineer Gotthilf Hagen proposed that every measurement error is the sum of many
-                        small, independent errors <Cite id="hald1998" />. Here {state.k} sources each push the sighting
-                        by up to 0.5″ in either direction. Every amount is equally likely. Some push right and some push
-                        left. They partly cancel. Click “Take another sighting” below to see a different mix of errors.
+                        In 1837 the engineer Gotthilf Hagen proposed that every measurement error is the sum of numerous
+                        small, independent errors <Cite id="hald1998" />. Here {state.k} sources of measurement error
+                        each push the sighting by up to 0.5″ in either direction. Each source's contribution to the
+                        error is equally likely to be any amount in that range (i.e., it is drawn from a uniform
+                        distribution). Because some sources of error push right and others push left, the sources of
+                        error partially cancel out and measurements closer to 0 error are more common than those with
+                        more error. Click “Take another sighting” below to see a different mix of errors.
                     </p>
                     <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>
                 </>
@@ -114,10 +110,10 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             title: 'As sources of error increase, the total error converges to a normal distribution',
             body: (
                 <p>
-                    With one source of error, every value between −0.5″ and +0.5″ is equally likely. The errors follow a
-                    uniform distribution. With two the errors follow a triangular distribution. By six the distribution
-                    closely follows the normal curve. More sources make the match closer still. Use “Sources of error”
-                    below to change the number of sources.
+                    With one source of measurement error, every value between −0.5″ and +0.5″ is equally likely. The
+                    errors follow a uniform distribution. With two the errors follow a triangular distribution. By six
+                    the distribution closely follows the normal curve. More sources make the match closer still. Use
+                    “Sources of error” below to change the number of sources.
                 </p>
             ),
             figure: (
@@ -140,7 +136,7 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
                         <button
                             type="button"
                             className="btn"
-                            onClick={() => update({ k: example.k.default, n: PLAY_DEFAULT })}
+                            onClick={() => update({ k: example.k.default, n: example.n.default })}
                         >
                             Reset
                         </button>
@@ -150,19 +146,21 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
         {
             label: 'Gauss and Ceres',
-            title: 'The curve is named after Gauss',
+            title: 'The Gaussian curve',
             body: (
                 <>
                     <p>
                         In 1801 Giuseppe Piazzi found the dwarf planet Ceres and then lost it behind the Sun. Carl
-                        Friedrich Gauss was 24 at the time. He used Piazzi's few imperfect sightings to compute its
-                        orbit. Astronomers found Ceres again close to where he predicted <Cite id="teets1999" />.
+                        Friedrich Gauss was 24 years old at the time. He used Piazzi's few imperfect sightings to
+                        compute its orbit. Astronomers found Ceres again close to where he predicted{' '}
+                        <Cite id="teets1999" />.
                     </p>
                     <p>
-                        In 1809 Gauss published the method. He tied the normal curve to measurement error. The normal
-                        curve is the error curve under which the average of many sightings is the most likely true
-                        position. That is why the normal distribution is also called the Gaussian distribution. Abraham
-                        de Moivre had found the same curve in 1733 from counts of coin flips <Cite id="hald1998" />.
+                        In 1809 Gauss published the method, which connected the normal curve to measurement error. The
+                        normal curve is the error curve under which the average of many sightings is the most likely
+                        true position. That is why the normal distribution is also called the Gaussian distribution.
+                        Abraham de Moivre found the same curve in 1733 as an approximation to the number of heads in
+                        many coin flips <Cite id="hald1998" />.
                     </p>
                     {run.sample && run.theory && (
                         <p>

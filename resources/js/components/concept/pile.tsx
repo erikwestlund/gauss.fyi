@@ -14,7 +14,6 @@ export const HAND_SIZING = 1000;
 const BATCHES = [1, 5, 50, 500, 5_000, 50_000, 500_000];
 // Kept in the browser as 8-byte numbers: 10 million draws use 80 MB.
 export const MAX_DRAWS = 10_000_000;
-export const PLAY_DEFAULT = 5_000;
 
 // Speed halves or doubles with each press, from ¼× to 16×.
 const MIN_SPEED = 0.25;
@@ -147,7 +146,7 @@ interface PlayProps extends ControlProps {
 export function PlayControls({ example, run, state, update, reducedMotion, speed, setSpeed }: PlayProps) {
     const reset = () => {
         run.playback.reset();
-        update({ k: example.k.default, n: PLAY_DEFAULT });
+        update({ k: example.k.default, n: example.n.default });
         setSpeed(1);
     };
 
@@ -192,6 +191,7 @@ export function PlayControls({ example, run, state, update, reducedMotion, speed
 
 // Moving between steps: pile steps start empty, and later steps show every draw.
 export function usePileSteps(
+    example: Example,
     run: ExampleRun,
     state: PageState,
     update: (change: Partial<PageState>) => void,
@@ -204,7 +204,7 @@ export function usePileSteps(
     }, [state.n, state.step, state.k]);
 
     return (next: number) => {
-        update(next === play ? { step: next, n: Math.max(state.n, PLAY_DEFAULT) } : { step: next });
+        update(next === play ? { step: next, n: Math.max(state.n, example.n.default) } : { step: next });
         if (next === hand || next === play) run.playback.reset();
         else if (next > play) run.playback.showAll();
     };

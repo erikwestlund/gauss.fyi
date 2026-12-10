@@ -112,7 +112,7 @@ export const EXAMPLES: Example[] = [
             label: 'People',
             min: 1000,
             max: 10_000_000,
-            default: 5000,
+            default: 10_000,
             log: true,
             presets: [1000, 10_000, 100_000, 1_000_000, 10_000_000],
         },

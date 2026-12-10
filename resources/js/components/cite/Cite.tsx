@@ -22,7 +22,7 @@ export function SourceList({ ids }: { ids: ReferenceId[] }) {
     return (
         <div className="flex flex-col gap-1">
             <h3 className="font-mono text-[11px] font-bold tracking-wide text-ink uppercase">Sources</h3>
-            <ol className="flex flex-col gap-1 text-[13px] leading-snug text-ink-2">
+            <ol className="flex flex-col gap-3 text-[13px] leading-snug text-ink-2">
                 {ids.map((id) => {
                     const ref = REFERENCES[id];
                     return (
