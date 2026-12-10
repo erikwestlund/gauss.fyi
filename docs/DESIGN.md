@@ -116,9 +116,10 @@ The sampling-distribution page lets the reader draw a population, so the engine 
 
 - Mean, SD, and skewness come from the table in closed form, since each bin is a uniform distribution on its width.
 - Each observation consumes two uniforms from the draw's `DrawRng`: one for the bin and one for the position. A sample of `n + 1` therefore extends the sample of `n`, and chunking never changes a result.
-- The average of `n` observations has mean μ, SD σ/√n, and skewness γ/√n.
+- The average of `n` observations has mean μ, SD σ/√n, skewness γ/√n, and excess kurtosis κ/n. All four come from the table's cumulants.
+- `simulate_stats` returns each sample's mean and standard deviation (`n − 1` in the denominator), for confidence intervals.
 
-`stats-wasm` exposes `population_moments`, `simulate_sample_means`, and `draw_sample`. Each takes `(lo, hi, weights)`, with the weights as a `Float64Array`. The worker's run request carries a `source` that is either an additive process or sample means, and `useDraws` streams either one.
+`stats-wasm` exposes `population_moments`, `simulate_sample_means`, `simulate_sample_stats`, and `draw_sample`. Each takes `(lo, hi, weights)`, with the weights as a `Float64Array`. `simulate_sample_stats` returns one array of `2 × count` numbers, the means and then the standard deviations. `quantile_grid` returns normal and Student t quantiles. The t quantiles start from statrs's inverse and take Newton steps on its distribution function, because the inverse alone loses digits at large degrees of freedom. The worker's run request carries a `source` that is an additive process, sample means, or sample t statistics, and `useDraws` streams any of them. A t statistic, (x̄ − μ)/(s/√n), is one number per sample, and an interval x̄ ± c·s/√n contains μ exactly when |t| ≤ c. The page counts coverage for any multiplier from that one stream.
 
 ### Per-draw generators
 
