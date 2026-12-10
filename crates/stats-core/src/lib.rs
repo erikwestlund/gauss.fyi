@@ -8,10 +8,12 @@
 
 pub mod additive;
 pub mod density;
+pub mod population;
 pub mod rng;
 pub mod shocks;
 
 pub use density::{Dist, pdf_grid};
+pub use population::BinnedPopulation;
 pub use shocks::{Moments, ShockKind};
 
 /// Errors for invalid parameters. Callers at a boundary turn these into their own error type.
