@@ -108,6 +108,17 @@ statrs 0.19 depends on rand 0.10, so the same RNG type drives both crates. With 
 - `shocks`: `ShockKind` (uniform, exponential, bimodal), with analytic moments (mean, standard deviation, skewness), a density, and a sampler.
 - `additive`: simulation of sums of `k` shocks.
 - `density`: `Dist` (normal now; Student-t and others later) and `pdf_grid`.
+- `population`: `BinnedPopulation`, a histogram on equal-width bins, and the averages of samples drawn from it.
+
+### Binned populations
+
+The sampling-distribution page lets the reader draw a population, so the engine takes the population as data: weights on equal-width bins from `lo` to `hi`. One observation picks a bin by its weight and then a uniform point within the bin. Published bracket counts (ACS tables, a weighted NHANES histogram) fit the same form once each bracket's count is spread evenly over the bins it covers.
+
+- Mean, SD, and skewness come from the table in closed form, since each bin is a uniform distribution on its width.
+- Each observation consumes two uniforms from the draw's `DrawRng`: one for the bin and one for the position. A sample of `n + 1` therefore extends the sample of `n`, and chunking never changes a result.
+- The average of `n` observations has mean μ, SD σ/√n, and skewness γ/√n.
+
+`stats-wasm` exposes `population_moments`, `simulate_sample_means`, and `draw_sample`. Each takes `(lo, hi, weights)`, with the weights as a `Float64Array`. The worker's run request carries a `source` that is either an additive process or sample means, and `useDraws` streams either one.
 
 ### Per-draw generators
 
@@ -213,14 +224,14 @@ await init({ module_or_path: wasmUrl });
 
 ## Web Worker
 
-Heavy simulation runs in `resources/js/workers/additive.worker.ts`. Density evaluation runs on the main thread, where a 400-point `pdf_grid` call takes microseconds.
+Heavy simulation runs in `resources/js/workers/simulation.worker.ts`. Density evaluation runs on the main thread, where a 400-point `pdf_grid` call takes microseconds.
 
 Vite gives the page the worker's URL through a `?worker&url` import, and `resources/js/lib/worker.ts` starts it:
 
 ```ts
-import additiveWorkerUrl from '@/workers/additive.worker?worker&url';
+import simulationWorkerUrl from '@/workers/simulation.worker?worker&url';
 
-const worker = createModuleWorker(additiveWorkerUrl, 'additive');
+const worker = createModuleWorker(simulationWorkerUrl, 'simulation');
 ```
 
 `worker.format` is `'es'` in `vite.config.ts`, so the worker imports the wasm-bindgen glue like any other module.
