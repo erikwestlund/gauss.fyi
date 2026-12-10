@@ -8,6 +8,7 @@
 
 pub mod additive;
 pub mod density;
+pub mod interaction;
 pub mod population;
 pub mod regression;
 pub mod rng;

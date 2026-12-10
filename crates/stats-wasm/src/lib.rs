@@ -23,6 +23,8 @@
 
 #![forbid(unsafe_code)]
 
+pub mod interaction;
+
 use stats_core::additive::{self, Process};
 use stats_core::{BinnedPopulation, Dist, Moments, Regression, population as binned, regression as linear};
 use wasm_bindgen::prelude::*;
