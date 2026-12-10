@@ -9,11 +9,13 @@
 pub mod additive;
 pub mod density;
 pub mod population;
+pub mod regression;
 pub mod rng;
 pub mod shocks;
 
 pub use density::{Dist, pdf_grid};
 pub use population::BinnedPopulation;
+pub use regression::{Fit, Regression};
 pub use shocks::{Moments, ShockKind};
 
 /// Errors for invalid parameters. Callers at a boundary turn these into their own error type.
@@ -30,6 +32,10 @@ pub enum Error {
         min: f64,
         max: f64,
     },
+    #[error("expected {expected} values in every column, got {got}")]
+    LengthMismatch { expected: usize, got: usize },
+    #[error("{name} has no variation of its own, so the fit is not unique")]
+    NoVariation { name: &'static str },
 }
 
 pub type Result<T> = std::result::Result<T, Error>;
