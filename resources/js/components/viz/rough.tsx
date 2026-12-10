@@ -35,9 +35,11 @@ interface Props {
     stroke?: string;
     fill?: string;
     hidden?: boolean;
+    // Draws the outline with dashes. Give the drawable `disableMultiStroke`, so the dashes stay clean.
+    dashed?: boolean;
 }
 
-export function Sketch({ drawable, stroke = 'ink', fill = 'ink' }: Props) {
+export function Sketch({ drawable, stroke = 'ink', fill = 'ink', dashed = false }: Props) {
     return (
         <g aria-hidden="true">
             {generator.toPaths(drawable).map((path, i) => {
@@ -48,7 +50,15 @@ export function Sketch({ drawable, stroke = 'ink', fill = 'ink' }: Props) {
                           ? `stroke-${fill} fill-none`
                           : `stroke-${stroke} fill-none`;
 
-                return <path key={i} d={path.d} strokeWidth={path.strokeWidth} className={className} />;
+                return (
+                    <path
+                        key={i}
+                        d={path.d}
+                        strokeWidth={path.strokeWidth}
+                        strokeDasharray={dashed && path.fill !== FILL ? '7 6' : undefined}
+                        className={className}
+                    />
+                );
             })}
         </g>
     );
