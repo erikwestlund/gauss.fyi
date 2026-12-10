@@ -1,4 +1,5 @@
 use laravel::db;
+use laravel::head;
 use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
@@ -38,6 +39,12 @@ pub async fn store(Valid(input): Valid<NewExploration>) -> laravel::Result<Redir
 
 pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
     let concept = Concept::find_or_fail(exploration.concept_id).await?;
+    // A saved exploration repeats its concept page, so search engines index the concept instead.
+    head::merge(
+        concept
+            .head(concept.simulations.first().map(String::as_str))
+            .hidden_from_robots(),
+    );
 
     Ok(inertia::render(
         concept.component.clone(),

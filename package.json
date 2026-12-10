@@ -18,7 +18,8 @@
         "precheck": "npm run build:wasm:dev",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "refs:check": "node --experimental-strip-types --no-warnings .agents/skills/citations/scripts/verify-references.mjs"
+        "refs:check": "node --experimental-strip-types --no-warnings .agents/skills/citations/scripts/verify-references.mjs",
+        "og:images": "node scripts/og-images.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.8.0",

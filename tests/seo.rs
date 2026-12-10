@@ -1,0 +1,52 @@
+use laravel::testing::prelude::*;
+use laravel::url;
+
+const GENETICS: &str = "/concepts/normal-distributions-in-nature/genetics";
+
+#[laravel::test]
+async fn a_simulation_page_has_search_and_sharing_tags(app: Application) {
+    app.get(GENETICS)
+        .await
+        .assert_head()
+        .title("Genetics: Why do normal distributions show up in nature? · gauss.fyi")
+        .link("canonical", &url::to(GENETICS))
+        .meta("og:image", &url::to("/og/normal-distributions-in-nature/genetics.png"))
+        .meta("twitter:card", "summary_large_image")
+        .schema("LearningResource")
+        .schema("BreadcrumbList")
+        .missing("robots");
+}
+
+#[laravel::test]
+async fn a_bare_concept_url_points_at_its_first_simulation(app: Application) {
+    app.get("/concepts/normal-distributions-in-nature")
+        .await
+        .assert_head()
+        .link("canonical", &url::to(GENETICS));
+}
+
+#[laravel::test]
+async fn the_sitemap_lists_every_simulation(app: Application) {
+    let response = app.get("/sitemap.xml").await;
+
+    response
+        .assert_ok()
+        .assert_header("content-type", "application/xml; charset=utf-8");
+    for simulation in ["genetics", "measurement", "diffusion"] {
+        let location = url::to(&format!("/concepts/normal-distributions-in-nature/{simulation}"));
+        response.assert_see(&format!("<loc>{location}</loc>"));
+    }
+}
+
+#[laravel::test]
+async fn robots_keeps_crawlers_out_outside_production(app: Application) {
+    app.get("/robots.txt").await.assert_ok().assert_see("Disallow: /");
+}
+
+#[laravel::test]
+async fn sharing_card_pages_exist_only_locally(app: Application) {
+    app.get("/og-cards").await.assert_not_found();
+    app.get("/og-cards/normal-distributions-in-nature/genetics")
+        .await
+        .assert_not_found();
+}

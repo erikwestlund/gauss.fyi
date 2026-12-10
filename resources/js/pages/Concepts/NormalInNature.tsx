@@ -50,6 +50,8 @@ export default function NormalInNature({ concept, simulation, exploration }: Con
     const urlFor = (id: ExampleId) => `/concepts/${concept.slug}/${id}`;
 
     const choose = (id: ExampleId) => {
+        // A client-side visit skips the server's head, so the title is updated here to match it.
+        document.title = `${findExample(id).title}: ${concept.title} · gauss.fyi`;
         router.push({
             url: urlFor(id),
             props: (props) => ({ ...props, simulation: id, exploration: null }),
@@ -85,7 +87,7 @@ export default function NormalInNature({ concept, simulation, exploration }: Con
     }, [simulation]);
 
     return (
-        <SiteLayout title={concept.title}>
+        <SiteLayout>
             <div className="flex max-w-2xl flex-col gap-3">
                 <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
                     {concept.title}

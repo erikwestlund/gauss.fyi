@@ -1,4 +1,5 @@
 use laravel::foundation::ApplicationBuilder;
+use laravel::head::{Head, Media, OgImage, OgType, Robots, TwitterCard};
 use laravel::{Application, inertia, model};
 
 use crate::config::proxies::Proxies;
@@ -21,6 +22,21 @@ pub fn configure() -> ApplicationBuilder {
                 .api(routes::api::routes)
                 .channels(routes::channels::routes)
                 .health("/up");
+        })
+        .with_head(|head, config| {
+            head.defaults(
+                Head::new()
+                    .title_template("%s · gauss.fyi")
+                    .description("Interactive statistics simulations that run in the browser, built on real data.")
+                    .canonical()
+                    .og_type(OgType::Website)
+                    .og_site_name(&config.app.name)
+                    .og_image(OgImage::new("/og/home.png").alt("gauss.fyi").size(1200, 630))
+                    .twitter_card(TwitterCard::SummaryLargeImage)
+                    .theme_color_for(Media::Light, "#fbfbf9")
+                    .theme_color_for(Media::Dark, "#1d1a16"),
+            );
+            head.errors(Head::new().robots([Robots::NoIndex, Robots::Follow]));
         })
         .with_middleware(|middleware, config| {
             middleware.trust_proxies(config.section::<Proxies>().trusted());
