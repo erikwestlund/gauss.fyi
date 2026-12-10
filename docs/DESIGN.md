@@ -1,6 +1,6 @@
-# Stats Lab design
+# gauss.fyi design
 
-Stats Lab teaches statistical concepts through interaction. A reader changes a data-generating process and watches the result change. Every page explains the mechanism behind what the reader sees.
+gauss.fyi teaches statistical concepts through interaction. A reader changes a data-generating process and watches the result change. Every page explains the mechanism behind what the reader sees.
 
 This document covers the architecture, the WASM boundary, frontend conventions, the data model, and open questions. It was written after reading the scaffolded app's `AGENTS.md`, its eight skills in `.agents/skills/`, and the bundled docs for `laravel-rust` 0.3.0 (located with `node .agents/skills/writing-laravel-rust-apps/scripts/docs-path.mjs`).
 

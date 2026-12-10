@@ -1,1 +1,1 @@
-# Stats Lab
+# gauss.fyi

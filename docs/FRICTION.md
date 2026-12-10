@@ -1,6 +1,6 @@
 # Laravel Rust friction log
 
-A running log of rough edges found while building Stats Lab on Laravel Rust (`laravel-rust` 0.3.0, Laravel CLI 0.5.2). Each entry records what happened and the workaround.
+A running log of rough edges found while building gauss.fyi on Laravel Rust (`laravel-rust` 0.3.0, Laravel CLI 0.5.2). Each entry records what happened and the workaround.
 
 ## Setup
 
