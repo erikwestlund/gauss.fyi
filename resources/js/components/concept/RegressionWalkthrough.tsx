@@ -366,19 +366,22 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
             sources: ['rethinkingHowell1', 'mcelreath2026Geocentric'],
             controls: <BandControl state={state} update={update} />,
             figure: (
-                <RegressionChart
-                    x={X_AXIS}
-                    y={Y_AXIS}
-                    points={ADULT_POINTS}
-                    faded
-                    band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
-                    onPick={pickBand}
-                    slices={[bandSlice]}
-                    bell={bell}
-                    densityUnit={DENSITY_UNIT}
-                    legend={[{ label: 'adult', tone: 'series-1', mark: 'dot' }, ...bandLegend]}
-                    description={`Height against weight for ${ADULTS.height.length} adults. ${band.count} adults have a weight within ${kg(BAND.half)} of ${kg(state.band, 0)}. ${band.count > 1 ? `Their mean height is ${cm(band.mean)} and the SD is ${cm(band.sd)}.` : ''}`}
-                />
+                <div className="flex flex-col gap-4">
+                    <RegressionChart
+                        x={X_AXIS}
+                        y={Y_AXIS}
+                        points={ADULT_POINTS}
+                        faded
+                        band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
+                        onPick={pickBand}
+                        slices={[bandSlice]}
+                        bell={bell}
+                        densityUnit={DENSITY_UNIT}
+                        legend={[{ label: 'adult', tone: 'series-1', mark: 'dot' }, ...bandLegend]}
+                        description={`Height against weight for ${ADULTS.height.length} adults. ${band.count} adults have a weight within ${kg(BAND.half)} of ${kg(state.band, 0)}. ${band.count > 1 ? `Their mean height is ${cm(band.mean)} and the SD is ${cm(band.sd)}.` : ''}`}
+                    />
+                    <BandTable center={state.band} band={band} />
+                </div>
             ),
         },
         {
@@ -401,24 +404,27 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
             ),
             controls: <BandControl state={state} update={update} />,
             figure: (
-                <RegressionChart
-                    x={X_AXIS}
-                    y={Y_AXIS}
-                    points={ADULT_POINTS}
-                    faded
-                    band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
-                    onPick={pickBand}
-                    means={bandMeans.map((b) => ({ x: b.center, y: b.mean }))}
-                    slices={[bandSlice]}
-                    bell={bell}
-                    densityUnit={DENSITY_UNIT}
-                    legend={[
-                        { label: 'adult', tone: 'series-1', mark: 'dot' },
-                        { label: 'mean height of the adults in a band', tone: 'gold', mark: 'dot' },
-                        ...bandLegend,
-                    ]}
-                    description={`Height against weight with the mean height of the adults in each band ${2 * BAND.half} kg wide. ${bandMeans.map((b) => `The mean at ${kg(b.center, 0)} is ${cm(b.mean)}.`).join(' ')}`}
-                />
+                <div className="flex flex-col gap-4">
+                    <RegressionChart
+                        x={X_AXIS}
+                        y={Y_AXIS}
+                        points={ADULT_POINTS}
+                        faded
+                        band={{ from: state.band - BAND.half, to: state.band + BAND.half }}
+                        onPick={pickBand}
+                        means={bandMeans.map((b) => ({ x: b.center, y: b.mean }))}
+                        slices={[bandSlice]}
+                        bell={bell}
+                        densityUnit={DENSITY_UNIT}
+                        legend={[
+                            { label: 'adult', tone: 'series-1', mark: 'dot' },
+                            { label: 'mean height of the adults in a band', tone: 'gold', mark: 'dot' },
+                            ...bandLegend,
+                        ]}
+                        description={`Height against weight with the mean height of the adults in each band ${2 * BAND.half} kg wide. ${bandMeans.map((b) => `The mean at ${kg(b.center, 0)} is ${cm(b.mean)}.`).join(' ')}`}
+                    />
+                    <BandTable center={state.band} band={band} />
+                </div>
             ),
         },
         {
@@ -979,6 +985,37 @@ function bandBars(center: number, band: BandStats, estimate: ChartSlice['estimat
         name: 'Adults in the band',
         valueText: `${band.count} adults`,
     };
+}
+
+// The selected band's adults in numbers.
+function BandTable({ center, band }: { center: number; band: BandStats }) {
+    const several = band.count > 1;
+    const rows: [string, string][] = [
+        ['Weight', `${kg(center - BAND.half)} to ${kg(center + BAND.half)}`],
+        ['Adults', String(band.count)],
+        ['Mean height', band.count ? cm(band.mean) : ''],
+        ['SD of height', several ? cm(band.sd) : ''],
+        ['Shortest', band.count ? cm(band.min) : ''],
+        ['Tallest', band.count ? cm(band.max) : ''],
+    ];
+
+    return (
+        <div className="overflow-x-auto rounded-2xl bg-paper-2 px-4 py-3">
+            <table className="text-[14px] text-ink-2">
+                <caption className="pb-2 text-left text-ink-2">Adults in the selected band</caption>
+                <tbody>
+                    {rows.map(([label, value]) => (
+                        <tr key={label} className="border-b border-rule/50 last:border-b-0">
+                            <th scope="row" className="py-1.5 pr-6 text-left font-normal">
+                                {label}
+                            </th>
+                            <td className="py-1.5 text-right font-mono text-ink tabular-nums">{value}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }
 
 function modelTextOf(model: ModelParams): string {
