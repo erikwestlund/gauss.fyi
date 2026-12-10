@@ -197,6 +197,48 @@ export const REFERENCES = {
             'A margin of error of plus or minus 3 percentage points at the 95% confidence level means that if the same survey were fielded 100 times, the result would be expected to be within 3 points of the true population value 95 of those times (same section).',
         ],
     },
+    galton1886: {
+        authors: 'Galton',
+        year: 1886,
+        title: 'Regression Towards Mediocrity in Hereditary Stature',
+        venue: 'The Journal of the Anthropological Institute of Great Britain and Ireland 15, 246–263',
+        url: 'https://doi.org/10.2307/2841583',
+        doi: '10.2307/2841583',
+        verify: { title: 'Regression Towards Mediocrity in Hereditary Stature' },
+        supports: [
+            'The data are the heights of adult children and of their parents in 205 families ("My data consisted of the heights of 930 adult children and of their respective parentages, 205 in number", p. 247; Table I counts 928 children).',
+            'Every female height was multiplied by 1.08 before averaging ("The factor I used was 1.08", p. 247).',
+            'The average height of the two parents is the "mid-parental" height (p. 247).',
+            'The law of regression: "the height-deviate of the offspring is, on the average, two-thirds of the height-deviate of its mid-parentage" (p. 252).',
+        ],
+    },
+    histDataGaltonFamilies: {
+        authors: 'Friendly et al.',
+        year: 2026,
+        title: "Galton's data on the heights of parents and their children, by child (GaltonFamilies). HistData: Data Sets from the History of Statistics and Data Visualization, R package version 1.1.1",
+        venue: 'Comprehensive R Archive Network. Data set documentation',
+        url: 'https://friendly.github.io/HistData/reference/GaltonFamilies.html',
+        verify: { text: 'individual observations for 934 children in 205 families' },
+        supports: [
+            'The data set lists the individual observations for 934 children in 205 families on which Galton (1886) based his cross-tabulation (description).',
+            "Galton's notebook lists 963 children in 205 families. The 29 with non-numeric heights are not included (details).",
+            'Midparent height is calculated as (father + 1.08 × mother) / 2 (format).',
+            "The source is Galton's notebook as transcribed for Hanley (2004) (source).",
+            'The site uses the father, mother, gender, and childHeight columns of GaltonFamilies in version 1.1.1 of the package: 481 sons and 453 daughters.',
+        ],
+    },
+    hanleyGalton: {
+        authors: 'Hanley',
+        year: 2004,
+        title: "Galton's family data on human stature. Source materials for “Transmuting” women into men: Galton's family data on human stature, The American Statistician 58(3), 237–243",
+        venue: 'McGill University',
+        url: 'https://jhanley.biostat.mcgill.ca/galton/',
+        verify: { text: 'The 205 families are identified by the numbers' },
+        supports: [
+            'The family heights are listed in a notebook in the Galton Papers at University College London, with photographs of its pages (Notebook containing the family data on height).',
+            "The data were transcribed from the notebook by Beverly Shipley in March 2001 under Hanley's direction (Source).",
+        ],
+    },
 } satisfies Record<string, Reference>;
 
 export type ReferenceId = keyof typeof REFERENCES;
