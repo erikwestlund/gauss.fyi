@@ -320,13 +320,13 @@ The framework docs say that reference data the app needs before serving requests
 
 | Column | Type | Notes |
 | --- | --- | --- |
-| `id` | string(8) key | Random base-62 id from `str::random(8)`. Retried on a unique violation. |
+| `id` | string(16) key | Random base-62 id from `str::random(10)`. Retried on a unique violation. |
 | `concept_id` | foreign key | The input names the concept by slug, and the handler resolves it. |
 | `state` | JSON | Opaque to the server |
-| `seed` | integer | `u32` |
+| `seed` | big integer | A `u32`. PostgreSQL's `integer` is signed 32-bit, so it cannot hold every `u32`. |
 | `created_at`, `updated_at` | timestamps | |
 
-`str::random(8)` gives about 2 × 10¹⁴ possible ids. That is enough to make guessing impractical, and the URL stays short.
+`str::random(10)` gives about 8 × 10¹⁷ possible ids. That is enough to make guessing impractical, and the URL stays short.
 
 ## Routes and handlers
 
@@ -365,7 +365,7 @@ Opening `/e/{id}` cold renders the concept page with `exploration` set, and the 
 
 Validation failures return through Inertia's error bag. They indicate a bug in the page, since the reader never types the state, so the button shows a generic error.
 
-Saves are rate-limited per IP with the framework's rate limiter, because the endpoint is public and unauthenticated.
+Saves are limited to 20 per minute per client with the framework's `Throttle` middleware, in its own bucket, because the endpoint is public and unauthenticated.
 
 ## Testing
 

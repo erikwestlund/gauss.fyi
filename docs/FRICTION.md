@@ -24,3 +24,10 @@ A running log of rough edges found while building gauss.fyi on Laravel Rust (`la
 - **WASM assets need no configuration.** A `?url` import of the `.wasm` file works in dev and production with the starter's Vite Plus config. The `@/` alias from `tsconfig.json` also resolves in Vite without an `alias` entry.
 - **Vite's watcher stalled once.** During the first `laravel dev` session, Vite kept serving an old transform of a page after it was edited, and `touch` produced no HMR update. Restarting `laravel dev` fixed it, and it did not recur. The cause is unknown. It may involve wasm-pack rewriting `resources/js/wasm/` while Vite was starting.
 - **`laravel dev` is `npm run dev`.** The CLI runs the app's `dev` npm script, so npm `pre` scripts and extra `concurrently` processes work. Adding a WASM build and watcher needed no framework changes.
+
+## Models, validation, and testing
+
+- **`InputValue` lives in `laravel::validation`.** `validation.md` describes custom rules receiving an `InputValue`, but not where to import it. It is not in `laravel::http`. It is re-exported as `laravel::validation::InputValue`.
+- **Data migrations can use models.** The docs say required reference data belongs in a migration but show no example. Calling `create!(Concept { .. })` inside `migrate` works, runs in the migration's transaction, and runs again for each test database copy, so tests see the row without seeding.
+- **`assert_inertia().component(..)` checks the page file.** It fails when `resources/js/pages/<Component>.tsx` is missing. A loop over every `Concept` row therefore catches a catalog entry whose page was never written. This was the most useful testing feature so far.
+- **A dynamic component name works.** `inertia::render(concept.component.clone(), ...)` takes a `String`, so one handler can render a different page per row.
