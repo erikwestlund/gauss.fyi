@@ -73,7 +73,7 @@ async fn the_sampling_distributions_concept_renders_its_own_page(app: Applicatio
         .assert_ok()
         .assert_inertia()
         .component("Concepts/SamplingDistributions")
-        .equals("concept.title", "Why are averages normally distributed?")
+        .equals("concept.title", "Why are sample means normally distributed for any population?")
         .equals("concept.simulations", json!(["averages"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
