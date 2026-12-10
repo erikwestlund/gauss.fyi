@@ -15,6 +15,7 @@
 /node_modules
 /public/build
 /public/hot
+/resources/js/wasm
 /storage/framework/sessions/
 /target
 Thumbs.db
