@@ -92,7 +92,7 @@ export const EXAMPLES: Example[] = [
         id: 'measurement',
         title: 'Measurement',
         scenario:
-            "Each measurement of a star's location adds up many small errors from the instrument, the air, and the observer.",
+            "Each measurement of a star's position adds up many small errors from the instrument, the air, and the observer.",
         shock: 'uniform',
         shocks: (k) => k,
         center: 0,
