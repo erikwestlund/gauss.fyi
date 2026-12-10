@@ -9,6 +9,17 @@ import type { Example, PageState } from '@/lib/examples';
 
 import type { ExampleRun } from './useExampleRun';
 
+// What the pile steps need from a page, so any walkthrough with draws, a count
+// of draws (`n`), and one main setting (`k`) can use them.
+export type PileExample = Pick<Example, 'center' | 'unit' | 'digits' | 'item' | 'k' | 'n'> & {
+    format?: (value: number, places: number) => string;
+};
+export type PileState = Pick<PageState, 'k' | 'n' | 'step'>;
+export type PileRun = Pick<
+    ExampleRun,
+    'simulation' | 'playback' | 'shown' | 'axis' | 'theory' | 'curve' | 'sample' | 'redrawKey'
+>;
+
 // The hand step sizes dots for at least this many draws, then shrinks them as the pile grows.
 export const HAND_SIZING = 1000;
 const BATCHES = [1, 5, 50, 500, 5_000, 50_000, 500_000];
@@ -21,9 +32,9 @@ const MAX_SPEED = 16;
 const formatSpeed = (value: number) => (value < 1 ? `1/${1 / value}×` : `${value}×`);
 
 interface PileProps {
-    example: Example;
-    run: ExampleRun;
-    state: PageState;
+    example: PileExample;
+    run: PileRun;
+    state: PileState;
     // How many draws the dots are sized for; defaults to the run's count.
     total?: number;
     markers?: Marker[];
@@ -47,6 +58,7 @@ export function PileFigure({ example, run, state, total, markers, plain, descrip
             curve={run.curve}
             unit={example.unit}
             digits={example.digits}
+            format={example.format}
             item={example.item}
             redrawKey={run.redrawKey}
             plain={plain}
@@ -58,10 +70,10 @@ export function PileFigure({ example, run, state, total, markers, plain, descrip
 }
 
 interface ControlProps {
-    example: Example;
-    run: ExampleRun;
-    state: PageState;
-    update: (change: Partial<PageState>) => void;
+    example: PileExample;
+    run: PileRun;
+    state: PileState;
+    update: (change: Partial<PileState>) => void;
 }
 
 // Add 1, 5, 50, … draws at a time, with no cap short of MAX_DRAWS.
@@ -191,10 +203,10 @@ export function PlayControls({ example, run, state, update, reducedMotion, speed
 
 // Moving between steps: pile steps start empty, and later steps show every draw.
 export function usePileSteps(
-    example: Example,
-    run: ExampleRun,
-    state: PageState,
-    update: (change: Partial<PageState>) => void,
+    example: PileExample,
+    run: PileRun,
+    state: PileState,
+    update: (change: Partial<PileState>) => void,
     { hand, play }: { hand: number; play: number },
 ) {
     useEffect(() => {
