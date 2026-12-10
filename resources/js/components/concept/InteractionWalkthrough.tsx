@@ -29,6 +29,7 @@ import {
     tex,
 } from '@/lib/interaction';
 
+import { ContextBar, type ContextFact } from './ContextBar';
 import {
     type Estimates,
     type InteractionModel,
@@ -136,10 +137,10 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             controls: ageControl(AGE_MIN),
             figure: (
                 <Figure>
-                    <ContextBar age={dataAge}>
+                    <SlopeNote age={dataAge}>
                         Women's conditional mean is {comparison(differenceAt(additive?.b, dataAge))} men's. Without a
                         product term the difference is β₁ = {show(additive?.b[1], 2)} at every age.
-                    </ContextBar>
+                    </SlopeNote>
                     <InteractionChart
                         {...linesOf(additive?.b)}
                         sigma={additive?.sigma}
@@ -201,11 +202,11 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             ),
             figure: (
                 <Figure>
-                    <ContextBar age={dataAge}>
+                    <SlopeNote age={dataAge}>
                         Women's conditional mean is {comparison(differenceAt(held?.b, dataAge))} men's: β₁ + β₃ ×{' '}
                         {dataAge} = {show(held?.b[1], 2)} + {show(held?.b[3], 3)} × {dataAge} ={' '}
                         {show(differenceAt(held?.b, dataAge), 2)}.
-                    </ContextBar>
+                    </SlopeNote>
                     <InteractionChart
                         {...linesOf(held?.b)}
                         age={dataAge}
@@ -269,7 +270,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             ),
             figure: (
                 <Figure>
-                    <ContextBar age={age}>
+                    <SlopeNote age={age}>
                         {centered ? (
                             <>
                                 Women's conditional mean is {comparison(differenceAt(full?.b, age))} men's: β₁ + β₃ × (
@@ -284,7 +285,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                             </>
                         )}
                         {age < AGE_MIN && ' No participant is this young.'}
-                    </ContextBar>
+                    </SlopeNote>
                     <InteractionChart
                         {...linesOf(full?.b)}
                         age={age}
@@ -360,7 +361,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             ),
             figure: (
                 <Figure>
-                    <ContextBar age={dataAge}>
+                    <SlopeNote age={dataAge}>
                         {slopes ? (
                             <>
                                 The slope of X is {show(slopes.at.slope)} mmHg: women's conditional mean is{' '}
@@ -371,7 +372,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         ) : (
                             '…'
                         )}
-                    </ContextBar>
+                    </SlopeNote>
                     <SimpleSlopeChart
                         slopes={slopes}
                         age={dataAge}
@@ -585,7 +586,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             ),
             figure: (
                 <Figure>
-                    <ContextBar age={dataAge}>
+                    <SlopeNote age={dataAge}>
                         {logistic ? (
                             <>
                                 Women's log-odds are {comparison(logOddsDifference(state, dataAge), 2, '')} men's.
@@ -595,7 +596,7 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
                         ) : (
                             '…'
                         )}
-                    </ContextBar>
+                    </SlopeNote>
                     <ScalePanels
                         view={logistic}
                         gamma={[state.g0, state.g1, state.g2, state.g3]}
@@ -612,7 +613,29 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    // The sticky bar: the data, the marked age, and the slope of X at that age in the current step's model.
+    const barAge = state.step === 2 ? age : dataAge;
+    const slopeFact =
+        state.step === 5
+            ? `women minus men at age ${barAge}: ${logistic ? `${show(100 * logistic.at.difference)} points of probability` : '…'}`
+            : `slope of X at age ${barAge}: women's conditional mean is ${comparison(differenceAt([additive?.b, held?.b, full?.b, slopes?.fit.b, held?.b][state.step], barAge))} men's`;
+    const facts: ContextFact[] = [
+        { name: 'Data', value: `NHANES 2021–2023, ${people} adults` },
+        { name: 'Outcome', value: 'Y: systolic pressure, mmHg' },
+        { name: 'Predictor', value: 'X: 1 for women, 0 for men' },
+        { name: 'Moderator', value: `Z: age ${barAge}` },
+        { name: 'Slope of X', value: slopeFact },
+    ];
+
+    return (
+        <Walkthrough
+            steps={steps}
+            current={state.step}
+            onChange={(step) => update({ step })}
+            actions={actions}
+            bar={<ContextBar facts={facts} />}
+        />
+    );
 }
 
 const logOddsDifference = (state: InteractionState, age: number) => state.g1 + state.g3 * (age - LOGISTIC_CENTER);
@@ -663,7 +686,7 @@ function Figure({ children }: { children: ReactNode }) {
 }
 
 // The marked age and what the slope of X means at it.
-function ContextBar({ age, children }: { age: number; children: ReactNode }) {
+function SlopeNote({ age, children }: { age: number; children: ReactNode }) {
     return (
         <p
             className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border-2 border-ink bg-card px-3.5 py-2 text-[15px] leading-snug text-ink-2 shadow-[3px_3px_0_var(--color-ink)]"
