@@ -109,6 +109,7 @@ statrs 0.19 depends on rand 0.10, so the same RNG type drives both crates. With 
 - `additive`: simulation of sums of `k` shocks.
 - `density`: `Dist` (normal now; Student-t and others later) and `pdf_grid`.
 - `population`: `BinnedPopulation`, a histogram on equal-width bins, and the averages of samples drawn from it.
+- `regression`: `Regression`, samples simulated from a normal linear model, and `least_squares` for one or two predictors.
 
 ### Binned populations
 
@@ -119,6 +120,20 @@ The sampling-distribution page lets the reader draw a population, so the engine 
 - The average of `n` observations has mean μ, SD σ/√n, and skewness γ/√n.
 
 `stats-wasm` exposes `population_moments`, `simulate_sample_means`, and `draw_sample`. Each takes `(lo, hi, weights)`, with the weights as a `Float64Array`. The worker's run request carries a `source` that is either an additive process or sample means, and `useDraws` streams either one.
+
+### Linear regression
+
+The regression page simulates from the model it teaches, `Y = β₀ + β₁·x + β₂·g + sd(x)·Z`, and fits ordinary least squares to simulated and real data.
+
+- A sample is keyed by `(seed, sample_index)`. Each observation consumes two uniforms from the sample's `DrawRng`: one for `x`, which is normal, and one for the noise. A sample of `n + 1` extends the sample of `n`. Changing a coefficient moves the same points, so a reader who drags the line sees the points follow it.
+- With `groups`, observations alternate between `g = 0` and `g = 1`. Every sample then holds both groups, and the two-predictor fit is always unique.
+- `spread_growth` breaks the equal-spread assumption on purpose: `sd(x) = σ·exp(growth·(x − x̄))`. It is 0 everywhere except the page's assumptions step.
+- `least_squares` centers every column on its mean and makes the second predictor orthogonal to the first (a Gram–Schmidt step), so no matrix of cross-products is inverted. Native tests compare it with R's `lm` to ten digits, and with `x` shifted by ten million to eight.
+- The slope estimate's SD across samples is `σ / (x_sd·√(n − p − 2))` for `p` predictors when `x` is normal. A native test checks the formula against 20,000 simulated fits.
+
+`stats-wasm` exposes `regression_sample`, `regression_fits`, `regression_slope_sd`, and `least_squares`. The process crosses as seven numbers and a flag. `regression_sample` returns a `#[wasm_bindgen]` struct with one typed-array getter per column, and the page frees it after copying the columns. `regression_fits` returns four numbers per sample in one flat array. The worker's `regression-slopes` source streams the slope column of those fits.
+
+The real data, Galton's 934 family records, live in `resources/js/lib/galton.ts`. The page computes every statistic it shows from those rows through `least_squares`.
 
 ### Per-draw generators
 
