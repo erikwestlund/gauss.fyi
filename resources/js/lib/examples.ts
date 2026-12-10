@@ -23,7 +23,7 @@ export interface Example {
     title: string;
     scenario: string;
     shock: Shock;
-    // How many shocks the engine draws for setting k: one per error source or
+    // How many shocks the engine draws for setting k: one per source of error or
     // time step, two per gene (one copy from each parent).
     shocks: (k: number) => number;
     center: number;
@@ -77,7 +77,7 @@ function fittedAxis(sd: number): Axis {
     return { domain: [-half, half] };
 }
 
-// The error sources named in the measurement walkthrough, after Hagen's "elementary errors".
+// The sources of error named in the measurement walkthrough, after Hagen's "elementary errors".
 export const ERROR_SOURCES = [
     'Air shimmer',
     'Telescope mount',
@@ -101,7 +101,7 @@ export const EXAMPLES: Example[] = [
         unit: '″',
         digits: 2,
         axis: (k) => fittedAxis(Math.sqrt(k / 12)),
-        k: { label: 'Error sources', min: 1, max: 50, default: 6, presets: [1, 2, 3, 6, 12, 50] },
+        k: { label: 'Sources of error', min: 1, max: 50, default: 6, presets: [1, 2, 3, 6, 12, 50] },
         n: {
             label: 'Sightings',
             min: 1000,

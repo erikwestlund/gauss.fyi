@@ -21,7 +21,7 @@ import type { WalkthroughProps } from './walkthrough-props';
 
 // Gauss's example, one idea per step: a true position, one sighting that
 // misses, the miss as a sum of small errors (Hagen), sightings added by hand,
-// thousands of sightings, more error sources, and the history that gave the
+// thousands of sightings, more sources of error, and the history that gave the
 // curve its name.
 export function MeasurementWalkthrough(props: WalkthroughProps) {
     const { example, state, update, run, actions } = props;
@@ -111,13 +111,14 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
             controls: <PlayControls {...props} />,
         },
         {
-            label: 'More error sources',
-            title: 'More error sources bring the pile closer to the normal curve',
+            label: 'More sources of error',
+            title: 'As sources of error increase, the total error converges to a normal distribution',
             body: (
                 <p>
-                    With one error source, every miss between −0.5″ and +0.5″ is equally likely, so the pile is flat.
-                    With two, it forms a triangle. By six it closely follows the normal curve, and more sources make the
-                    match closer still. Use “Error sources” below to change the number.
+                    With one source of error, every miss between −0.5″ and +0.5″ is equally likely, so the errors follow
+                    a uniform distribution. With two, the errors follow a triangular distribution. By six, the
+                    distribution closely follows the normal curve. More sources make the match closer still. Use
+                    “Sources of error” below to change the number of sources of error.
                 </p>
             ),
             figure: (
