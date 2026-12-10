@@ -167,3 +167,47 @@ async fn the_treatment_study_simulation_has_its_own_url(app: Application) {
         .equals("simulation", "treatment-study");
     app.get("/concepts/marginalization/averages").await.assert_not_found();
 }
+
+#[laravel::test]
+async fn the_interaction_effects_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/interaction-effects")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/InteractionEffects")
+        .equals("concept.title", "What does an interaction coefficient mean?")
+        .equals("concept.position", 4)
+        .equals("concept.simulations", json!(["blood-pressure"]))
+        .equals("simulation", serde_json::Value::Null)
+        .equals("exploration", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_blood_pressure_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/interaction-effects/blood-pressure")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/InteractionEffects")
+        .equals("simulation", "blood-pressure");
+    app.get("/concepts/interaction-effects/averages")
+        .await
+        .assert_not_found();
+}
+
+#[laravel::test]
+async fn the_topics_menu_lists_interaction_effects(app: Application) -> laravel::Result<()> {
+    let topics = Concept::query().order_by(Concept::position.asc()).get().await?;
+    let place = topics
+        .iter()
+        .position(|concept| concept.slug == "interaction-effects")
+        .expect("the concept is in the catalog");
+
+    app.get("/")
+        .await
+        .assert_inertia()
+        .equals(&format!("topics.{place}.slug"), "interaction-effects")
+        .equals(&format!("topics.{place}.simulations.0.label"), "Blood pressure");
+
+    Ok(())
+}

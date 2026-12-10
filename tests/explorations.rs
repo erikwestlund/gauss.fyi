@@ -129,3 +129,31 @@ async fn a_drawn_population_is_saved_with_its_exploration(app: Application) -> l
 
     Ok(())
 }
+
+#[laravel::test]
+async fn an_interaction_exploration_restores_its_page(app: Application) -> laravel::Result<()> {
+    app.post("/explorations")
+        .json(json!({
+            "concept_slug": "interaction-effects",
+            "state": { "version": 1, "step": 3, "age": 62, "b3": null, "centered": 1, "n": 300, "subset": 2 },
+            "seed": 11,
+        }))
+        .await
+        .assert_redirect_contains("/e/");
+
+    let saved = Exploration::query()
+        .latest(Exploration::created_at)
+        .first_or_fail()
+        .await?;
+
+    app.get(format!("/e/{}", saved.id))
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/InteractionEffects")
+        .equals("exploration.state.age", 62)
+        .equals("exploration.state.b3", serde_json::Value::Null)
+        .equals("exploration.seed", 11);
+
+    Ok(())
+}
