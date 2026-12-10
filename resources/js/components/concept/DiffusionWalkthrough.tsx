@@ -67,8 +67,8 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: 'A drop of ink spreads by itself',
             body: (
                 <p>
-                    Put a drop of ink in still water and it spreads, even though nothing stirs it. Each speck of ink is
-                    pushed around by water molecules, which are always moving.
+                    A drop of ink in still water spreads, even though nothing stirs it. Water molecules are always
+                    moving, and they push each particle of ink in random directions.
                 </p>
             ),
             figure: <InkTank positions={STARTING_DROP} />,
