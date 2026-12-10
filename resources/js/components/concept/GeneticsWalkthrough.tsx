@@ -56,9 +56,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 <p>
                     Tall parents tend to have tall children, and much of the reason is DNA. In twin studies, genes
                     account for most of the differences in height between people <Cite id="silventoinen2003" />. At many
-                    places in the genome, people carry slightly different versions of the DNA, called variants. At some
-                    of these places, one version is linked to being a little taller and the other to being a little
-                    shorter.
+                    places in the genome, people carry slightly different versions of the DNA, called variants. Some
+                    variants are linked to height. One version is associated with being a little taller, and the other
+                    with being a little shorter.
                 </p>
             ),
             sources: ['silventoinen2003'],
