@@ -30,9 +30,11 @@ export default defineConfig({
     worker: {
         format: 'es',
     },
-    // The SSR bundle carries its dependencies, so servers need Node but no node_modules.
+    // The production SSR bundle (`vp build --ssr`) carries its dependencies, so servers need Node
+    // but no node_modules. The dev server's on-demand SSR loads packages from node_modules as usual,
+    // because bundling CommonJS packages there fails with "module is not defined".
     ssr: {
-        noExternal: true,
+        noExternal: process.argv.includes('--ssr') ? true : [],
     },
     server: {
         host: 'localhost',
