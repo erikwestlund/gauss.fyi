@@ -8,7 +8,7 @@ This document covers the architecture, the WASM boundary, frontend conventions, 
 
 In scope for v1:
 
-- A concept index and concept pages, with metadata in SQLite.
+- A concept index and concept pages, with metadata in PostgreSQL.
 - Shareable explorations saved to the server and restored by a short URL.
 - Milestone 1: "Where normal distributions come from: additive processes."
 
