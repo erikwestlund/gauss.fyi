@@ -30,8 +30,9 @@ export function SiteFooter() {
                         </svg>
                         gauss.fyi
                     </Link>
-                    <p className="max-w-sm">
-                        Interactive walkthroughs of statistical ideas, with simulations that run in the browser.
+                    <p className="max-w-md">
+                        gauss.fyi is a set of interactive walkthroughs and explainers of statistical concepts. It
+                        combines statistical computation that runs in the browser with visualizations built with D3.js.
                     </p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span>
@@ -77,19 +78,20 @@ export function SiteFooter() {
                         </span>
                     </div>
                     <p>
+                        <Link href="/about" className={NAME}>
+                            About gauss.fyi
+                        </Link>
+                    </p>
+                    <p>
                         Developed with AI assistance.{' '}
                         <Link href="/about#ai-statement" className={NAME}>
                             AI statement
                         </Link>
-                        .{' '}
-                        <a href="https://github.com/erikwestlund/gauss.fyi" className={NAME}>
-                            Source code
-                        </a>
                         .
                     </p>
                 </div>
-                <div className="flex items-center gap-3">
-                    <img src="/images/under-construction.gif" alt="" width={56} height={56} className="rounded-lg" />
+                <div className="flex flex-col items-start gap-2 sm:items-center">
+                    <img src="/images/under-construction.gif" alt="" width={64} height={64} className="rounded-lg" />
                     <p className="font-semibold text-ink">gauss.fyi is Under Construction!</p>
                 </div>
             </div>

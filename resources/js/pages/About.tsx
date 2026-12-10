@@ -1,6 +1,7 @@
 import { SiteLayout } from '@/layouts/SiteLayout';
 
 const LINK = 'font-semibold text-ink underline decoration-rule underline-offset-4 hover:decoration-ink';
+const CODE = 'font-mono text-[15px]';
 
 // What the site is, who made it, and the AI statement (/about#ai-statement).
 export default function About() {
@@ -11,8 +12,9 @@ export default function About() {
                     About gauss.fyi
                 </h1>
                 <p>
-                    gauss.fyi is a set of interactive walkthroughs of statistical ideas. Each topic explains one idea in
-                    steps and runs its simulations in the browser.
+                    gauss.fyi is a set of interactive walkthroughs and explainers of statistical concepts. Each topic
+                    explains one idea in steps. It combines statistical computation that runs in the browser with
+                    visualizations built with D3.js.
                 </p>
                 <p>
                     gauss.fyi was created by{' '}
@@ -29,20 +31,47 @@ export default function About() {
                     AI statement
                 </h2>
                 <p>
-                    gauss.fyi was developed with AI assistance. Large language models wrote and revised much of the code
-                    and text.
+                    Large language models were used to write the code. Much of the code was drafted with LLMs and then
+                    edited by me.
                 </p>
                 <p>
-                    Every factual claim on the site cites a source. A script checks that each source's link resolves and
-                    that the source matches its citation. The statistical engine is tested against established R
-                    functions such as <code className="font-mono text-[15px]">lm</code> and{' '}
-                    <code className="font-mono text-[15px]">glm</code>. If you find an error, please open an issue in
-                    the{' '}
-                    <a href="https://github.com/erikwestlund/gauss.fyi" className={LINK}>
-                        gauss.fyi repository on GitHub
+                    I try to have every factual claim outside statistical methodology cite a source. If I have made
+                    mistakes, please{' '}
+                    <a href="mailto:erik@pequod.sh" className={LINK}>
+                        let me know
                     </a>
                     .
                 </p>
+
+                <h2 id="tech-stack" className="mt-4 scroll-mt-6 text-2xl font-bold tracking-tight text-ink">
+                    Tech stack
+                </h2>
+                <ul className="flex list-disc flex-col gap-2 pl-5">
+                    <li>
+                        <strong className="text-ink">Simulations:</strong> a statistics engine written in Rust and
+                        compiled to WebAssembly. Every simulation runs in the reader's browser. Large runs use a
+                        background worker. It uses the <code className={CODE}>rand</code> and{' '}
+                        <code className={CODE}>statrs</code> crates.
+                    </li>
+                    <li>
+                        <strong className="text-ink">Server:</strong> Laravel for Rust.
+                    </li>
+                    <li>
+                        <strong className="text-ink">Pages:</strong> React and TypeScript through Inertia. Pages render
+                        on the server and then in the browser. Styling is Tailwind CSS.
+                    </li>
+                    <li>
+                        <strong className="text-ink">Charts and math:</strong> hand-drawn shapes from rough.js, scales
+                        from D3, and equations typeset with KaTeX.
+                    </li>
+                    <li>
+                        <strong className="text-ink">Source:</strong> the code is in the{' '}
+                        <a href="https://github.com/erikwestlund/gauss.fyi" className={LINK}>
+                            gauss.fyi repository on GitHub
+                        </a>{' '}
+                        under the MIT license.
+                    </li>
+                </ul>
             </article>
         </SiteLayout>
     );
