@@ -20,6 +20,8 @@ interface Props {
     onChange: (step: number) => void;
     // Shown at the right of the step indicator, e.g. a Share button.
     actions?: ReactNode;
+    // A sticky bar at the top of the step column, such as a ContextBar.
+    bar?: ReactNode;
 }
 
 // A step's anchor in the URL, from its label: "One sighting" is #one-sighting.
@@ -32,11 +34,10 @@ const anchorOf = (step: Step) =>
 // One idea at a time: a step's text, its figure, and Back and Next. On wide
 // screens a numbered step list on the left jumps to any step; narrow screens
 // show a row of dots instead. The URL's anchor names the current step, so a
-// reload or a shared link opens the same step. A page with a sticky bar above
-// the walkthrough sets --walkthrough-top to the bar's height, so the step list
-// sticks below it, and --walkthrough-scroll-top to where a scrolled-to heading
-// should stop.
-export function Walkthrough({ steps, current, onChange, actions }: Props) {
+// reload or a shared link opens the same step. A page with a sticky `bar` at the
+// top of the step column sets --walkthrough-scroll-top to where a scrolled-to
+// heading should stop, below the bar.
+export function Walkthrough({ steps, current, onChange, actions, bar }: Props) {
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
     const heading = useRef<HTMLHeadingElement>(null);
@@ -102,6 +103,7 @@ export function Walkthrough({ steps, current, onChange, actions }: Props) {
             </nav>
 
             <div className="flex min-w-0 flex-col gap-4">
+                {bar}
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="font-mono text-xs text-ink-3">
                         Step {index + 1} of {steps.length}

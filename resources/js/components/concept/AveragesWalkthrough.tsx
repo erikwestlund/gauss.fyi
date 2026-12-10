@@ -804,18 +804,21 @@ export function AveragesWalkthrough(props: Props) {
     ];
 
     return (
-        <>
-            <ContextBar facts={facts} />
-            <div style={WALKTHROUGH_OFFSETS}>
-                <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />
-            </div>
-        </>
+        <div style={WALKTHROUGH_OFFSETS}>
+            <Walkthrough
+                steps={steps}
+                current={state.step}
+                onChange={go}
+                actions={actions}
+                bar={<ContextBar facts={facts} />}
+            />
+        </div>
     );
 }
 
-// The step list sticks just under the context bar. A scrolled-to heading stops
-// lower, so the step count and the Share button above it stay in view.
-const WALKTHROUGH_OFFSETS = { '--walkthrough-top': '3.25rem', '--walkthrough-scroll-top': '7.5rem' } as CSSProperties;
+// A scrolled-to heading stops below the context bar, so the step count and the
+// Share button above it stay in view.
+const WALKTHROUGH_OFFSETS = { '--walkthrough-scroll-top': '6rem' } as CSSProperties;
 
 const chip = (active: boolean) =>
     `rounded-full border-2 px-3 py-0.5 text-sm font-semibold ${active ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3'}`;
