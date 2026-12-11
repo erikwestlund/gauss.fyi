@@ -72,13 +72,17 @@ pub struct VisibilityForm {
 /// Lists every series and its sub-pages with draft status and production visibility toggles.
 pub async fn index() -> laravel::Result<Page> {
     let series = cms::list_series().await?;
+    let site_pages = cms::list_site_pages().await?;
     head::merge(
         Head::new()
             .title("Content editor")
             .robots([Robots::NoIndex, Robots::NoFollow]),
     );
 
-    Ok(inertia::render("Admin/Index", props! { series }))
+    Ok(inertia::render(
+        "Admin/Index",
+        props! { series, sitePages => site_pages },
+    ))
 }
 
 /// Renders the single-page editor for all text blocks on one sub-page.
@@ -89,7 +93,10 @@ pub async fn edit(Params(params): Params<PageRouteParams>) -> laravel::Result<Pa
 
     head::merge(
         Head::new()
-            .title(format!("Edit {} — {}", editable.page.label, editable.concept.title))
+            .title(match &editable.concept {
+                Some(concept) => format!("Edit {} — {}", editable.page.label, concept.title),
+                None => format!("Edit {}", editable.page.label),
+            })
             .robots([Robots::NoIndex, Robots::NoFollow]),
     );
 

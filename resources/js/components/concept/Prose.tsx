@@ -107,6 +107,16 @@ export function InlineProse({ text, slots, previewSlots = false }: InlineProps) 
                         <InlineProse text={linkText} slots={slots} previewSlots={previewSlots} />
                     </a>,
                 );
+            } else if (linkHref.startsWith('mailto:')) {
+                nodes.push(
+                    <a
+                        key={key++}
+                        href={linkHref}
+                        className="underline decoration-rule underline-offset-4 hover:decoration-ink"
+                    >
+                        <InlineProse text={linkText} slots={slots} previewSlots={previewSlots} />
+                    </a>,
+                );
             } else {
                 nodes.push(full);
             }
@@ -144,7 +154,8 @@ const STANDALONE_SLOT = /^\{\{\s*([A-Za-z0-9_.-]+)\s*\}\}$/;
 const DISPLAY_MATH = /^\$\$([\s\S]+?)\$\$$/;
 
 // Renders multi-paragraph Markdown stored in the CMS database, hydrating live {{slots}},
-// inline/display KaTeX math, and [@citation] references.
+// inline/display KaTeX math, and [@citation] references. A paragraph whose every line
+// starts with "- " is a bulleted list.
 export function Prose({ text, slots, previewSlots = false, className }: ProseProps) {
     const blocks = text
         .replace(/\r\n/g, '\n')
@@ -180,6 +191,19 @@ export function Prose({ text, slots, previewSlots = false, className }: ProsePro
                 );
             }
             return null;
+        }
+
+        const lines = block.split('\n');
+        if (lines.every((line) => /^[-*] /.test(line))) {
+            return (
+                <ul key={index} className="flex list-disc flex-col gap-2 pl-5">
+                    {lines.map((line, item) => (
+                        <li key={item}>
+                            <InlineProse text={line.slice(2)} slots={slots} previewSlots={previewSlots} />
+                        </li>
+                    ))}
+                </ul>
+            );
         }
 
         return (

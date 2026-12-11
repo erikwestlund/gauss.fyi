@@ -557,3 +557,68 @@ async fn a_block_saved_with_an_empty_body_falls_back_to_the_pages_own_text(app: 
 
     Ok(())
 }
+
+#[laravel::test(app = cms_app)]
+async fn the_about_page_is_edited_as_a_site_page(app: Application) {
+    app.get("/about")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("About")
+        .equals("page.blocks.0.title", "About gauss.fyi")
+        .equals("page.blocks.2.key", "ai-statement");
+
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+
+    app.get("/admin")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_inertia()
+        .has_count("sitePages", 1)
+        .equals("sitePages.0.slug", "about");
+
+    app.get("/admin/concepts/site/about")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Admin/EditPage")
+        .equals("concept", Value::Null)
+        .equals("page.slug", "about");
+
+    app.put("/admin/concepts/site/about")
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "publish": false,
+            "blocks": [{
+                "block_key": "under-construction",
+                "position": 1,
+                "label": "Under construction",
+                "title": "Still being built",
+                "body": "Pages may change."
+            }]
+        }))
+        .await
+        .assert_redirect_to("/admin/concepts/site/about");
+
+    app.get("/about?draft=1")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_inertia()
+        .equals("previewingDraft", true)
+        .equals("page.blocks.1.title", "Still being built");
+    app.get("/about")
+        .await
+        .assert_inertia()
+        .equals("page.blocks.1.title", "Under construction");
+
+    app.post("/admin/concepts/site/about/publish")
+        .with_cookies_from(&signed_in)
+        .json(json!({ "note": null }))
+        .await
+        .assert_redirect_to("/admin/concepts/site/about");
+    app.get("/about")
+        .await
+        .assert_inertia()
+        .equals("page.blocks.1.title", "Still being built");
+}

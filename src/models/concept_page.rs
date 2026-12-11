@@ -3,11 +3,12 @@ use laravel::time::Timestamp;
 
 use crate::models::{Concept, ContentBlock, ContentRevision};
 
-/// One editable sub-page (simulation) inside a concept series.
+/// One editable page: a simulation inside a concept series, or a site page
+/// such as About, which belongs to no concept.
 #[model]
 pub struct ConceptPage {
     pub id: i64,
-    pub concept_id: i64,
+    pub concept_id: Option<i64>,
     pub slug: String,
     #[default]
     pub position: i32,
@@ -23,7 +24,7 @@ pub struct ConceptPage {
     pub updated_at: Timestamp,
 
     #[belongs_to]
-    pub concept: BelongsTo<Concept>,
+    pub concept: BelongsTo<Option<Concept>>,
     #[has_many]
     pub blocks: HasMany<ContentBlock>,
     #[has_many]

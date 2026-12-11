@@ -24,6 +24,7 @@ interface SeriesOverview {
 
 interface Props {
     series: SeriesOverview[];
+    sitePages: PageOverview[];
 }
 
 interface FlashProps {
@@ -31,7 +32,7 @@ interface FlashProps {
     error?: string | null;
 }
 
-export default function AdminIndex({ series }: Props) {
+export default function AdminIndex({ series, sitePages }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
     const [pendingSlug, setPendingSlug] = useState<string | null>(null);
@@ -86,6 +87,22 @@ export default function AdminIndex({ series }: Props) {
                 )}
 
                 <div className="flex flex-col gap-5">
+                    {sitePages.length > 0 && (
+                        <section className="flex flex-col gap-4 rounded-3xl border border-rule bg-card p-5 sm:p-6">
+                            <h2 className="text-xl font-bold tracking-tight text-ink">Site pages</h2>
+                            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                                {sitePages.map((page) => (
+                                    <PageCard
+                                        key={page.id}
+                                        page={page}
+                                        path={`/${page.slug}`}
+                                        editUrl={`/admin/concepts/site/${page.slug}`}
+                                        previewUrl={`/${page.slug}?draft=1`}
+                                    />
+                                ))}
+                            </div>
+                        </section>
+                    )}
                     {series.map(({ concept, visible_in_production, pages }) => (
                         <section
                             key={concept.slug}
@@ -137,42 +154,13 @@ export default function AdminIndex({ series }: Props) {
 
                             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                                 {pages.map((page) => (
-                                    <div
+                                    <PageCard
                                         key={page.id}
-                                        className="flex flex-col justify-between gap-3 rounded-2xl border border-rule bg-paper-2/60 p-4"
-                                    >
-                                        <div className="flex flex-col gap-1">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="font-semibold text-ink">{page.label}</span>
-                                                {page.has_draft && (
-                                                    <span className="rounded-full bg-series-4/20 px-2 py-0.5 font-mono text-[11px] text-ink">
-                                                        Draft
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <p className="font-mono text-xs text-ink-3">
-                                                /{concept.slug}/{page.slug} · {page.block_count}{' '}
-                                                {page.block_count === 1 ? 'block' : 'blocks'}
-                                            </p>
-                                        </div>
-
-                                        <div className="flex flex-wrap items-center gap-2 pt-1">
-                                            <Link
-                                                href={`/admin/concepts/${concept.slug}/${page.slug}`}
-                                                className="btn btn-primary text-xs"
-                                            >
-                                                Edit page
-                                            </Link>
-                                            <a
-                                                href={`/concepts/${concept.slug}/${page.slug}?draft=1`}
-                                                target="_blank"
-                                                rel="noreferrer"
-                                                className="btn text-xs"
-                                            >
-                                                Preview
-                                            </a>
-                                        </div>
-                                    </div>
+                                        page={page}
+                                        path={`/${concept.slug}/${page.slug}`}
+                                        editUrl={`/admin/concepts/${concept.slug}/${page.slug}`}
+                                        previewUrl={`/concepts/${concept.slug}/${page.slug}?draft=1`}
+                                    />
                                 ))}
                             </div>
                         </section>
@@ -180,5 +168,42 @@ export default function AdminIndex({ series }: Props) {
                 </div>
             </div>
         </SiteLayout>
+    );
+}
+
+interface PageCardProps {
+    page: PageOverview;
+    path: string;
+    editUrl: string;
+    previewUrl: string;
+}
+
+// One editable page: its label, path, block count, and links to edit and preview it.
+function PageCard({ page, path, editUrl, previewUrl }: PageCardProps) {
+    return (
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-rule bg-paper-2/60 p-4">
+            <div className="flex flex-col gap-1">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-ink">{page.label}</span>
+                    {page.has_draft && (
+                        <span className="rounded-full bg-series-4/20 px-2 py-0.5 font-mono text-[11px] text-ink">
+                            Draft
+                        </span>
+                    )}
+                </div>
+                <p className="font-mono text-xs text-ink-3">
+                    {path} · {page.block_count} {page.block_count === 1 ? 'block' : 'blocks'}
+                </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Link href={editUrl} className="btn btn-primary text-xs">
+                    Edit page
+                </Link>
+                <a href={previewUrl} target="_blank" rel="noreferrer" className="btn text-xs">
+                    Preview
+                </a>
+            </div>
+        </div>
     );
 }

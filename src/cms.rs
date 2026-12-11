@@ -93,10 +93,14 @@ pub struct SeriesUpdateInput {
     pub tags: Vec<String>,
 }
 
+/// The series slug that addresses site pages, such as `site/about`, which belong to no concept.
+pub const SITE: &str = "site";
+
 /// One full page bundle for the single-page editor and MCP `get_page`.
 #[derive(Clone, Debug, Serialize)]
 pub struct EditablePage {
-    pub concept: Concept,
+    /// `None` for a site page.
+    pub concept: Option<Concept>,
     pub visible_in_production: bool,
     pub page: ConceptPage,
     pub blocks: Vec<ContentBlock>,
@@ -207,47 +211,94 @@ pub async fn load_concept_content(concept_id: i64, include_draft: bool) -> larav
     let mut content = BTreeMap::new();
 
     for page in pages {
-        let blocks = ContentBlock::query()
-            .filter(ContentBlock::concept_page_id.eq(page.id))
-            .order_by(ContentBlock::position.asc())
-            .get()
-            .await?;
+        content.insert(page.slug.clone(), resolve_page(page, include_draft).await?);
+    }
 
-        let mut block_map = BTreeMap::new();
-        for block in blocks {
-            block_map.insert(
-                block.block_key.clone(),
-                ResolvedBlock {
-                    label: block.effective_label(include_draft).to_string(),
-                    title: block.effective_title(include_draft).to_string(),
-                    body: block.effective_body(include_draft).to_string(),
-                },
-            );
-        }
+    Ok(content)
+}
 
-        let title = if include_draft {
-            resolve_override(page.draft_title.as_deref(), page.title.as_deref())
-        } else {
-            page.title.clone()
-        };
-        let summary = if include_draft {
-            resolve_override(page.draft_summary.as_deref(), page.summary.as_deref())
-        } else {
-            page.summary.clone()
-        };
+/// A site page, such as About, with its blocks in order: each block's title is a
+/// section heading and its body the section's text.
+#[derive(Clone, Debug, Serialize)]
+pub struct SitePage {
+    pub has_draft: bool,
+    pub blocks: Vec<SiteBlock>,
+}
 
-        content.insert(
-            page.slug.clone(),
-            ResolvedPage {
-                title,
-                summary,
-                has_draft: page.has_draft,
-                blocks: block_map,
+#[derive(Clone, Debug, Serialize)]
+pub struct SiteBlock {
+    pub key: String,
+    pub title: String,
+    pub body: String,
+}
+
+/// Loads a site page, such as About, for rendering (or a draft preview).
+pub async fn load_site_page(slug: &str, include_draft: bool) -> laravel::Result<Option<SitePage>> {
+    let Some(page) = site_page(slug).await? else {
+        return Ok(None);
+    };
+    let blocks = ContentBlock::query()
+        .filter(ContentBlock::concept_page_id.eq(page.id))
+        .order_by(ContentBlock::position.asc())
+        .get()
+        .await?;
+
+    Ok(Some(SitePage {
+        has_draft: page.has_draft,
+        blocks: blocks
+            .iter()
+            .map(|block| SiteBlock {
+                key: block.block_key.clone(),
+                title: block.effective_title(include_draft).to_string(),
+                body: block.effective_body(include_draft).to_string(),
+            })
+            .collect(),
+    }))
+}
+
+async fn site_page(slug: &str) -> laravel::Result<Option<ConceptPage>> {
+    ConceptPage::query()
+        .filter(ConceptPage::concept_id.is_null() & ConceptPage::slug.eq(slug))
+        .first()
+        .await
+}
+
+async fn resolve_page(page: ConceptPage, include_draft: bool) -> laravel::Result<ResolvedPage> {
+    let blocks = ContentBlock::query()
+        .filter(ContentBlock::concept_page_id.eq(page.id))
+        .order_by(ContentBlock::position.asc())
+        .get()
+        .await?;
+
+    let mut block_map = BTreeMap::new();
+    for block in blocks {
+        block_map.insert(
+            block.block_key.clone(),
+            ResolvedBlock {
+                label: block.effective_label(include_draft).to_string(),
+                title: block.effective_title(include_draft).to_string(),
+                body: block.effective_body(include_draft).to_string(),
             },
         );
     }
 
-    Ok(content)
+    let title = if include_draft {
+        resolve_override(page.draft_title.as_deref(), page.title.as_deref())
+    } else {
+        page.title.clone()
+    };
+    let summary = if include_draft {
+        resolve_override(page.draft_summary.as_deref(), page.summary.as_deref())
+    } else {
+        page.summary.clone()
+    };
+
+    Ok(ResolvedPage {
+        title,
+        summary,
+        has_draft: page.has_draft,
+        blocks: block_map,
+    })
 }
 
 /// Search and sharing metadata for one simulation, with its sub-page heading and intro overrides.
@@ -275,21 +326,7 @@ pub async fn list_series() -> laravel::Result<Vec<SeriesOverview>> {
 
         let mut page_overviews = Vec::with_capacity(pages.len());
         for page in pages {
-            let block_count = ContentBlock::query()
-                .filter(ContentBlock::concept_page_id.eq(page.id))
-                .count()
-                .await? as usize;
-
-            page_overviews.push(PageOverview {
-                id: page.id,
-                slug: page.slug,
-                label: page.label,
-                position: page.position,
-                has_draft: page.has_draft,
-                block_count,
-                published_at: page.published_at,
-                updated_at: page.updated_at,
-            });
+            page_overviews.push(overview(page).await?);
         }
 
         series.push(SeriesOverview {
@@ -302,21 +339,63 @@ pub async fn list_series() -> laravel::Result<Vec<SeriesOverview>> {
     Ok(series)
 }
 
+/// Lists the site pages, such as About, for `/admin`.
+pub async fn list_site_pages() -> laravel::Result<Vec<PageOverview>> {
+    let pages = ConceptPage::query()
+        .filter(ConceptPage::concept_id.is_null())
+        .order_by(ConceptPage::position.asc())
+        .get()
+        .await?;
+
+    let mut overviews = Vec::with_capacity(pages.len());
+    for page in pages {
+        overviews.push(overview(page).await?);
+    }
+
+    Ok(overviews)
+}
+
+async fn overview(page: ConceptPage) -> laravel::Result<PageOverview> {
+    let block_count = ContentBlock::query()
+        .filter(ContentBlock::concept_page_id.eq(page.id))
+        .count()
+        .await? as usize;
+
+    Ok(PageOverview {
+        id: page.id,
+        slug: page.slug,
+        label: page.label,
+        position: page.position,
+        has_draft: page.has_draft,
+        block_count,
+        published_at: page.published_at,
+        updated_at: page.updated_at,
+    })
+}
+
 /// Loads one full page with its concept, ordered blocks, and recent revision history.
+/// Site pages are addressed with the series slug `SITE`, as in `site/about`.
 pub async fn load_editable_page(concept_slug: &str, page_slug: &str) -> laravel::Result<Option<EditablePage>> {
-    let Some(concept) = Concept::query().filter(Concept::slug.eq(concept_slug)).first().await? else {
+    let (concept, page) = if concept_slug == SITE {
+        (None, site_page(page_slug).await?)
+    } else {
+        let Some(concept) = Concept::query().filter(Concept::slug.eq(concept_slug)).first().await? else {
+            return Ok(None);
+        };
+        let page = ConceptPage::query()
+            .filter(ConceptPage::concept_id.eq(concept.id) & ConceptPage::slug.eq(page_slug))
+            .first()
+            .await?;
+        (Some(concept), page)
+    };
+    let Some(page) = page else {
         return Ok(None);
     };
 
-    let Some(page) = ConceptPage::query()
-        .filter(ConceptPage::concept_id.eq(concept.id) & ConceptPage::slug.eq(page_slug))
-        .first()
-        .await?
-    else {
-        return Ok(None);
+    let visible_in_production = match &concept {
+        Some(concept) => features::is_topic_enabled(&concept.slug).await?,
+        None => true,
     };
-
-    let visible_in_production = features::is_topic_enabled(&concept.slug).await?;
     let blocks = ContentBlock::query()
         .filter(ContentBlock::concept_page_id.eq(page.id))
         .order_by(ContentBlock::position.asc())
@@ -790,7 +869,10 @@ async fn record_revision(
     include_draft: bool,
 ) -> laravel::Result<ContentRevision> {
     let page = ConceptPage::find(concept_page_id).await?.or_abort(404)?;
-    let concept = Concept::find(page.concept_id).await?.or_abort(404)?;
+    let concept = match page.concept_id {
+        Some(id) => Some(Concept::find(id).await?.or_abort(404)?),
+        None => None,
+    };
     let blocks = ContentBlock::query()
         .filter(ContentBlock::concept_page_id.eq(page.id))
         .order_by(ContentBlock::position.asc())
@@ -798,9 +880,9 @@ async fn record_revision(
         .await?;
 
     let snapshot = RevisionSnapshot {
-        concept_title: concept.title,
-        concept_summary: concept.summary,
-        concept_tags: concept.tags.0,
+        concept_title: concept.as_ref().map(|c| c.title.clone()).unwrap_or_default(),
+        concept_summary: concept.as_ref().map(|c| c.summary.clone()).unwrap_or_default(),
+        concept_tags: concept.map(|c| c.tags.0).unwrap_or_default(),
         page_title: if include_draft {
             resolve_override(page.draft_title.as_deref(), page.title.as_deref())
         } else {

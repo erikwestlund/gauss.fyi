@@ -21,7 +21,7 @@ pub async fn show() -> laravel::Result<Response> {
         for simulation in concept.simulations.iter() {
             let published = pages
                 .iter()
-                .find(|page| page.concept_id == concept.id && &page.slug == simulation)
+                .find(|page| page.concept_id == Some(concept.id) && &page.slug == simulation)
                 .and_then(|page| page.published_at);
             let modified = published.map_or(concept.updated_at, |published| published.max(concept.updated_at));
             let location = url::to(&format!("/concepts/{}/{simulation}", concept.slug));

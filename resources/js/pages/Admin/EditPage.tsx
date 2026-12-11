@@ -61,7 +61,8 @@ interface RevisionRecord {
 }
 
 interface Props {
-    concept: Concept;
+    // Null for a site page, such as About, which belongs to no series.
+    concept: Concept | null;
     visibleInProduction: boolean;
     page: ConceptPageRecord;
     blocks: ContentBlockRecord[];
@@ -146,9 +147,15 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [pending, setPending] = useState<Pending>(null);
     const [requestError, setRequestError] = useState<string | null>(null);
 
-    const [seriesTitle, setSeriesTitle] = useState(concept.title);
-    const [seriesSummary, setSeriesSummary] = useState(concept.summary);
-    const [seriesTags, setSeriesTags] = useState(concept.tags.join(', '));
+    const seriesTitleSaved = concept?.title ?? '';
+    const seriesSummarySaved = concept?.summary ?? '';
+    const seriesTagsSaved = concept?.tags.join(', ') ?? '';
+    const [seriesTitle, setSeriesTitle] = useState(seriesTitleSaved);
+    const [seriesSummary, setSeriesSummary] = useState(seriesSummarySaved);
+    const [seriesTags, setSeriesTags] = useState(seriesTagsSaved);
+    // Where this page is edited and previewed.
+    const base = concept ? `/admin/concepts/${concept.slug}/${page.slug}` : `/admin/concepts/site/${page.slug}`;
+    const previewUrl = concept ? `/concepts/${concept.slug}/${page.slug}?draft=1` : `/${page.slug}?draft=1`;
 
     const savedPageTitle = overrideText(page.draft_title, page.title);
     const savedPageSummary = overrideText(page.draft_summary, page.summary);
@@ -175,20 +182,20 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         setPageSummary(savedPageSummary);
     }
 
-    const seriesSnapshot = JSON.stringify([concept.title, concept.summary, concept.tags]);
+    const seriesSnapshot = JSON.stringify([seriesTitleSaved, seriesSummarySaved, seriesTagsSaved]);
     const [syncedSeries, setSyncedSeries] = useState(seriesSnapshot);
     if (syncedSeries !== seriesSnapshot) {
         setSyncedSeries(seriesSnapshot);
-        setSeriesTitle(concept.title);
-        setSeriesSummary(concept.summary);
-        setSeriesTags(concept.tags.join(', '));
+        setSeriesTitle(seriesTitleSaved);
+        setSeriesSummary(seriesSummarySaved);
+        setSeriesTags(seriesTagsSaved);
     }
 
     const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
 
     const pageDirty = pageTitle !== savedPageTitle || pageSummary !== savedPageSummary || blocks.some(isUnsaved);
     const seriesDirty =
-        seriesTitle !== concept.title || seriesSummary !== concept.summary || seriesTags !== concept.tags.join(', ');
+        seriesTitle !== seriesTitleSaved || seriesSummary !== seriesSummarySaved || seriesTags !== seriesTagsSaved;
     const dirty = pageDirty || seriesDirty;
     const busy = pending !== null;
 
@@ -249,7 +256,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
     const submitPage = (publish: boolean) => {
         router.put(
-            `/admin/concepts/${concept.slug}/${page.slug}`,
+            base,
             {
                 page_title: pageTitle,
                 page_summary: pageSummary,
@@ -278,14 +285,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         }
 
         if (!window.confirm('Discard the saved draft and any unsaved edits on this page?')) return;
-        router.post(
-            `/admin/concepts/${concept.slug}/${page.slug}/discard`,
-            { note: note || null },
-            { ...visit('discard'), onSuccess: () => setNote('') },
-        );
+        router.post(`${base}/discard`, { note: note || null }, { ...visit('discard'), onSuccess: () => setNote('') });
     };
 
     const saveSeriesMetadata = () => {
+        if (!concept) return;
         router.put(
             `/admin/concepts/${concept.slug}`,
             {
@@ -302,14 +306,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
     const restoreRevision = (revisionId: number) => {
         if (pageDirty && !window.confirm('Restoring replaces your unsaved edits on this page. Continue?')) return;
-        router.post(
-            `/admin/concepts/${concept.slug}/${page.slug}/revisions/${revisionId}/restore`,
-            { publish: false, note: null },
-            visit('restore'),
-        );
+        router.post(`${base}/revisions/${revisionId}/restore`, { publish: false, note: null }, visit('restore'));
     };
 
     const toggleVisibility = () => {
+        if (!concept) return;
         router.post(
             `/admin/concepts/${concept.slug}/visibility`,
             { visible: !visibleInProduction },
@@ -329,7 +330,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             Admin
                         </Link>
                         <span className="text-ink-3">/</span>
-                        <h1 className="text-sm font-semibold text-ink">{concept.title}</h1>
+                        <h1 className="text-sm font-semibold text-ink">{concept?.title ?? 'Site pages'}</h1>
                         <span className="text-ink-3">/</span>
                         <span className="font-mono text-xs text-ink-2">{page.label}</span>
                         {pageDirty ? (
@@ -376,7 +377,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                         </div>
 
                         <a
-                            href={`/concepts/${concept.slug}/${page.slug}?draft=1`}
+                            href={previewUrl}
                             target="_blank"
                             rel="noreferrer"
                             title={
@@ -460,19 +461,21 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             className="w-full rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-sm text-ink outline-none focus:border-ink"
                         />
                     </label>
-                    <button
-                        type="button"
-                        aria-expanded={showMetadata}
-                        aria-controls="series-settings"
-                        onClick={() => setShowMetadata((open) => !open)}
-                        className="btn text-xs"
-                    >
-                        {showMetadata ? 'Close series & page settings' : 'Series & page settings'}
-                    </button>
+                    {concept && (
+                        <button
+                            type="button"
+                            aria-expanded={showMetadata}
+                            aria-controls="series-settings"
+                            onClick={() => setShowMetadata((open) => !open)}
+                            className="btn text-xs"
+                        >
+                            {showMetadata ? 'Close series & page settings' : 'Series & page settings'}
+                        </button>
+                    )}
                 </div>
 
                 {/* Collapsible Series + Page Metadata */}
-                {showMetadata && (
+                {concept && showMetadata && (
                     <section
                         id="series-settings"
                         className="grid gap-6 rounded-3xl border border-rule bg-card p-6 lg:grid-cols-2"
@@ -571,7 +574,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     type="text"
                                     value={pageTitle}
                                     onChange={(e) => setPageTitle(e.target.value)}
-                                    placeholder={concept.title}
+                                    placeholder={concept?.title}
                                     className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
                                 />
                             </label>
@@ -583,7 +586,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     style={AUTO_GROW_STYLE}
                                     value={pageSummary}
                                     onChange={(e) => setPageSummary(e.target.value)}
-                                    placeholder={concept.summary}
+                                    placeholder={concept?.summary}
                                     className="min-h-20 rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
                                 />
                             </label>
@@ -710,6 +713,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     </span>
                     <span>
                         <code className="text-ink">[text](/path)</code> link
+                    </span>
+                    <span>
+                        <code className="text-ink">- item</code> bulleted list
                     </span>
                 </div>
 
