@@ -26,7 +26,7 @@ interface Props {
     band?: { spread: number; label: string };
 }
 
-// Past this many values, the critters are drawn as dots.
+// Past this many values, the labels are smaller and sit closer to their critters.
 const LABELED = 25;
 const TOP = 26;
 const BOTTOM = 44;
@@ -68,7 +68,7 @@ export function DeviationChart(props: Props) {
     const labeled = n <= LABELED;
     const icon = Math.min(0.8, row / 42);
     // Room between a value's mark and its label.
-    const gap = labeled ? 16 : 7;
+    const gap = Math.round(18 * icon) + 2;
     const idStep = n <= 25 ? 1 : n <= 50 ? 5 : 10;
     const yTicks = Array.from({ length: n }, (_, i) => i).filter((i) => (i + 1) % idStep === 0 || i === 0);
     const unit = (value: number) => `${signed(value, places)} ${critter.unit}`;
@@ -153,13 +153,9 @@ export function DeviationChart(props: Props) {
                                 })}
                                 stroke={tone}
                             />
-                            {labeled ? (
-                                <g transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}>
-                                    <Critter id={critter.id} />
-                                </g>
-                            ) : (
-                                <circle cx={end} cy={y} r={2.5} className="fill-ink" />
-                            )}
+                            <g transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}>
+                                <Critter id={critter.id} />
+                            </g>
                             <text
                                 x={labelRight(i) ? end + gap : end - gap}
                                 y={y + 4}

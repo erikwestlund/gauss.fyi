@@ -39,9 +39,6 @@ interface Props {
     description: string;
 }
 
-// Past this many pairs, points are drawn as dots instead of critters.
-const PICTURED = 25;
-
 // Pairs of measures on the same critters as a scatter plot, with optional
 // overlays that build up covariance one idea at a time. Points glide to new
 // positions when the data changes.
@@ -69,7 +66,8 @@ export function PairPlot(props: Props) {
     const n = pairs.length;
     const mx = pairs.reduce((sum, pair) => sum + pair.x, 0) / n;
     const my = pairs.reduce((sum, pair) => sum + pair.y, 0) / n;
-    const pictured = !compact && n <= PICTURED;
+    // Critters shrink as the data grows, and in the small plot of the data strip.
+    const size = compact ? 0.3 : n <= 10 ? 0.6 : n <= 25 ? 0.5 : 0.42;
     const tick = (critter: CritterInfo) => (value: number) =>
         fixed(value, Number.isInteger(value) ? 0 : critter.digits);
     const [x0, x1] = xAxis.domain;
@@ -302,13 +300,9 @@ export function PairPlot(props: Props) {
                             className={`${onSelect ? 'cursor-pointer' : ''} ${faded ? 'opacity-40' : ''} transition-transform duration-500 ease-out motion-reduce:transition-none`}
                             style={{ transform: `translate(${f.x(pair.x)}px, ${f.y(pair.y)}px)` }}
                         >
-                            {pictured ? (
-                                <g transform={`translate(0 9) scale(${isSelected ? 0.75 : 0.6})`}>
-                                    <Critter id={xAxis.id} />
-                                </g>
-                            ) : (
-                                <circle r={isSelected ? 5 : compact ? 2.5 : 3.5} className="fill-ink stroke-card" />
-                            )}
+                            <g transform={`translate(0 ${15 * size}) scale(${isSelected ? size * 1.25 : size})`}>
+                                <Critter id={xAxis.id} />
+                            </g>
                         </g>
                     );
                 })}
