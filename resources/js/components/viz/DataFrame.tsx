@@ -21,6 +21,15 @@ interface Props<Row> {
     pageSizes?: number[];
 }
 
+// A column name in the style of a data frame: "length_cm", "speed_cm_per_min".
+export const columnName = (...words: string[]) =>
+    words
+        .join(' ')
+        .replace(/\//g, ' per ')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+
 const ALL = 0;
 
 type Sort = { column: string; direction: 'ascending' | 'descending' } | null;

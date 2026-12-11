@@ -90,6 +90,14 @@ export const MAX_SIZE = 100;
 // The drawn distribution: bar heights from 0 to 1 across the number line.
 export const BINS = 20;
 export const flatShape = () => Array.from({ length: BINS }, () => 0.5);
+// A bell curve centered on the number line, with three standard deviations
+// either side, so its tails just reach the ends.
+export const normalShape = () =>
+    Array.from({ length: BINS }, (_, bin) => {
+        const z = ((bin + 0.5) / BINS - 0.5) * 6;
+
+        return cleanHeight(0.9 * Math.exp((-z * z) / 2));
+    });
 export const isFlat = (shape: number[]) => shape.every((height) => height === shape[0]);
 
 export interface SpreadState {

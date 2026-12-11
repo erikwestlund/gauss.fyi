@@ -1,8 +1,10 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
+import { Choices } from '@/components/controls/Choices';
+import { Field } from '@/components/controls/Field';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { DataFrame } from '@/components/viz/DataFrame';
+import { DataFrame, columnName } from '@/components/viz/DataFrame';
 import { ShapePad } from '@/components/viz/ShapePad';
 import {
     type Critter,
@@ -16,6 +18,7 @@ import {
     fixed,
     flatShape,
     isFlat,
+    normalShape,
     randomValues,
     subjectById,
 } from '@/lib/spread';
@@ -61,19 +64,19 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
 
     const maker = (
         <div className="flex flex-col gap-5">
-            <Row heading="Pick a subject">
+            <Field heading="Pick a subject">
                 <Choices
                     label="Subject"
                     options={SUBJECTS.map((option) => ({
                         key: option.id,
                         label: capitalize(option.many),
-                        icon: <CritterIcon id={option.id} size={22} />,
+                        icon: <CritterIcon id={option.id} size={24} />,
                     }))}
                     selected={critter.id}
                     onSelect={(key) => choose(critterOf(key as CritterId, critter.measureId))}
                 />
-            </Row>
-            <Row heading="Pick a unit">
+            </Field>
+            <Field heading="Pick a unit">
                 <Choices
                     label="Unit"
                     options={subject.measures.map((option) => ({
@@ -83,25 +86,26 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     selected={critter.measureId}
                     onSelect={(key) => choose(critterOf(critter.id, key))}
                 />
-            </Row>
-            <Row heading="How many?">
+            </Field>
+            <Field heading="How many?">
                 <Choices
                     label="How many"
                     options={SIZES.map((size) => ({ key: String(size), label: String(size) }))}
                     selected={String(n)}
                     onSelect={(key) => resize(Number(key))}
                 />
-            </Row>
-            <Row
+            </Field>
+            <Field
                 heading="Draw a distribution"
                 hint={`Press and drag in the box to draw its shape. Drag any ${critter.one} to move it.`}
             >
                 <div className="flex flex-col">
                     <ShapePad
-                        critter={critter}
+                        axis={critter}
                         shape={shape}
                         onChange={(next) => update({ shape: next, values: evenValues(critter, next, n), even: true })}
-                        note={flat ? 'Flat: a uniform distribution' : undefined}
+                        note={uniform ? 'Flat: a uniform distribution' : undefined}
+                        data={even ? undefined : values}
                     />
                     <CritterLine
                         critter={critter}
@@ -110,7 +114,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                         description={`${n} ${n === 1 ? critter.one : critter.many} on a number line of ${critter.measure} in ${critter.unit}. Each can be moved with the arrow keys.`}
                     />
                 </div>
-            </Row>
+            </Field>
             <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                     type="button"
@@ -130,8 +134,19 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                 >
                     Space evenly
                 </button>
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                        const bell = normalShape();
+                        update({ shape: bell, values: evenValues(critter, bell, n), even: true });
+                    }}
+                    disabled={even && sameShape(shape, normalShape())}
+                >
+                    Normalify
+                </button>
             </div>
-            <Row heading="Your data">
+            <Field heading="Your data">
                 <DataFrame
                     caption={`${n} ${n === 1 ? critter.one : critter.many}, by ${critter.measure} in ${critter.unit}`}
                     rows={values}
@@ -150,7 +165,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                         },
                     ]}
                 />
-            </Row>
+            </Field>
         </div>
     );
 
@@ -177,74 +192,6 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
 }
 
-// A column name in the style of a data frame: "length_cm", "speed_cm_per_min".
-const columnName = (...words: string[]) =>
-    words
-        .join(' ')
-        .replace(/\//g, ' per ')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '_')
-        .replace(/^_|_$/g, '');
+const sameShape = (a: number[], b: number[]) => a.every((height, bin) => height === b[bin]);
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
-
-// One labeled row of the data maker.
-function Row({ heading, hint, children }: { heading: string; hint?: string; children: ReactNode }) {
-    return (
-        <section className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-baseline gap-x-3">
-                <h3 className="text-base font-bold text-ink">{heading}</h3>
-                {hint && <p className="text-sm text-ink-3">{hint}</p>}
-            </div>
-            {children}
-        </section>
-    );
-}
-
-interface ChoicesProps {
-    label: string;
-    options: { key: string; label: string; icon?: ReactNode }[];
-    selected: string;
-    onSelect: (key: string) => void;
-}
-
-// A row of pill buttons that work as a radio group: one is chosen, and the
-// arrow keys move the choice.
-function Choices({ label, options, selected, onSelect }: ChoicesProps) {
-    const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-        const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
-        if (!offset) return;
-        event.preventDefault();
-        const index = options.findIndex((option) => option.key === selected);
-        const next = (index + offset + options.length) % options.length;
-        onSelect(options[next].key);
-        event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]')[next]?.focus();
-    };
-
-    return (
-        <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5" onKeyDown={onKeyDown}>
-            {options.map((option) => {
-                const checked = option.key === selected;
-
-                return (
-                    <button
-                        key={option.key}
-                        type="button"
-                        role="radio"
-                        aria-checked={checked}
-                        tabIndex={checked ? 0 : -1}
-                        onClick={() => onSelect(option.key)}
-                        className={`flex min-w-11 items-center justify-center gap-1.5 rounded-full border-2 py-1 text-sm font-semibold transition-colors motion-reduce:transition-none ${option.icon ? 'pr-3 pl-1.5' : 'px-3'} ${/^\d+$/.test(option.label) ? 'font-mono' : ''} ${checked ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3 hover:text-ink'}`}
-                    >
-                        {option.icon && (
-                            <span className={`grid place-items-center rounded-full ${checked ? 'bg-card' : ''}`}>
-                                {option.icon}
-                            </span>
-                        )}
-                        {option.label}
-                    </button>
-                );
-            })}
-        </div>
-    );
-}
