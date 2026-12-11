@@ -337,6 +337,43 @@ function Bayes() {
     );
 }
 
+// Logit: an S-shaped probability curve bounded by 0 and 1, with the midpoint marked.
+function Logit() {
+    const curve = Array.from({ length: 33 }, (_, i) => {
+        const u = i / 32;
+        const x = 22 + u * 196;
+        const eta = -5 + u * 10;
+        const p = 1 / (1 + Math.exp(-eta));
+        return [x, 96 - p * 74] as [number, number];
+    });
+
+    return (
+        <>
+            <Sketch
+                drawable={sketch.line(22, 22, 218, 22, { strokeWidth: 1.2, strokeLineDash: [4, 4], seed: 70 })}
+                stroke="ink-3"
+            />
+            <Sketch
+                drawable={sketch.line(22, 59, 218, 59, { strokeWidth: 1.1, strokeLineDash: [3, 5], seed: 71 })}
+                stroke="ink-3"
+            />
+            <Sketch drawable={sketch.curve(curve, { strokeWidth: 2.6, roughness: 0.7, seed: 72 })} stroke="series-1" />
+            <Sketch
+                drawable={sketch.circle(120, 59, 9, {
+                    fill: 'fill',
+                    fillStyle: 'solid',
+                    strokeWidth: 1.6,
+                    roughness: 0.5,
+                    seed: 73,
+                })}
+                stroke="series-2"
+                fill="series-2"
+            />
+            {axis(74)}
+        </>
+    );
+}
+
 const PICTURES: Record<string, () => React.JSX.Element> = {
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
@@ -344,5 +381,6 @@ const PICTURES: Record<string, () => React.JSX.Element> = {
     'interaction-effects': Interaction,
     'odds-ratio-collapsibility': Collapsibility,
     marginalization: Marginalization,
+    logit: Logit,
     'bayes-rule': Bayes,
 };

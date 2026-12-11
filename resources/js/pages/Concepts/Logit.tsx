@@ -1,6 +1,7 @@
 import { router } from '@inertiajs/react';
 import { useCallback, useEffect, useState } from 'react';
 
+import { ConceptHeader } from '@/components/concept/ConceptHeader';
 import { LogitWalkthrough } from '@/components/concept/LogitWalkthrough';
 import { Stage } from '@/components/concept/Stage';
 import { ShareButton } from '@/components/controls/ShareButton';
@@ -36,12 +37,7 @@ export default function Logit({ concept, simulation, exploration }: ConceptPageP
 
     return (
         <SiteLayout>
-            <div className="flex max-w-2xl flex-col gap-3">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">
-                    {concept.title}
-                </h1>
-                <p className="text-lg text-ink-2">{concept.summary}</p>
-            </div>
+            <ConceptHeader concept={concept} />
 
             <Stage label="Probability, odds, and log-odds">
                 <LogitWalkthrough

@@ -38,6 +38,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
         "interaction-effects",
         "odds-ratio-collapsibility",
         "marginalization",
+        "logit",
         "bayes-rule",
     ] {
         app.get(format!("/concepts/{slug}")).await.assert_not_found();

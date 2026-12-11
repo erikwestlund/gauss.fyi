@@ -34,6 +34,11 @@ pub fn topic_marginalization(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("marginalization")
 }
 
+#[flag(name = "topic:logit")]
+pub fn topic_logit(topics: Section<Topics>) -> bool {
+    topics.is_published_by_default("logit")
+}
+
 #[flag(name = "topic:bayes-rule")]
 pub fn topic_bayes_rule(topics: Section<Topics>) -> bool {
     topics.is_published_by_default("bayes-rule")
@@ -51,6 +56,7 @@ pub async fn is_topic_enabled(slug: &str) -> laravel::Result<bool> {
         "interaction-effects" => feature::active(topic_interaction_effects).await,
         "odds-ratio-collapsibility" => feature::active(topic_odds_ratio_collapsibility).await,
         "marginalization" => feature::active(topic_marginalization).await,
+        "logit" => feature::active(topic_logit).await,
         "bayes-rule" => feature::active(topic_bayes_rule).await,
         other => Ok(laravel::config().section::<Topics>().is_published_by_default(other)),
     }

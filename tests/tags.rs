@@ -10,7 +10,7 @@ async fn the_tags_index_lists_visible_tags_with_counts(app: Application) {
         .component("Tags/Index")
         .equals("tags.0.slug", "regression")
         .equals("tags.0.label", "Regression")
-        .equals("tags.0.count", 4);
+        .equals("tags.0.count", 5);
 }
 
 #[laravel::test]
@@ -22,11 +22,12 @@ async fn a_tag_page_lists_matching_concepts(app: Application) {
         .component("Tags/Show")
         .equals("tag.slug", "regression")
         .equals("tag.label", "Regression")
-        .has_count("concepts", 4)
+        .has_count("concepts", 5)
         .equals("concepts.0.slug", "linear-regression")
         .equals("concepts.1.slug", "interaction-effects")
         .equals("concepts.2.slug", "odds-ratio-collapsibility")
-        .equals("concepts.3.slug", "marginalization");
+        .equals("concepts.3.slug", "marginalization")
+        .equals("concepts.4.slug", "logit");
 
     app.get("/tags/bayes")
         .await

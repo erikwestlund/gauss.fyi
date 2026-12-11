@@ -455,9 +455,9 @@ mod tests {
     #[test]
     fn logistic_matches_reference_values() {
         // R: plogis(c(-40, -2, 0.5, 40))
-        assert_relative_eq!(logistic(-40.0), 4.248_354_255_291_588_9e-18, max_relative = 1e-14);
+        assert_relative_eq!(logistic(-40.0), 4.248_354_255_291_589e-18, max_relative = 1e-14);
         assert_relative_eq!(logistic(-2.0), 0.119_202_922_022_117_55, max_relative = 1e-15);
-        assert_relative_eq!(logistic(0.5), 0.622_459_331_201_854_59, max_relative = 1e-15);
+        assert_relative_eq!(logistic(0.5), 0.622_459_331_201_854_6, max_relative = 1e-15);
         assert_eq!(logistic(40.0), 1.0);
     }
 
@@ -479,8 +479,8 @@ mod tests {
     #[test]
     fn log1p_exp_matches_reference_values() {
         // R: log1p(exp(c(-40, 0.5, 40)))
-        assert_relative_eq!(log1p_exp(-40.0), 4.248_354_255_291_588_9e-18, max_relative = 1e-14);
-        assert_relative_eq!(log1p_exp(0.5), 0.974_076_984_180_106_69, max_relative = 1e-15);
+        assert_relative_eq!(log1p_exp(-40.0), 4.248_354_255_291_589e-18, max_relative = 1e-14);
+        assert_relative_eq!(log1p_exp(0.5), 0.974_076_984_180_106_7, max_relative = 1e-15);
         assert_relative_eq!(log1p_exp(40.0), 40.0, max_relative = 1e-15);
         assert_eq!(log1p_exp(800.0), 800.0);
     }
@@ -504,8 +504,8 @@ mod tests {
         // R: pnorm(c(-1.5, 0.3))
         let values = normal_cdf_grid(&[-1.5, 0.3]);
 
-        assert_relative_eq!(values[0], 0.066_807_201_268_858_071, max_relative = 1e-10);
-        assert_relative_eq!(values[1], 0.617_911_422_188_952_68, max_relative = 1e-10);
+        assert_relative_eq!(values[0], 0.066_807_201_268_858_07, max_relative = 1e-10);
+        assert_relative_eq!(values[1], 0.617_911_422_188_952_7, max_relative = 1e-10);
     }
 
     #[test]
