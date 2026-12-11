@@ -48,15 +48,15 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                     Tall parents tend to have tall children. Twin studies find that genes account for most of the
                     differences in height between people <Cite id="silventoinen2003" />. People's DNA differs from other
                     people's at many spots in the genome. Each of these differences is called a variant, some of which
-                    are linked to height. Each height-linked variant comes in two versions, one associated with being
-                    taller and the other with being shorter.
+                    are linked to height. Each height-linked variant comes in two forms, called alleles: one associated
+                    with being taller and the other with being shorter.
                 </p>
             ),
             sources: ['silventoinen2003'],
             figure: (
                 <div className="flex flex-wrap items-center gap-8 rounded-2xl bg-paper-2 px-6 py-5">
-                    <Version taller label="Taller version" />
-                    <Version taller={false} label="Shorter version" />
+                    <Version taller label="Tall-linked allele" />
+                    <Version taller={false} label="Short-linked allele" />
                 </div>
             ),
         },
@@ -67,13 +67,13 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 <>
                     <p>
                         One copy of each variant comes from each parent. For each variant, a person has either zero,
-                        one, or two copies of the tall-linked version. A 2022 study of 5.4 million people found 12,111
+                        one, or two copies of the tall-linked allele. A 2022 study of 5.4 million people found 12,111
                         variants linked to height <Cite id="yengo2022" />.
                     </p>
                     <p>
                         Here, we simulate {variants.toLocaleString()} variants. With the genetic share of height spread
-                        evenly across them, each taller copy adds {formatEffect(perCopy)} and each shorter copy
-                        subtracts the same amount.
+                        evenly across them, each tall-linked allele adds {formatEffect(perCopy)} and each short-linked
+                        allele subtracts the same amount.
                     </p>
                 </>
             ),
@@ -87,7 +87,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                                 <Bean taller={tallerCopies === 2} size="lg" />
                             </div>
                             <span className="font-mono text-xs text-ink-2">
-                                {tallerCopies} taller: {signedEffect((2 * tallerCopies - 2) * perCopy)}
+                                {tallerCopies} tall-linked: {signedEffect((2 * tallerCopies - 2) * perCopy)}
                             </span>
                         </div>
                     ))}
@@ -100,10 +100,10 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        Person {person + 1} carries {plural(taller, 'taller copy', 'taller copies')} and{' '}
-                        {plural(shorter, 'shorter copy', 'shorter copies')} across{' '}
+                        Person {person + 1} carries {plural(taller, 'tall-linked allele', 'tall-linked alleles')} and{' '}
+                        {plural(shorter, 'short-linked allele', 'short-linked alleles')} across{' '}
                         {plural(variants, 'variant', 'variants')}. The difference of{' '}
-                        {Math.abs(taller - shorter).toLocaleString()} copies adds {signedCm(genetic)}. Their
+                        {Math.abs(taller - shorter).toLocaleString()} alleles adds {signedCm(genetic)}. Their
                         environment, such as nutrition and health in childhood, adds {signedCm(environment)}. Together
                         that makes {cm(height, 0)}. Click “Show another person” below to see someone with a different
                         mix of variants.
@@ -148,8 +148,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Click “Play” below to watch the heights accumulate into a normal-shaped curve. Most people are close
-                    to the average height because their taller and shorter copies roughly balance. A very tall or very
-                    short person needs far more copies of one kind than the other, which is rare.
+                    to the average height because their tall-linked and short-linked alleles roughly balance. A very
+                    tall or very short person needs far more alleles of one kind than the other, which is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -161,7 +161,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
-                    variant, people have either zero, one, or two tall-linked copies, each modified slightly by the
+                    variant, people have either zero, one, or two tall-linked alleles, each modified slightly by the
                     environment. With ten the distribution is still uneven. With hundreds or more it follows the normal
                     curve. The total spread stays the same, while the shape of the curve changes.
                 </p>
@@ -204,8 +204,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         among people of European ancestry <Cite id="yengo2022" />. Twin studies put the genetic share
                         higher, between 68% and 84% for women across eight countries <Cite id="silventoinen2003" />.
                         This model assumes an 80% genetic share spread evenly across its variants. It gives every
-                        variant the same effect and a 50% chance of each copy being shorter or taller. Real variants
-                        differ in both effect size and how common the tall-linked version is.
+                        variant the same effect and a 50% chance of each copy being the tall-linked or short-linked
+                        allele. Real variants differ in both effect size and how common the tall-linked allele is.
                     </p>
                     <p>
                         Average height also depends on living conditions. Over the century studied, women in South Korea

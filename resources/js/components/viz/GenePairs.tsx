@@ -13,7 +13,7 @@ export function GenePairs({ copies }: Props) {
                 <li
                     key={i}
                     className="flex gap-0.5 rounded-full border border-rule bg-card px-1 py-0.5"
-                    aria-label={`Gene ${i + 1}: ${count(a, b)} taller ${count(a, b) === 1 ? 'copy' : 'copies'}`}
+                    aria-label={`Gene ${i + 1}: ${count(a, b)} tall-linked ${count(a, b) === 1 ? 'allele' : 'alleles'}`}
                 >
                     <Bean taller={a > 0} />
                     <Bean taller={b > 0} />
