@@ -57,17 +57,11 @@ export default function LinearRegression({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeRegressionState(state)} seed={seed} />}
             />
 
             <Stage label="Heights and weights of adults">
-                <RegressionWalkthrough
-                    state={state}
-                    update={update}
-                    run={run}
-                    actions={
-                        <ShareButton conceptSlug={concept.slug} state={serializeRegressionState(state)} seed={seed} />
-                    }
-                />
+                <RegressionWalkthrough state={state} update={update} run={run} />
             </Stage>
         </SiteLayout>
     );

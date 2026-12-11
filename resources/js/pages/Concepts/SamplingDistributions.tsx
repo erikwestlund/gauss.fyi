@@ -60,6 +60,7 @@ export default function SamplingDistributions({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeSamplingState(state)} seed={seed} />}
             />
 
             <Stage label="Sample means">
@@ -70,9 +71,6 @@ export default function SamplingDistributions({
                     reducedMotion={reducedMotion}
                     speed={speed}
                     setSpeed={setSpeed}
-                    actions={
-                        <ShareButton conceptSlug={concept.slug} state={serializeSamplingState(state)} seed={seed} />
-                    }
                 />
             </Stage>
         </SiteLayout>

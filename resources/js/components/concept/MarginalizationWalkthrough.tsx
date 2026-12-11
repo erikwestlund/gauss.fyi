@@ -53,8 +53,6 @@ interface Props {
     run: MarginalStudy;
     replicates: Replicates;
     newData: () => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 // The step that shows replicates. The page starts computing them when it opens.
@@ -79,7 +77,7 @@ const link = 'text-series-1 underline underline-offset-2';
 // over one variable, a logistic regression, one person's two predictions,
 // everyone's predictions averaged, the marginal and individual odds ratios, a
 // different population, and the estimate's sampling variation.
-export function MarginalizationWalkthrough({ state, update, run, replicates, newData, actions }: Props) {
+export function MarginalizationWalkthrough({ state, update, run, replicates, newData }: Props) {
     const { study, analysis, standardized } = run;
     const { truth } = state;
     const steps = buildSteps();
@@ -89,7 +87,6 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
             steps={steps}
             current={state.step}
             onChange={(step) => update({ step })}
-            actions={actions}
             content={study && analysis ? undefined : { title: null, summary: null, has_draft: false, blocks: {} }}
         />
     );

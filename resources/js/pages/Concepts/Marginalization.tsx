@@ -56,6 +56,7 @@ export default function Marginalization({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeMarginalState(state)} seed={seed} />}
             />
 
             <Stage label="A simulated treatment study">
@@ -65,9 +66,6 @@ export default function Marginalization({
                     run={run}
                     replicates={replicates}
                     newData={newData}
-                    actions={
-                        <ShareButton conceptSlug={concept.slug} state={serializeMarginalState(state)} seed={seed} />
-                    }
                 />
             </Stage>
         </SiteLayout>

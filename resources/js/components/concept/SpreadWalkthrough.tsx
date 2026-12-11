@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
 import { Derivation } from '@/components/math/Derivation';
@@ -17,12 +15,10 @@ import { type Step, Walkthrough } from './Walkthrough';
 interface Props {
     state: SpreadState;
     update: (change: Partial<SpreadState>) => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 // What a standard deviation is, built up from a small data set the reader makes.
-export function SpreadWalkthrough({ state, update, actions }: Props) {
+export function SpreadWalkthrough({ state, update }: Props) {
     const data = useSpreadData(state, update);
     const { critter, subject, shape, values, even, n, uniform, normal, name } = data;
     const center = mean(values);
@@ -176,7 +172,6 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
             steps={steps}
             current={state.step}
             onChange={(step) => update({ step })}
-            actions={actions}
             bar={state.step > 0 ? <SpreadDataStrip data={data} onEdit={() => update({ step: 0 })} /> : undefined}
         />
     );

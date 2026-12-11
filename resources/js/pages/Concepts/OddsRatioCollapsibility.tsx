@@ -57,6 +57,9 @@ export default function OddsRatioCollapsibility({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={
+                    <ShareButton conceptSlug={concept.slug} state={serializeCollapsibilityState(state)} seed={seed} />
+                }
             />
 
             <Stage label="Conditional and marginal odds ratios in a trial">
@@ -65,13 +68,6 @@ export default function OddsRatioCollapsibility({
                     update={update}
                     run={run}
                     onNewTrials={() => setSeed(Math.floor(Math.random() * SEED_MAX))}
-                    actions={
-                        <ShareButton
-                            conceptSlug={concept.slug}
-                            state={serializeCollapsibilityState(state)}
-                            seed={seed}
-                        />
-                    }
                 />
             </Stage>
         </SiteLayout>

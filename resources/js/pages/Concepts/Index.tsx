@@ -13,7 +13,7 @@ export default function Index({ concepts, tags }: Props) {
     return (
         <SiteLayout>
             <div className="flex flex-col gap-4">
-                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">Topics</h1>
+                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">Questions</h1>
                 {tags.length > 0 && (
                     <nav aria-label="Browse by tag" className="flex flex-wrap items-center gap-2">
                         {tags.map((tag) => (

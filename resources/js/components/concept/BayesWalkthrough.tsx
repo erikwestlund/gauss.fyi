@@ -24,8 +24,6 @@ import { type Step, Walkthrough } from './Walkthrough';
 interface Props {
     state: BayesState;
     update: (change: Partial<BayesState>) => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 const frac = (n: number, d: number) => `\\frac{${n}}{${d}}`;
@@ -46,7 +44,7 @@ const F = (tex: string) => tint('series-2', tex);
 // step: the description, the prior as a grid of people, the likelihoods, the
 // people the evidence leaves, the formula, a sandbox, the odds form, and a
 // second piece of evidence. The grid presentation follows 3Blue1Brown.
-export function BayesWalkthrough({ state, update, actions }: Props) {
+export function BayesWalkthrough({ state, update }: Props) {
     const counts = countsOf(state);
     const { librarians, farmers, people, fitLibrarians, fitFarmers, fit } = counts;
     const { prior, posterior, priorOdds, likelihoodRatio, posteriorOdds } = counts;
@@ -531,7 +529,7 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
 function Figure({ children }: { children: ReactNode }) {

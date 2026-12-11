@@ -46,8 +46,6 @@ interface Props {
     update: (change: Partial<InteractionState>) => void;
     model: InteractionModel;
     seed: number;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 const MEAN = MEAN_AGE.toFixed(1);
@@ -67,7 +65,7 @@ const linesOf = (b: number[] | undefined): { men?: Line; women?: Line } =>
 // term, the product term, what β₁ means and how centering moves it, the slope
 // of X across the moderator with its confidence band, the precision of β₃,
 // and the same question on the log-odds and probability scales.
-export function InteractionWalkthrough({ state, update, model, seed, actions }: Props) {
+export function InteractionWalkthrough({ state, update, model, seed }: Props) {
     const { stats, fits, held, b3, b3At, density } = model;
     const [samples, setSamples] = useState(INITIAL_SAMPLES);
 
@@ -684,7 +682,6 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
             steps={steps}
             current={state.step}
             onChange={(step) => update({ step })}
-            actions={actions}
             bar={<ContextBar facts={facts} />}
         />
     );

@@ -25,8 +25,6 @@ interface Props {
     steps: Step[];
     current: number;
     onChange: (step: number) => void;
-    // Shown at the right of the step indicator, e.g. a Share button.
-    actions?: ReactNode;
     // A sticky bar at the top of the step column, such as a ContextBar.
     bar?: ReactNode;
     // Optional database-backed prose blocks for this page.
@@ -46,7 +44,7 @@ const anchorOf = (step: Step) =>
 // reload or a shared link opens the same step. A page with a sticky `bar` at the
 // top of the step column sets --walkthrough-scroll-top to where a scrolled-to
 // heading should stop, below the bar.
-export function Walkthrough({ steps: rawSteps, current, onChange, actions, bar, content }: Props) {
+export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }: Props) {
     const pageProps = usePage().props as Partial<ConceptPageProps>;
     const activeSimulation = pageProps.simulation ?? pageProps.concept?.simulations[0] ?? null;
     const resolvedContent = content ?? (activeSimulation ? pageProps.content?.[activeSimulation] : undefined);
@@ -132,19 +130,16 @@ export function Walkthrough({ steps: rawSteps, current, onChange, actions, bar, 
 
             <div className="flex min-w-0 flex-col gap-7">
                 {bar}
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-xs text-ink-3">
-                        Step {index + 1} of {steps.length}
-                    </span>
-                    <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
-                        {steps.map((s, i) => (
-                            <span
-                                key={s.label}
-                                className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
-                            />
-                        ))}
-                    </div>
-                    {actions && <div className="ml-auto">{actions}</div>}
+                <p className="sr-only" aria-live="polite">
+                    Step {index + 1} of {steps.length}
+                </p>
+                <div className="flex gap-1.5 lg:hidden" aria-hidden="true">
+                    {steps.map((s, i) => (
+                        <span
+                            key={s.label}
+                            className={`h-1.5 rounded-full transition-all motion-reduce:transition-none ${i === index ? 'w-6 bg-ink' : i < index ? 'w-3 bg-ink-3' : 'w-3 bg-rule'}`}
+                        />
+                    ))}
                 </div>
                 <div className="flex flex-col gap-3" aria-live="polite">
                     <h2

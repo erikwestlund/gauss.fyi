@@ -17,7 +17,7 @@ const SHOWN_VARIANTS = 60;
 // Height as the sum of many small genetic effects plus environment, with
 // real numbers: about 12,000 variants, two copies each, and an 80% genetic share.
 export function GeneticsWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions, content } = props;
+    const { example, state, update, run, content } = props;
     const [person, setPerson] = useState(0);
     const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
@@ -250,7 +250,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} content={content} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={go} content={content} />;
 }
 
 // Jelenkovic et al. 2016, Table 1: twins born 1980–1994, all cohorts and by region.

@@ -48,8 +48,6 @@ interface Props {
     state: RegressionState;
     update: (change: Partial<RegressionState>) => void;
     run: RegressionRun;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 const X_AXIS = { domain: X_DOMAIN, label: 'Weight (kg)' };
@@ -69,7 +67,7 @@ const clamp = (value: number, range: { min: number; max: number }) => Math.min(r
 // conditional mean at every weight, the normal distribution the model puts
 // around a line, a second predictor, the linear predictor, a least squares
 // fit, its variation between samples, residuals, and the equal-spread assumption.
-export function RegressionWalkthrough({ state, update, run, actions }: Props) {
+export function RegressionWalkthrough({ state, update, run }: Props) {
     const { groups, estimates, model, bell, sample, fit } = run;
     const { step, slices } = state;
     const edited = state.params !== null;
@@ -1004,7 +1002,7 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         },
     ];
 
-    return <Walkthrough steps={steps} current={step} onChange={(next) => update({ step: next })} actions={actions} />;
+    return <Walkthrough steps={steps} current={step} onChange={(next) => update({ step: next })} />;
 }
 
 const SIMULATED_LEGEND: LegendItem[] = [

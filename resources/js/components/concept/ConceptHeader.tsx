@@ -10,6 +10,8 @@ interface ConceptHeaderProps {
     pageContent?: ResolvedPage;
     previewingDraft?: boolean;
     children?: ReactNode;
+    // Shown at the right of the tag row, such as a Share button.
+    actions?: ReactNode;
 }
 
 interface SharedProps {
@@ -22,16 +24,16 @@ export function ConceptHeader({
     pageContent,
     previewingDraft = false,
     children,
+    actions,
 }: ConceptHeaderProps) {
     const { isEditor = false } = usePage().props as SharedProps;
     const activeSimulation = simulation ?? concept.simulations[0] ?? null;
     const title = pageContent?.title || concept.title;
-    const summary = pageContent?.summary || concept.summary;
     const editUrl = activeSimulation ? `/admin/concepts/${concept.slug}/${activeSimulation}` : '/admin';
     const liveUrl = activeSimulation ? `/concepts/${concept.slug}/${activeSimulation}` : `/concepts/${concept.slug}`;
 
     return (
-        <div className="flex max-w-4xl flex-col gap-3">
+        <div className="flex flex-col gap-3 [&>*:not(:last-child)]:max-w-4xl">
             {previewingDraft && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-series-4/50 bg-series-4/10 px-4 py-2.5 text-sm text-ink">
                     <span className="font-medium">
@@ -58,21 +60,27 @@ export function ConceptHeader({
                     </Link>
                 )}
             </div>
-            <p className="text-lg text-ink-2">{summary}</p>
             {children}
-            {concept.tags.length > 0 && (
-                <ul className="flex flex-wrap gap-2 pt-1" aria-label="Tags">
-                    {concept.tags.map((tag) => (
-                        <li key={tag}>
-                            <Link
-                                href={`/tags/${tag}`}
-                                className="inline-block rounded-full border border-rule px-3 py-0.5 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
-                            >
-                                {formatSlugLabel(tag)}
-                            </Link>
-                        </li>
-                    ))}
-                </ul>
+            {(concept.tags.length > 0 || actions) && (
+                <div className="flex flex-wrap items-end justify-between gap-3 pt-1">
+                    {concept.tags.length > 0 ? (
+                        <ul className="flex flex-wrap gap-2" aria-label="Tags">
+                            {concept.tags.map((tag) => (
+                                <li key={tag}>
+                                    <Link
+                                        href={`/tags/${tag}`}
+                                        className="inline-block rounded-full border border-rule px-3 py-0.5 font-mono text-xs text-ink-2 hover:border-ink hover:text-ink"
+                                    >
+                                        {formatSlugLabel(tag)}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    ) : (
+                        <span />
+                    )}
+                    {actions}
+                </div>
             )}
         </div>
     );

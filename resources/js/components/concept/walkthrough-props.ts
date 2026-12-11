@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react';
-
 import type { Example, PageState } from '@/lib/examples';
 import type { ResolvedPage } from '@/types/concept';
 
@@ -14,8 +12,6 @@ export interface WalkthroughProps {
     reducedMotion: boolean;
     speed: number;
     setSpeed: (speed: number) => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
     // Database-backed prose blocks for this simulation, when seeded.
     content?: ResolvedPage;
 }

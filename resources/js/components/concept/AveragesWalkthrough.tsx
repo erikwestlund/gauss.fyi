@@ -49,8 +49,6 @@ interface Props {
     reducedMotion: boolean;
     speed: number;
     setSpeed: (speed: number) => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 // The steps other code needs by position.
@@ -89,7 +87,7 @@ const SE_HAT = tex(String.raw`s/\sqrt{n}`);
 // supports inference: one sample with μ unknown, confidence intervals, their
 // coverage in small samples, and a poll's margin of error.
 export function AveragesWalkthrough(props: Props) {
-    const { state, update, run, actions } = props;
+    const { state, update, run } = props;
     const [sample, setSample] = useState(0);
     const [batch, setBatch] = useState(0);
     const [useT, setUseT] = useState(false);
@@ -870,13 +868,7 @@ export function AveragesWalkthrough(props: Props) {
 
     return (
         <div style={WALKTHROUGH_OFFSETS}>
-            <Walkthrough
-                steps={steps}
-                current={state.step}
-                onChange={go}
-                actions={actions}
-                bar={<ContextBar facts={facts} />}
-            />
+            <Walkthrough steps={steps} current={state.step} onChange={go} bar={<ContextBar facts={facts} />} />
         </div>
     );
 }

@@ -15,7 +15,7 @@ import type { WalkthroughProps } from './walkthrough-props';
 // thousands of sightings, more sources of error, and the history that gave the
 // curve its name.
 export function MeasurementWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions, content } = props;
+    const { example, state, update, run, content } = props;
     const [sighting, setSighting] = useState(0);
     const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
@@ -209,5 +209,5 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} content={content} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={go} content={content} />;
 }

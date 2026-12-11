@@ -47,14 +47,11 @@ export default function StandardDeviation({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeSpreadState(state)} seed={0} />}
             />
 
             <Stage label="A small data set and its spread">
-                <SpreadWalkthrough
-                    state={state}
-                    update={update}
-                    actions={<ShareButton conceptSlug={concept.slug} state={serializeSpreadState(state)} seed={0} />}
-                />
+                <SpreadWalkthrough state={state} update={update} />
             </Stage>
         </SiteLayout>
     );

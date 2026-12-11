@@ -38,8 +38,6 @@ interface Props {
     update: (change: Partial<CollapsibilityState>) => void;
     run: CollapsibilityRun;
     onNewTrials: () => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 // The noncollapsibility of the odds ratio, one idea per step: odds and odds
@@ -47,7 +45,7 @@ interface Props {
 // difference and risk ratio for comparison, the averaged logistic curves that
 // explain the gap, confounding as a separate change, estimates from simulated
 // trials, and the hazard ratio.
-export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, actions }: Props) {
+export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: Props) {
     const { randomized, confounded, extremes, curves, estimates } = run;
     const { orX, orZ, drugShare, size } = state;
     const published = isPublishedExample(state);
@@ -549,7 +547,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
 const show = (value: number | undefined) => (value === undefined ? '…' : ratio(value));

@@ -42,6 +42,7 @@ export default function Logit({ concept, simulation, exploration, content, previ
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeLogitState(state)} seed={seed} />}
             />
 
             <Stage label="Probability, odds, and log-odds">
@@ -51,7 +52,6 @@ export default function Logit({ concept, simulation, exploration, content, previ
                     stats={stats}
                     seed={seed}
                     newSeed={() => setSeed((current) => (current + 1) % 4_294_967_296)}
-                    actions={<ShareButton conceptSlug={concept.slug} state={serializeLogitState(state)} seed={seed} />}
                 />
             </Stage>
         </SiteLayout>

@@ -16,7 +16,7 @@ const TIME_TICK_MS = 80;
 // walk, many particles, time passing, the square-root law, and the history
 // of Brownian motion.
 export function DiffusionWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions, reducedMotion, content } = props;
+    const { example, state, update, run, reducedMotion, content } = props;
     const [particle, setParticle] = useState(0);
     const [bumps, setBumps] = useState(0);
     const [timePlaying, setTimePlaying] = useState(false);
@@ -247,7 +247,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         go(next);
     };
 
-    return <Walkthrough steps={steps} current={state.step} onChange={change} actions={actions} content={content} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={change} content={content} />;
 }
 
 // A tight cluster where the drop went in, in mm.

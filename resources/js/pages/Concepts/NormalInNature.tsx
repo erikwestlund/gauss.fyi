@@ -102,6 +102,7 @@ export default function NormalInNature({
                 simulation={example.id}
                 pageContent={pageContent}
                 previewingDraft={previewingDraft}
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />}
             />
 
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Simulations">
@@ -126,7 +127,6 @@ export default function NormalInNature({
                     speed={speed}
                     setSpeed={setSpeed}
                     content={pageContent}
-                    actions={<ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />}
                 />
             </Stage>
         </SiteLayout>

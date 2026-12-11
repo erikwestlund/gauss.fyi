@@ -40,6 +40,8 @@ export default function BayesRule({ concept, simulation, exploration, content, p
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                // The page has no random draws, so the saved seed is unused.
+                actions={<ShareButton conceptSlug={concept.slug} state={serializeBayesState(state)} seed={0} />}
             >
                 <p className="text-[15px] text-ink-2">
                     The grid of people on this page follows the presentation in Grant Sanderson’s 3Blue1Brown video{' '}
@@ -56,12 +58,7 @@ export default function BayesRule({ concept, simulation, exploration, content, p
             </ConceptHeader>
 
             <Stage label="Librarian or farmer">
-                <BayesWalkthrough
-                    state={state}
-                    update={update}
-                    // The page has no random draws, so the saved seed is unused.
-                    actions={<ShareButton conceptSlug={concept.slug} state={serializeBayesState(state)} seed={0} />}
-                />
+                <BayesWalkthrough state={state} update={update} />
             </Stage>
         </SiteLayout>
     );

@@ -57,18 +57,13 @@ export default function InteractionEffects({
                 simulation={SIMULATION}
                 pageContent={content?.[SIMULATION]}
                 previewingDraft={previewingDraft}
+                actions={
+                    <ShareButton conceptSlug={concept.slug} state={serializeInteractionState(state)} seed={seed} />
+                }
             />
 
             <Stage label="Blood pressure by age and sex">
-                <InteractionWalkthrough
-                    state={state}
-                    update={update}
-                    model={model}
-                    seed={seed}
-                    actions={
-                        <ShareButton conceptSlug={concept.slug} state={serializeInteractionState(state)} seed={seed} />
-                    }
-                />
+                <InteractionWalkthrough state={state} update={update} model={model} seed={seed} />
             </Stage>
         </SiteLayout>
     );

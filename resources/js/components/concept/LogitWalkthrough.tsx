@@ -43,8 +43,6 @@ interface Props {
     stats: Stats | undefined;
     seed: number;
     newSeed: () => void;
-    // Shown beside the step indicator, e.g. a Share button.
-    actions?: ReactNode;
 }
 
 // The point that marks x in the charts of the line stops one unit short of
@@ -67,7 +65,7 @@ const signedChange = (value: number, places: number) => `${value < 0 ? '−' : '
 // logistic function that undoes the logit, a line on the log-odds scale, the
 // meaning of its slope, the latent-variable view, the probit, a maximum
 // likelihood fit to simulated data, and a fit to the shuttle O-ring data.
-export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions }: Props) {
+export function LogitWalkthrough({ state, update, stats, seed, newSeed }: Props) {
     const { p, eta, intercept, slope, x, scale, n, temperature } = state;
     const line: Line = useMemo(() => ({ intercept, slope }), [intercept, slope]);
     // The iteration of the fit on show, or null for the last one.
@@ -748,7 +746,7 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} />;
 }
 
 const EMPTY = { x: new Float64Array(0), y: new Float64Array(0) };
