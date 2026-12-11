@@ -12,6 +12,7 @@ These add to Erik's global writing rules.
 - **Controls should be self-evident wherever possible.** A control's label and its effect on the figure should explain it. Don't add a hint that restates what a button says. For example, the standard deviation page once had "Draw at random picks new values from your shape. Space evenly starts over with a flat shape." under the buttons Draw at random and Space evenly. The buttons already say it, and pressing one shows it. Add a hint only for a gesture the reader can't see, such as "Press and drag in the box to draw its shape."
 - **Use the right form, not a paragraph.** Several numbers belong in a table, a readout, or a labeled figure. A sequence of operations belongs in displayed math, one line per step. Steps a reader follows belong under headings next to their controls. Write a paragraph only for reasoning.
 - **Headings are plain sentences** in sentence case, with no italic or colored words.
+- **Don't dumb it down.** Write for a curious adult. Use the field's real terms (measures of central tendency, quantifies, deviation) and gloss them in a few words, as in "the mode (most common value)", rather than replacing them with folksy paraphrase.
 - **Use the reader's words.** Introduce a technical term (skewness, arcsecond, allele) once, in plain language, before using it.
 
 ## Preferred terms

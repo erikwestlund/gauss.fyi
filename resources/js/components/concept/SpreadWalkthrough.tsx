@@ -138,18 +138,15 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
         {
             label: 'Find the center',
             title: 'Find the center',
-            slots: { one: critter.one, mean: fixed(center, places), unit: critter.unit },
+            slots: { mean: fixed(center, places), unit: critter.unit },
             body: (
                 <>
-                    <p>Spread is a distance from something, so first we need a center for the data to spread around.</p>
                     <p>
-                        The most common center is the <em>mean</em>. We add up every value and divide by how many there
-                        are.
+                        For a set of values, the standard deviation quantifies the typical (“standard”) deviation from
+                        the <strong>mean</strong>. Other measures of central tendency include the mode (most common
+                        value) and median (middle value).
                     </p>
-                    <p>
-                        The mean is also the balance point. If each {critter.one} were an equal weight resting on the
-                        line, the line would balance on the mean.
-                    </p>
+                    <p>We calculate the mean by adding up every value and dividing by the total number of values.</p>
                 </>
             ),
             figure: (
@@ -164,7 +161,6 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                                 scale={scale}
                                 value={center}
                                 label={`mean ${fixed(center, places)} ${critter.unit}`}
-                                fulcrum
                             />
                         )}
                         description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} marked. Each can be moved with the arrow keys.`}
