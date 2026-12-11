@@ -2,27 +2,16 @@ import type { ReactNode } from 'react';
 
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
+import { Derivation } from '@/components/math/Derivation';
+import { CenterMarker } from '@/components/viz/CenterMarker';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { DataFrame, columnName } from '@/components/viz/DataFrame';
 import { ShapePad } from '@/components/viz/ShapePad';
-import {
-    type Critter,
-    type CritterId,
-    SIZES,
-    SUBJECTS,
-    type SpreadState,
-    convertValues,
-    critterOf,
-    evenValues,
-    fixed,
-    flatShape,
-    isFlat,
-    normalShape,
-    randomValues,
-    subjectById,
-} from '@/lib/spread';
+import { type Critter, type CritterId, SIZES, SUBJECTS, type SpreadState, critterOf, fixed, mean } from '@/lib/spread';
 
+import { SpreadDataStrip } from './SpreadDataStrip';
+import { useSpreadData } from './useSpreadData';
 import { type Step, Walkthrough } from './Walkthrough';
 
 interface Props {
@@ -34,33 +23,12 @@ interface Props {
 
 // What a standard deviation is, built up from a small data set the reader makes.
 export function SpreadWalkthrough({ state, update, actions }: Props) {
-    const critter = critterOf(state.critter, state.measure);
-    const subject = subjectById(state.critter);
-    const { shape, values, even } = state;
-    const n = values.length;
-    const flat = isFlat(shape);
-    const uniform = flat && even;
-
-    const resize = (size: number) => {
-        if (even) return update({ values: evenValues(critter, shape, size) });
-        update({
-            values: size > n ? [...values, ...randomValues(critter, shape, size - n)] : values.slice(0, size),
-        });
-    };
-
-    const choose = (next: Critter) => {
-        if (next.id === critter.id && next.measureId === critter.measureId) return;
-        update({
-            critter: next.id,
-            measure: next.measureId,
-            values: even ? evenValues(next, shape, n) : convertValues(values, critter, next),
-        });
-    };
-
-    const move = (index: number, value: number) => {
-        if (value === values[index]) return;
-        update({ values: values.map((current, i) => (i === index ? value : current)), even: false });
-    };
+    const data = useSpreadData(state, update);
+    const { critter, subject, shape, values, even, n, uniform, normal, name } = data;
+    const center = mean(values);
+    // A mean gets one more decimal place than the values it averages.
+    const places = critter.digits + 1;
+    const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${critter.unit}`;
 
     const maker = (
         <div className="flex flex-col gap-5">
@@ -73,7 +41,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                         icon: <CritterIcon id={option.id} size={24} />,
                     }))}
                     selected={critter.id}
-                    onSelect={(key) => choose(critterOf(key as CritterId, critter.measureId))}
+                    onSelect={(key) => data.choose(critterOf(key as CritterId, critter.measureId))}
                 />
             </Field>
             <Field heading="Pick a unit">
@@ -84,7 +52,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                         label: `${capitalize(option.measure)} (${option.unit})`,
                     }))}
                     selected={critter.measureId}
-                    onSelect={(key) => choose(critterOf(critter.id, key))}
+                    onSelect={(key) => data.choose(critterOf(critter.id, key))}
                 />
             </Field>
             <Field heading="How many?">
@@ -92,7 +60,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     label="How many"
                     options={SIZES.map((size) => ({ key: String(size), label: String(size) }))}
                     selected={String(n)}
-                    onSelect={(key) => resize(Number(key))}
+                    onSelect={(key) => data.resize(Number(key))}
                 />
             </Field>
             <Field
@@ -103,52 +71,32 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     <ShapePad
                         axis={critter}
                         shape={shape}
-                        onChange={(next) => update({ shape: next, values: evenValues(critter, next, n), even: true })}
+                        onChange={data.reshape}
                         note={uniform ? 'Flat: a uniform distribution' : undefined}
                         data={even ? undefined : values}
                     />
                     <CritterLine
                         critter={critter}
                         values={values}
-                        onMove={move}
-                        description={`${n} ${n === 1 ? critter.one : critter.many} on a number line of ${critter.measure} in ${critter.unit}. Each can be moved with the arrow keys.`}
+                        onMove={data.move}
+                        description={`${lineDescription}. Each can be moved with the arrow keys.`}
                     />
                 </div>
             </Field>
             <div className="flex flex-wrap items-center justify-center gap-3">
-                <button
-                    type="button"
-                    className="btn"
-                    onClick={() => update({ values: randomValues(critter, shape, n), even: false })}
-                >
+                <button type="button" className="btn" onClick={data.drawAtRandom}>
                     Draw at random
                 </button>
-                <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                        const start = flatShape();
-                        update({ shape: start, values: evenValues(critter, start, n), even: true });
-                    }}
-                    disabled={uniform}
-                >
+                <button type="button" className="btn" onClick={data.spaceEvenly} disabled={uniform}>
                     Space evenly
                 </button>
-                <button
-                    type="button"
-                    className="btn"
-                    onClick={() => {
-                        const bell = normalShape();
-                        update({ shape: bell, values: evenValues(critter, bell, n), even: true });
-                    }}
-                    disabled={even && sameShape(shape, normalShape())}
-                >
+                <button type="button" className="btn" onClick={data.normalify} disabled={normal}>
                     Normalify
                 </button>
             </div>
             <Field heading="Your data">
                 <DataFrame
-                    caption={`${n} ${n === 1 ? critter.one : critter.many}, by ${critter.measure} in ${critter.unit}`}
+                    caption={`${n} ${name}, by ${critter.measure} in ${critter.unit}`}
                     rows={values}
                     columns={[
                         {
@@ -187,11 +135,77 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
             ),
             figure: maker,
         },
+        {
+            label: 'Find the center',
+            title: 'Find the center',
+            slots: { one: critter.one, mean: fixed(center, places), unit: critter.unit },
+            body: (
+                <>
+                    <p>Spread is a distance from something, so first we need a center for the data to spread around.</p>
+                    <p>
+                        The most common center is the <em>mean</em>. We add up every value and divide by how many there
+                        are.
+                    </p>
+                    <p>
+                        The mean is also the balance point. If each {critter.one} were an equal weight resting on the
+                        line, the line would balance on the mean.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-5">
+                    <CritterLine
+                        critter={critter}
+                        values={values}
+                        onMove={data.move}
+                        headroom={22}
+                        over={(scale) => (
+                            <CenterMarker
+                                scale={scale}
+                                value={center}
+                                label={`mean ${fixed(center, places)} ${critter.unit}`}
+                                fulcrum
+                            />
+                        )}
+                        description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} marked. Each can be moved with the arrow keys.`}
+                    />
+                    <Derivation lines={meanLines(critter, values, places)} />
+                </div>
+            ),
+        },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    return (
+        <Walkthrough
+            steps={steps}
+            current={state.step}
+            onChange={(step) => update({ step })}
+            actions={actions}
+            bar={state.step > 0 ? <SpreadDataStrip data={data} onEdit={() => update({ step: 0 })} /> : undefined}
+        />
+    );
 }
 
-const sameShape = (a: number[], b: number[]) => a.every((height, bin) => height === b[bin]);
+// The mean worked out: the formula, the values added up, the sum, and the result.
+function meanLines(critter: Critter, values: number[], places: number): string[] {
+    const n = values.length;
+    const shown = (value: number) => value.toFixed(critter.digits);
+    // Up to five values are written out; longer sets show the first two and the last.
+    const terms =
+        n <= 5
+            ? values.map(shown).join(' + ')
+            : `${values.slice(0, 2).map(shown).join(' + ')} + \\cdots + ${shown(values[n - 1])}`;
+    const sum = values.reduce((total, value) => total + value, 0);
+    const unit = `\\text{ ${critter.unit}}`;
+
+    if (n === 1) return [`\\bar{x} &= \\frac{x_1}{1} = ${shown(values[0])}${unit}`];
+
+    return [
+        `\\bar{x} &= \\frac{x_1 + x_2 + \\cdots + x_n}{n}`,
+        `&= \\frac{${terms}}{${n}}`,
+        `&= \\frac{${sum.toFixed(critter.digits)}}{${n}}`,
+        `&= ${(sum / n).toFixed(places)}${unit}`,
+    ];
+}
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);

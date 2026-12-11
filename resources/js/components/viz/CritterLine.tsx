@@ -25,6 +25,8 @@ interface Props {
     onMove?: (index: number, value: number) => void;
     // A note over the data, such as "Evenly spaced".
     note?: string;
+    // Extra room above the critters, for labels drawn with `over`.
+    headroom?: number;
     // Extra drawing on the same scale, under the critters.
     under?: (scale: LineScale) => ReactNode;
     // Extra drawing on the same scale, over the critters.
@@ -62,7 +64,7 @@ export function niceTicks([lo, hi]: [number, number]): number[] {
 
 // A number line with one critter per value, stacked where they crowd. With
 // `onMove`, each critter can be dragged or moved with the arrow keys.
-export function CritterLine({ critter, values, onMove, note, under, over, description }: Props) {
+export function CritterLine({ critter, values, onMove, note, headroom = 0, under, over, description }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const svg = useRef<SVGSVGElement>(null);
     const [active, setActive] = useState<number | null>(null);
@@ -86,7 +88,7 @@ export function CritterLine({ critter, values, onMove, note, under, over, descri
     }
     const level = 31 * size;
     const tallest = Math.max(0, ...levels) + 1;
-    const top = note ? 40 : 12;
+    const top = (note ? 40 : 12) + headroom;
     const baseline = top + Math.max(reserve, tallest * level) + 8;
     const noteAt = baseline - tallest * level - 12;
     const height = baseline + 44;

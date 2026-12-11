@@ -128,6 +128,12 @@ input[type='range'] {
     cursor: not-allowed;
 }
 
+.btn-sm {
+    padding: 0.2rem 0.65rem;
+    font-size: 0.8125rem;
+    box-shadow: 2px 2px 0 var(--color-ink);
+}
+
 .btn-primary {
     background: var(--color-series-2);
     color: white;
