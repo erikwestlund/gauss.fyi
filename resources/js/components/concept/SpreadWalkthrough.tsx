@@ -264,6 +264,10 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         negative number turns it positive.
                     </p>
                     <p>The total of the squared deviations is called the sum of squares.</p>
+                    <p>In mathematical notation, the sum of squares is:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\text{SS} = \sum_{i=1}^{n} (x_i - \bar{x})^2`}
+                    </Tex>
                     <p>
                         Squaring gives more weight to larger deviations than smaller ones. For example,{' '}
                         <Tex>{String.raw`2^2 = 4`}</Tex>, while <Tex>{String.raw`4^2 = 16`}</Tex>. A deviation that is
