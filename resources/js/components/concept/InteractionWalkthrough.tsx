@@ -100,6 +100,13 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'No interaction',
             title: 'Without an interaction effect the difference between women and men is the same at every age',
+            slots: {
+                peopleCount: people,
+                ageMin: AGE_MIN,
+                ageMax: AGE_MAX,
+                additiveB1: show(additive?.b[1], 2),
+                equation: <Equation>{ADDITIVE}</Equation>,
+            },
             body: (
                 <>
                     <p>
@@ -157,6 +164,10 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'Interaction effect',
             title: 'An interaction effect lets the difference change with age',
+            slots: {
+                equation: <Equation>{PRODUCT}</Equation>,
+                fullB3: show(full?.b[3], 3),
+            },
             body: (
                 <>
                     <p>
@@ -239,6 +250,13 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'Meaning of β₁',
             title: 'β₁ is the slope of X where Z is 0',
+            slots: {
+                fullB1: show(full?.b[1], 2),
+                ageMin: AGE_MIN,
+                fullB2: show(full?.b[2], 3),
+                meanAge: MEAN,
+                centeredB1: show(fits?.centered.b[1], 2),
+            },
             body: (
                 <>
                     <p>
@@ -314,6 +332,11 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'Simple slopes',
             title: 'The slope of X has its own confidence interval at each age',
+            slots: {
+                regionSentence: slopes
+                    ? `With ${state.n.toLocaleString('en-US')} participants the interval excludes zero ${regionText(slopes)}.`
+                    : '',
+            },
             body: (
                 <>
                     <p>
@@ -400,6 +423,16 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'Precision of β₃',
             title: 'A change in the difference is estimated less precisely than the difference',
+            slots: {
+                meanAge: MEAN,
+                ageLow: AGE_LOW.toFixed(0),
+                ageHigh: AGE_HIGH.toFixed(0),
+                ageSpan: (2 * SD_AGE).toFixed(1),
+                sdRatioSentence:
+                    estimates && estimates.count >= 100
+                        ? `In the ${estimates.count.toLocaleString('en-US')} samples shown the SD of the second estimate is ${(estimates.change.sd / estimates.atMean.sd).toFixed(1)} times the SD of the first.`
+                        : '',
+            },
             body: (
                 <>
                     <p>
@@ -501,6 +534,11 @@ export function InteractionWalkthrough({ state, update, model, seed, actions }: 
         {
             label: 'Scale',
             title: 'The difference in probability can change with age when the difference in log-odds does not',
+            slots: {
+                highPressure: HIGH_PRESSURE,
+                logisticCenter: LOGISTIC_CENTER,
+                equation: <Equation>{LOGISTIC}</Equation>,
+            },
             body: (
                 <>
                     <p>

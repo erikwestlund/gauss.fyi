@@ -168,6 +168,11 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         {
             label: 'Two subgroups',
             title: 'The drug has the same odds ratio in both subgroups',
+            slots: {
+                conditionalOr: conditional,
+                tableSize: TABLE_SIZE.toLocaleString(),
+                editedNotice: <Edited published={published} />,
+            },
             body: (
                 <>
                     <p>
@@ -212,6 +217,11 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         {
             label: 'Pooled data',
             title: 'The odds ratio in the pooled data is closer to 1',
+            slots: {
+                marginalOr: marginal,
+                conditionalOr: conditional,
+                editedNotice: <Edited published={published} />,
+            },
             body: (
                 <>
                     <p>
@@ -295,6 +305,13 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         {
             label: 'Averaged probabilities',
             title: 'The average of two logistic curves is not a logistic curve with the same slope',
+            slots: {
+                drugOr: show(orX),
+                curveNumbers:
+                    randomized && curves
+                        ? `The dashed curve multiplies the odds of the pooled placebo probability, ${percent(randomized.marginal.control)}. An odds ratio of ${conditional} would raise that probability to ${percent(projected(randomized))}. The average of the subgroups on the new drug is ${percent(randomized.marginal.treated)}. That corresponds to an odds ratio of ${marginal}.`
+                        : '',
+            },
             body: (
                 <>
                     <p>
@@ -437,6 +454,12 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials, act
         {
             label: 'Simulated trials',
             title: 'Logistic regression with and without the biomarker estimates different quantities',
+            slots: {
+                trialSize: size.toLocaleString(),
+                marginalOr: marginal,
+                conditionalOr: conditional,
+                trialCount: TRIALS.toLocaleString(),
+            },
             body: (
                 <>
                     <p>

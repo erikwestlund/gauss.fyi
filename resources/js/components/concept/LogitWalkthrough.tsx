@@ -132,6 +132,10 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'Probability',
             title: 'A probability is a number from 0 to 1',
+            slots: {
+                probability: formatProbability(p),
+                filled,
+            },
             body: (
                 <>
                     <p>
@@ -155,6 +159,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'Odds',
             title: 'The odds are the probability divided by its complement',
+            slots: {
+                oddsSentence: Number.isFinite(odds)
+                    ? `At a probability of ${formatProbability(p)} the odds are ${formatOdds(odds)}. The outcome happens ${formatOdds(odds)} times for each time it does not.`
+                    : 'At a probability of 1 the divisor is 0 and the odds have no finite value.',
+            },
             body: (
                 <>
                     <p>
@@ -197,6 +206,12 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'Log-odds',
             title: 'The logit is the logarithm of the odds',
+            slots: {
+                logitSentence:
+                    p > 0 && p < 1
+                        ? `At a probability of ${formatProbability(p)} the odds are ${formatOdds(odds)} and the logit is ${fixed(logit(p), 3)}.`
+                        : `At a probability of ${p} the logit has no finite value.`,
+            },
             body: (
                 <>
                     <p>
@@ -315,6 +330,26 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'The slope',
             title: 'The slope adds to the log-odds and multiplies the odds',
+            slots: {
+                slopeBullets: (
+                    <ul className="flex list-disc flex-col gap-1 pl-5">
+                        <li>
+                            It adds <Tex>{`\\beta_1 = ${tex(slope, 2)}`}</Tex> to the log-odds at every value of{' '}
+                            <Tex>x</Tex>.
+                        </li>
+                        <li>
+                            It multiplies the odds by <Tex>{`e^{\\beta_1} = ${texOdds(Math.exp(slope))}`}</Tex> at every
+                            value of <Tex>x</Tex>. This multiplier is called the odds ratio.
+                        </li>
+                        <li>
+                            It changes the probability by an amount that depends on <Tex>x</Tex>. From{' '}
+                            <Tex>{`x = ${tex(point, 1)}`}</Tex> to <Tex>{`x = ${tex(point + 1, 1)}`}</Tex> the
+                            probability changes by {signedChange(next.p - here.p, 4)}.
+                        </li>
+                    </ul>
+                ),
+                divideByFourTex: <Tex>{`\\beta_1 / 4 = ${tex(slope / 4, 4)}`}</Tex>,
+            },
             body: (
                 <>
                     <p>
@@ -423,6 +458,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'Probit',
             title: 'The logistic and normal curves nearly coincide after rescaling',
+            slots: {
+                probitScale: PROBIT_SCALE,
+                probitB0: <Tex>{`\\beta_0 / ${PROBIT_SCALE}`}</Tex>,
+                probitB1: <Tex>{`\\beta_1 / ${PROBIT_SCALE}`}</Tex>,
+            },
             body: (
                 <>
                     <p>
@@ -463,6 +503,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'Maximum likelihood',
             title: 'Maximum likelihood chooses the line that makes the data most probable',
+            slots: {
+                observationCount: n.toLocaleString(),
+                interceptValue: fixed(intercept, 1),
+                slopeValue: fixed(slope, 2),
+            },
             body: (
                 <>
                     <p>
@@ -600,6 +645,25 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
         {
             label: 'O-ring data',
             title: 'O-ring thermal distress was more frequent on colder shuttle launches',
+            slots: {
+                oRingFitSummary: oRings ? (
+                    <>
+                        The fitted line is {fixed(oRings.intercept, 2)} {oRings.slope < 0 ? '−' : '+'}{' '}
+                        {Math.abs(oRings.slope).toFixed(3)} × temperature on the log-odds scale. Each additional degree
+                        Fahrenheit multiplies the odds of thermal distress by {Math.exp(oRings.slope).toFixed(3)}. The
+                        fitted probability is 0.5 at {(-oRings.intercept / oRings.slope).toFixed(1)} °F. The estimates
+                        are uncertain with 23 flights. The standard error of the slope is {oRings.seSlope.toFixed(3)}.
+                    </>
+                ) : (
+                    'The fitted line is being computed.'
+                ),
+                challengerForecast: CHALLENGER_FORECAST,
+                coldestFlight: COLDEST_FLIGHT,
+                challengerProbSentence: oRings
+                    ? `The fitted probability of thermal distress at ${CHALLENGER_FORECAST} °F is ${probabilityAt(oRings, CHALLENGER_FORECAST).toFixed(4)}.`
+                    : '',
+                extrapolationGap: COLDEST_FLIGHT - CHALLENGER_FORECAST,
+            },
             body: (
                 <>
                     <p>

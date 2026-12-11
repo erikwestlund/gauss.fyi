@@ -84,7 +84,15 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
     const { truth } = state;
     const steps = buildSteps();
 
-    return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+    return (
+        <Walkthrough
+            steps={steps}
+            current={state.step}
+            onChange={(step) => update({ step })}
+            actions={actions}
+            content={study && analysis ? undefined : { title: null, summary: null, has_draft: false, blocks: {} }}
+        />
+    );
 
     function buildSteps(): Step[] {
         if (!study)
@@ -107,6 +115,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const dataStep: Step = {
             label: LABELS[0][0],
             title: LABELS[0][1],
+            slots: {
+                peopleCount: n.toLocaleString(),
+                modelFormula: <Formula>{MODEL}</Formula>,
+            },
             body: (
                 <>
                     <p>
@@ -182,6 +194,11 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const tableStep: Step = {
             label: LABELS[1][0],
             title: LABELS[1][1],
+            slots: {
+                groupingSymbol: grouping.symbol,
+                peopleCount: n.toLocaleString(),
+                firstGroupLabel: groups[0].label.toLowerCase(),
+            },
             body: (
                 <>
                     <p>
@@ -256,6 +273,11 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const modelStep: Step = {
             label: LABELS[2][0],
             title: LABELS[2][1],
+            slots: {
+                peopleCount: n.toLocaleString(),
+                iterations: fit.iterations,
+                inverseLogitFormula: <Formula>{String.raw`p = \frac{1}{1 + e^{-\eta}}`}</Formula>,
+            },
             body: (
                 <>
                     <p>
@@ -310,6 +332,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const personStep: Step = {
             label: LABELS[3][0],
             title: LABELS[3][1],
+            slots: {
+                who,
+                description,
+            },
             body: (
                 <>
                     <p>
@@ -373,6 +399,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const everyoneStep: Step = {
             label: LABELS[4][0],
             title: LABELS[4][1],
+            slots: {
+                peopleCount: n.toLocaleString(),
+            },
             body: (
                 <>
                     <p>
@@ -447,6 +476,24 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const oddsStep: Step = {
             label: LABELS[5][0],
             title: LABELS[5][1],
+            slots: {
+                who,
+                personOdds: fixed(personOdds, 2),
+                marginalOddsRatio: fixed(marginal.oddsRatio, 2),
+                constantOddsParagraph: constant ? (
+                    <p>
+                        With a true treated × age coefficient of 0, every person has the same true odds ratio,{' '}
+                        <Tex>{String.raw`\exp(${tex(truth[1], 1)}) = ${tex(trueOdds(0), 2)}`}</Tex>. The true marginal
+                        odds ratio is {fixed(study.truth.oddsRatio, 2)}. No person in the population has that odds
+                        ratio.
+                    </p>
+                ) : (
+                    <p>
+                        Click “Set constant odds ratio” below to give every person the same true odds ratio and compare
+                        it with the marginal odds ratio.
+                    </p>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -575,6 +622,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const populationStep: Step = {
             label: LABELS[6][0],
             title: LABELS[6][1],
+            slots: {
+                targetAgeLabel: TARGET_AGE.label,
+            },
             body: (
                 <>
                     <p>
@@ -678,6 +728,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
         const uncertaintyStep: Step = {
             label: LABELS[7][0],
             title: LABELS[7][1],
+            slots: {
+                peopleCount: n.toLocaleString(),
+                replicatesTotal: replicates.total.toLocaleString(),
+            },
             body: (
                 <>
                     <p>

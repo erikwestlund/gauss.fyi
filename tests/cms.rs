@@ -373,3 +373,41 @@ async fn mcp_endpoint_authenticates_and_runs_cms_tools(app: Application) {
     assert_eq!(rev_list[0]["source"], "mcp");
     assert_eq!(rev_list[0]["action"], "publish");
 }
+
+#[laravel::test(app = cms_app)]
+async fn every_concept_page_has_valid_seeded_blocks(app: Application) -> laravel::Result<()> {
+    let expected = [
+        ("normal-distributions-in-nature", "genetics", 7),
+        ("normal-distributions-in-nature", "measurement", 7),
+        ("normal-distributions-in-nature", "diffusion", 8),
+        ("sampling-distributions", "averages", 13),
+        ("linear-regression", "heights", 10),
+        ("interaction-effects", "blood-pressure", 6),
+        ("odds-ratio-collapsibility", "trial", 8),
+        ("marginalization", "treatment-study", 8),
+        ("logit", "log-odds", 10),
+        ("bayes-rule", "librarian-or-farmer", 8),
+    ];
+
+    let _ = app;
+    for (concept_slug, page_slug, expected_count) in expected {
+        let editable = app::cms::load_editable_page(concept_slug, page_slug)
+            .await?
+            .unwrap_or_else(|| panic!("missing page {concept_slug}/{page_slug}"));
+        assert_eq!(
+            editable.blocks.len(),
+            expected_count,
+            "unexpected block count for {concept_slug}/{page_slug}"
+        );
+
+        for block in &editable.blocks {
+            assert!(
+                app::cms::validate_block_slots(&block.block_key, &block.title, &block.body, &block.slots).is_ok(),
+                "slot mismatch on {concept_slug}/{page_slug}/{}",
+                block.block_key
+            );
+        }
+    }
+
+    Ok(())
+}

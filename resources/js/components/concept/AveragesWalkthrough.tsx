@@ -339,6 +339,9 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'The population',
             title: 'The population distribution does not have to be normal',
+            slots: {
+                populationCaption: <PopulationCaption id={drawn.id} edited={edited} />,
+            },
             body: (
                 <>
                     <p>
@@ -373,6 +376,12 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'One sample',
             title: "A sample's mean differs from the population's mean",
+            slots: {
+                sampleNumber: current.number,
+                sampleMembers: members(size),
+                sampleMean: show(current.average),
+                populationMean: moments ? show(moments.mean) : '…',
+            },
             body: (
                 <p>
                     A sample is a subset drawn at random from the population. The number of values in the sample is the
@@ -403,6 +412,10 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Several samples',
             title: 'The sample mean varies from sample to sample',
+            slots: {
+                sampleMembers: members(size),
+                rowCount: ROWS,
+            },
             body: (
                 <p>
                     Each row below is a separate sample of {members(size)}. The dots show its values and the bar marks{' '}
@@ -477,6 +490,9 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Add sample means',
             title: 'Add sample means to see their distribution',
+            slots: {
+                sampleMembers: members(size),
+            },
             body: (
                 <p>
                     Each dot below represents the mean {XBAR} of one entire sample of {members(size)}. Click “Add 1” or
@@ -491,6 +507,9 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Watch sample means accumulate',
             title: `Watch the means of ${state.n.toLocaleString()} samples accumulate`,
+            slots: {
+                sampleCount: state.n.toLocaleString(),
+            },
             body: (
                 <p>
                     Click “Play” below to watch the sample means accumulate. Their distribution is centered on {MU}. It
@@ -560,6 +579,11 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Square-root rule',
             title: 'Four times the sample size halves the standard error',
+            slots: {
+                quadruplingExample: moments
+                    ? `With this population the standard error is ${show(moments.sd / 2, 1)} at n = 4, ${show(moments.sd / 4, 1)} at n = 16, and ${show(moments.sd / 8, 1)} at n = 64.`
+                    : '',
+            },
             body: (
                 <>
                     <p>
@@ -598,6 +622,9 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Standardized means',
             title: 'Standardized sample means approach the same standard normal distribution for every population',
+            slots: {
+                zCap: Z_CAP.toLocaleString(),
+            },
             body: (
                 <>
                     <p>
@@ -656,6 +683,13 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'One sample, μ unknown',
             title: 'One sample estimates both the mean and the standard error',
+            slots: {
+                sampleNumber: sample + 1,
+                intervalMembers: members(intervalSize),
+                loneMean: show(lone.average),
+                loneSd: show(lone.sd),
+                loneError: show(loneError, 1),
+            },
             body: (
                 <>
                     <p>
@@ -699,6 +733,11 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Confidence intervals',
             title: 'For large samples about 95% of the intervals x̄ ± 1.96 s/√n contain μ',
+            slots: {
+                z95: Z_95,
+                ladderCount: LADDER,
+                sampleCount: state.n.toLocaleString(),
+            },
             body: (
                 <>
                     <p>
@@ -734,6 +773,11 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Small samples',
             title: 'Intervals from small samples of a skewed population contain μ less often than 95%',
+            slots: {
+                z95: Z_95,
+                intervalSize: intervalSize.toLocaleString(),
+                tMultiplier: tMultiplier.toFixed(3),
+            },
             body: (
                 <>
                     <p>
@@ -776,6 +820,11 @@ export function AveragesWalkthrough(props: Props) {
         {
             label: 'Polls',
             title: "A poll's margin of error is half the width of a 95% confidence interval",
+            slots: {
+                z95: Z_95,
+                pollSe: (100 * standardErrorOfShare(1000)).toFixed(1),
+                pollMargin: marginOfError(1000),
+            },
             body: (
                 <>
                     <p>

@@ -65,6 +65,9 @@ jobs:
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
+            - name: Migrate
+              run: cargo run -- migrate --force --no-interaction
+
             - name: Test
               run: cargo test
 

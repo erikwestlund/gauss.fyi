@@ -158,6 +158,13 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
         {
             label: 'The prior',
             title: 'The prior is the share of librarians before any evidence',
+            slots: {
+                priorFormula: (
+                    <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
+                        {`P(L) = \\frac{${L(`${librarians}`)}}{${L(`${librarians}`)} + ${F(`${farmers}`)}} = ${texOf(prior)} ${texPercent(prior)}`}
+                    </TintedTex>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -194,6 +201,13 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
         {
             label: 'The likelihood',
             title: 'The likelihood is the share of each group who fit the description',
+            slots: {
+                likelihoodFormula: (
+                    <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
+                        {`${L(`P(E \\mid L) = ${frac(fitLibrarians, librarians)} = ${state.fitLibrarians * 10}\\%`)} \\qquad ${F(`P(E \\mid F) = ${frac(fitFarmers, farmers)} = ${state.fitFarmers * 10}\\%`)}`}
+                    </TintedTex>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -226,6 +240,22 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
         {
             label: 'The evidence',
             title: 'The posterior is the librarians’ share of the people who fit',
+            slots: {
+                fitLibrariansText: count(fitLibrarians, 'librarian'),
+                fitFarmersText: count(fitFarmers, 'farmer'),
+                posteriorFraction: `${fitLibrarians}/${fit}`,
+                posteriorPercent: aboutPercent(posterior),
+                verdictText: `${verdict}${
+                    likelihoodRatio.n > likelihoodRatio.d && posterior.n * 2 < posterior.d
+                        ? ' A librarian is more likely than a farmer to fit the description. Steve is still more likely to be a farmer because the grid has many more farmers.'
+                        : ''
+                }`,
+                posteriorFormula: (
+                    <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
+                        {posteriorTex}
+                    </TintedTex>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -256,6 +286,27 @@ export function BayesWalkthrough({ state, update, actions }: Props) {
         {
             label: 'Bayes’ formula',
             title: 'Bayes’ rule states the same calculation with probabilities',
+            slots: {
+                countsParagraph: (
+                    <p>
+                        Each count comes from a prior and a likelihood. The {count(fitLibrarians, 'librarian')} who{' '}
+                        {fits(fitLibrarians)} {fitLibrarians === 1 ? 'is' : 'are'} the {people} people times the prior{' '}
+                        {librarians}/{people} times the likelihood {state.fitLibrarians}/10. The{' '}
+                        {count(fitFarmers, 'farmer')} who {fits(fitFarmers)} {fitFarmers === 1 ? 'is' : 'are'} {people}{' '}
+                        × {farmers}/{people} × {state.fitFarmers}/10. Dividing the librarians who fit by everyone who
+                        fits cancels the total count of {people}, leaving Bayes’ rule.
+                    </p>
+                ),
+                bayesFormula: (
+                    <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
+                        {`\\begin{aligned}
+P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} + ${F('P(E \\mid F)\\,P(F)')}} \\\\[1.2ex]
+&= \\frac{${L(product(state.fitLibrarians, librarians))}}{${L(product(state.fitLibrarians, librarians))} + ${F(product(state.fitFarmers, farmers))}} \\\\[1.2ex]
+&= \\frac{${L(`${fitLibrarians}`)}}{${L(`${fitLibrarians}`)} + ${F(`${fitFarmers}`)}} = ${texOf(posterior)} ${texPercent(posterior)}
+\\end{aligned}`}
+                    </TintedTex>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -366,6 +417,28 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
         {
             label: 'Odds',
             title: 'Posterior odds equal prior odds times the likelihood ratio',
+            slots: {
+                librariansCount: librarians,
+                farmersCount: farmers,
+                priorOdds: textOf(priorOdds),
+                fitLibrariansTenths: `${state.fitLibrarians}/10`,
+                fitFarmersTenths: `${state.fitFarmers}/10`,
+                likelihoodRatio: textOf(likelihoodRatio),
+                posteriorOdds: textOf(posteriorOdds),
+                fitLibrariansText: count(fitLibrarians, 'librarian'),
+                fitFarmersText: count(fitFarmers, 'farmer'),
+                posteriorOddsN: posteriorOdds.n,
+                posteriorOddsD: posteriorOdds.d,
+                posteriorFraction: textOf(posterior),
+                oddsFormula: (
+                    <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
+                        {`\\begin{aligned}
+\\underbrace{\\frac{P(L \\mid E)}{P(F \\mid E)}}_{\\text{posterior odds}} &= \\underbrace{\\frac{${L('P(L)')}}{${F('P(F)')}}}_{\\text{prior odds}} \\times \\underbrace{\\frac{${L('P(E \\mid L)')}}{${F('P(E \\mid F)')}}}_{\\text{likelihood ratio}} \\\\[1.2ex]
+\\frac{${L(`${fitLibrarians}`)}}{${F(`${fitFarmers}`)}} &= \\frac{${L(`${librarians}`)}}{${F(`${farmers}`)}} \\times \\frac{${L(`${state.fitLibrarians}/10`)}}{${F(`${state.fitFarmers}/10`)}} = ${texOf(priorOdds)} \\times ${texOf(likelihoodRatio)} = ${texOf(posteriorOdds)}
+\\end{aligned}`}
+                    </TintedTex>
+                ),
+            },
             body: (
                 <>
                     <p>
@@ -402,6 +475,20 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
         {
             label: 'A second fact',
             title: 'The posterior becomes the prior for a second fact',
+            slots: {
+                secondLibrariansPct: `${state.secondLibrarians * 10}%`,
+                secondFarmersPct: `${state.secondFarmers * 10}%`,
+                posteriorOdds: textOf(posteriorOdds),
+                secondRatio: textOf(counts.secondRatio),
+                secondOdds: textOf(counts.secondOdds),
+                secondPosterior: textOf(counts.secondPosterior),
+                secondPosteriorPct: aboutPercent(counts.secondPosterior),
+                secondFormula: (
+                    <Tex display className="overflow-x-auto py-1 text-ink">
+                        {`\\underbrace{${texOf(priorOdds)}}_{\\text{prior odds}} \\times \\underbrace{${texOf(likelihoodRatio)}}_{\\text{description}} \\times \\underbrace{${texOf(counts.secondRatio)}}_{\\text{works indoors}} = ${texOf(counts.secondOdds)}`}
+                    </Tex>
+                ),
+            },
             body: (
                 <>
                     <p>

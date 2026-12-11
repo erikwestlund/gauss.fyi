@@ -360,13 +360,22 @@ export function JointTable({ groups, variable, n }: { groups: Group[]; variable:
             <span className="text-ink-3">({count.toLocaleString()})</span>
         </>
     );
+    const conditional = (count: number, total: number) => (
+        <>
+            <span className="text-ink">{fixed(total > 0 ? count / total : 0, 3)}</span>{' '}
+            <span className="text-ink-3">
+                ({count.toLocaleString()}/{total.toLocaleString()})
+            </span>
+        </>
+    );
     const margin = 'bg-paper-2';
 
     return (
         <div className="overflow-x-auto">
             <table className="text-[14px] text-ink-2">
                 <caption className="pb-2 text-left text-ink-2">
-                    Share of the {n.toLocaleString()} people in each cell. Counts are in parentheses.
+                    Share of the {n.toLocaleString()} people in each cell, with counts in parentheses. The last column
+                    shows the conditional probability of recovery within each row.
                 </caption>
                 <thead className="border-b border-rule text-ink">
                     <tr>
@@ -382,6 +391,9 @@ export function JointTable({ groups, variable, n }: { groups: Group[]; variable:
                         <th scope="col" className={`${head} ${margin}`}>
                             Total
                         </th>
+                        <th scope="col" className={`${head} border-l border-rule`}>
+                            <Tex>{String.raw`P(Y=1 \mid Z)`}</Tex>
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -393,6 +405,9 @@ export function JointTable({ groups, variable, n }: { groups: Group[]; variable:
                             <td className={cell}>{share(group.recovered)}</td>
                             <td className={cell}>{share(group.people - group.recovered)}</td>
                             <td className={`${cell} ${margin}`}>{share(group.people)}</td>
+                            <td className={`${cell} border-l border-rule`}>
+                                {conditional(group.recovered, group.people)}
+                            </td>
                         </tr>
                     ))}
                     <tr className={margin}>
@@ -402,6 +417,7 @@ export function JointTable({ groups, variable, n }: { groups: Group[]; variable:
                         <td className={cell}>{share(recovered)}</td>
                         <td className={cell}>{share(n - recovered)}</td>
                         <td className={cell}>{share(n)}</td>
+                        <td className={`${cell} border-l border-rule`}>{conditional(recovered, n)}</td>
                     </tr>
                 </tbody>
             </table>

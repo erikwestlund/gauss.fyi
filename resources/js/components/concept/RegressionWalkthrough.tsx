@@ -340,6 +340,21 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'One weight',
             title: 'Adults of one weight have a range of heights',
+            slots: {
+                peopleCount: PEOPLE_COUNT,
+                adultCount: ADULTS.height.length,
+                adultAge: ADULT_AGE,
+                womenCount: WOMEN.height.length,
+                menCount: MEN.height.length,
+                bandCount: band.count,
+                bandHalf: kg(BAND.half),
+                bandCenter: kg(state.band, 0),
+                bandStats:
+                    band.count > 1
+                        ? `Their heights range from ${cm(band.min)} to ${cm(band.max)}. The mean is ${cm(band.mean)} and the standard deviation (SD) is ${cm(band.sd)}.`
+                        : '',
+                bandBin: BAND.bin,
+            },
             body: (
                 <>
                     <p>
@@ -385,6 +400,11 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Every weight',
             title: 'Each weight has its own distribution of heights',
+            slots: {
+                bandWidth: 2 * BAND.half,
+                minBandSd: cm(Math.min(...bandSds)),
+                maxBandSd: cm(Math.max(...bandSds)),
+            },
             body: (
                 <>
                     <p>
@@ -428,6 +448,10 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'The model',
             title: 'The model puts a normal distribution around a line',
+            slots: {
+                weightModelText: estimates ? modelTextOf(estimates.weight) : '',
+                bandHalf: kg(BAND.half),
+            },
             body: (
                 <>
                     <p>
@@ -483,6 +507,10 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Change the model',
             title: 'The intercept, slope, and SD set every normal distribution',
+            slots: {
+                weightMean: kg(WEIGHT.mean),
+                weightSd: kg(WEIGHT.sd),
+            },
             body: (
                 <>
                     <p>
@@ -528,6 +556,29 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'A second predictor',
             title: 'A second predictor shifts the conditional mean',
+            slots: {
+                bothEstimatesSummary: estimates ? (
+                    <>
+                        <p>
+                            The least squares estimates with both predictors are{' '}
+                            <Tex>{String.raw`\beta_0 = ${signed(estimates.both.intercept, 2)}`}</Tex>,{' '}
+                            <Tex>{String.raw`\beta_1 = ${estimates.both.slope.toFixed(3)}`}</Tex>,{' '}
+                            <Tex>{String.raw`\beta_2 = ${signed(estimates.both.man, 2)}`}</Tex>, and{' '}
+                            <Tex>{String.raw`\sigma = ${estimates.both.sigma.toFixed(2)}`}</Tex>. Men are on average{' '}
+                            {cm(Math.abs(estimates.both.man))} {estimates.both.man < 0 ? 'shorter' : 'taller'} than
+                            women of the same weight. The model gives both groups the same slope. Their lines are
+                            parallel.
+                        </p>
+                        <p>
+                            With weight alone the slope was larger at {estimates.weight.slope.toFixed(3)}. In these
+                            records men are on average both heavier and taller than women. Men have a mean weight of{' '}
+                            {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}, compared with{' '}
+                            {kg(meanOf(WOMEN.weight))} and {cm(meanOf(WOMEN.height))} for women. When weight is the only
+                            predictor its slope absorbs part of that height difference between men and women.
+                        </p>
+                    </>
+                ) : null,
+            },
             body: (
                 <>
                     <p>
@@ -595,6 +646,12 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'The linear predictor',
             title: 'Every combination of predictors has one value of the linear predictor',
+            slots: {
+                equivalentWeightNote:
+                    model && model.slope > 0.05 && model.man > 0
+                        ? `With these numbers a man has the same linear predictor as a woman who is ${kg(model.man / model.slope)} heavier.`
+                        : '',
+            },
             body: (
                 <>
                     <p>
@@ -660,6 +717,9 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Fit a line',
             title: 'Least squares estimates the model from a sample',
+            slots: {
+                sampleSize: state.n.toLocaleString(),
+            },
             body: (
                 <>
                     <p>
@@ -701,6 +761,11 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Sampling variation',
             title: 'The estimates vary from sample to sample',
+            slots: {
+                sampleSize: state.n.toLocaleString(),
+                fitLines: FIT_LINES,
+                fitSamples: FIT_SAMPLES.toLocaleString(),
+            },
             body: (
                 <>
                     <p>
@@ -779,6 +844,13 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Residuals',
             title: 'Residuals are close to normal with standard deviation σ',
+            slots: {
+                sampleSize: state.n.toLocaleString(),
+                residualSigmaNote:
+                    model && fit
+                        ? `The estimate in this sample is ${cm(fit.sigma, 2)}. The true value is ${cm(model.sigma, 2)}.`
+                        : '',
+            },
             body: (
                 <>
                     <p>
@@ -835,6 +907,10 @@ export function RegressionWalkthrough({ state, update, run, actions }: Props) {
         {
             label: 'Assumptions',
             title: 'The model assumes the same spread at every weight',
+            slots: {
+                adultCount: ADULTS.height.length,
+                spreadDoubling: kg(SPREAD_DOUBLING, 0),
+            },
             body: (
                 <>
                     <p>
