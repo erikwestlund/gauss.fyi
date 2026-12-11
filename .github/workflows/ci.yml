@@ -177,10 +177,14 @@ jobs:
                   GH_TOKEN: ${{ github.token }}
               run: |
                   tag="build-${GITHUB_SHA::12}"
-                  gh release create "$tag" gauss-linux-x86_64.tar.gz gauss-linux-x86_64.tar.gz.sha256 \
-                      --target "$GITHUB_SHA" --prerelease \
-                      --title "$tag (${GITHUB_REF_NAME})" \
-                      --notes "Deploy bundle for ${GITHUB_SHA} on ${GITHUB_REF_NAME}."
+                  if gh release view "$tag" >/dev/null 2>&1; then
+                      echo "Release $tag already exists."
+                  else
+                      gh release create "$tag" gauss-linux-x86_64.tar.gz gauss-linux-x86_64.tar.gz.sha256 \
+                          --target "$GITHUB_SHA" --prerelease \
+                          --title "$tag (${GITHUB_REF_NAME})" \
+                          --notes "Deploy bundle for ${GITHUB_SHA} on ${GITHUB_REF_NAME}."
+                  fi
 
             - name: Prune old bundles
               env:

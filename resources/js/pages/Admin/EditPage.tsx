@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useRef, useState } from 'react';
+import { type CSSProperties, useRef, useState } from 'react';
 
 import { InlineProse, Prose } from '@/components/concept/Prose';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -87,6 +87,14 @@ interface EditableBlock {
 }
 
 type ViewMode = 'write' | 'split' | 'preview';
+
+const estimateRows = (text: string, charsPerLine = 54) =>
+    Math.max(
+        8,
+        text.split('\n').reduce((total, line) => total + Math.max(1, Math.ceil(line.length / charsPerLine)), 0) + 2,
+    );
+
+const AUTO_GROW_STYLE = { fieldSizing: 'content' } as CSSProperties;
 
 export default function AdminEditPage({ concept, visibleInProduction, page, blocks: initialBlocks, revisions }: Props) {
     const { status, error } = usePage().props as FlashProps;
@@ -640,16 +648,17 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                     }
                                 >
                                     {viewMode !== 'preview' && (
-                                        <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
+                                        <label className="flex h-full flex-col gap-1 text-xs font-medium text-ink-2">
                                             Markdown body
                                             <textarea
                                                 ref={(el) => {
                                                     textareaRefs.current[block.block_key] = el;
                                                 }}
-                                                rows={Math.max(4, Math.min(16, block.body.split('\n').length + 2))}
+                                                rows={estimateRows(block.body, viewMode === 'split' ? 54 : 96)}
+                                                style={AUTO_GROW_STYLE}
                                                 value={block.body}
                                                 onChange={(e) => updateBlock(block.block_key, { body: e.target.value })}
-                                                className="w-full rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink"
+                                                className="min-h-48 w-full flex-1 resize-y rounded-xl border border-rule bg-paper-2 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-ink outline-none focus:border-ink"
                                             />
                                         </label>
                                     )}
