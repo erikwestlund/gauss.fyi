@@ -392,7 +392,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Covariance & Variance',
+            label: 'Covariance & variance',
             title: 'Covariance & Variance',
             body: (
                 <>
