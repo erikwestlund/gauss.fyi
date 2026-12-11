@@ -2,7 +2,7 @@ import { Link } from '@inertiajs/react';
 
 import { Sketch, sketch } from '@/components/viz/rough';
 
-// The site, its author, and the AI statement on the left; the site's status on the right.
+// The site and its author on the left; the site's status on the right.
 const BELL = Array.from({ length: 21 }, (_, i) => {
     const x = i * 1.5;
     return [x, 16 - 13 * Math.exp(-((x - 15) ** 2) / 30)] as [number, number];
@@ -81,13 +81,6 @@ export function SiteFooter() {
                         <Link href="/about" className={NAME}>
                             About gauss.fyi
                         </Link>
-                    </p>
-                    <p>
-                        Developed with AI assistance.{' '}
-                        <Link href="/about#ai-statement" className={NAME}>
-                            AI statement
-                        </Link>
-                        .
                     </p>
                 </div>
                 <div className="flex flex-col items-start gap-2">
