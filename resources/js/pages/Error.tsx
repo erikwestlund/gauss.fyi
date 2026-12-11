@@ -1,3 +1,7 @@
+import { Link } from '@inertiajs/react';
+
+import { SiteLayout } from '@/layouts/SiteLayout';
+
 interface Props {
     error: {
         status: number;
@@ -5,17 +9,30 @@ interface Props {
     };
 }
 
+const HEADINGS: Record<number, string> = {
+    403: 'You can’t open this page',
+    404: 'Page not found',
+    419: 'This page expired',
+    429: 'Too many requests',
+    500: 'Something went wrong',
+    503: 'Back soon',
+};
+
 export default function Error({ error }: Props) {
+    const heading = HEADINGS[error.status] ?? 'Something went wrong';
+
     return (
-        <>
-            <div className="flex min-h-screen items-center justify-center bg-white px-6 text-[#1b1b18]">
-                <main className="flex items-center gap-4 text-[#706f6c]">
-                    <span className="border-r border-[#1b1b18]/10 pr-4 text-lg font-medium text-[#1b1b18]">
-                        {error.status}
-                    </span>
-                    <p className="text-sm">{error.message}</p>
-                </main>
+        <SiteLayout>
+            <div className="flex max-w-2xl flex-col gap-4 py-12">
+                <p className="font-mono text-sm text-ink-3">Error {error.status}</p>
+                <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">{heading}</h1>
+                <p className="text-lg text-ink-2">{error.message}</p>
+                <p>
+                    <Link href="/" className="btn btn-primary">
+                        Browse topics
+                    </Link>
+                </p>
             </div>
-        </>
+        </SiteLayout>
     );
 }
