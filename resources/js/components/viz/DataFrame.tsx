@@ -67,7 +67,7 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
     const sizes = [...pageSizes.filter((option) => option < rows.length), ALL];
 
     const cell = (column: Column<Row>) =>
-        `px-4 py-1 ${column.align === 'right' ? 'text-right' : 'text-left'} ${column.muted ? 'text-ink-2' : ''}`;
+        `px-5 py-1.5 ${column.align === 'right' ? 'text-right' : 'text-left'} ${column.muted ? 'text-ink-2' : ''}`;
     const small = 'rounded-full border-2 px-2.5 py-0.5 font-semibold disabled:cursor-not-allowed disabled:opacity-40';
 
     return (
@@ -85,7 +85,7 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
                                     key={column.name}
                                     scope="col"
                                     aria-sort={sort?.column === column.name ? sort.direction : undefined}
-                                    className={`px-4 py-1.5 font-semibold ${column.align === 'right' ? 'text-right' : 'text-left'}`}
+                                    className={`px-5 pt-3 pb-2 font-semibold ${column.align === 'right' ? 'text-right' : 'text-left'}`}
                                 >
                                     {column.sortBy ? (
                                         <button
@@ -109,7 +109,7 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
                             ))}
                         </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="[&>tr:first-child>td]:pt-2.5 [&>tr:last-child>td]:pb-3">
                         {shown.map(({ row, index }) => (
                             <tr key={index} className="border-t border-rule">
                                 {columns.map((column) => (
@@ -123,7 +123,7 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
                 </table>
             </div>
             {paged && (
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-ink bg-paper-2 px-3 py-2 font-mono text-xs text-ink-2">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t-2 border-ink bg-paper-2 px-4 py-2.5 font-mono text-xs text-ink-2">
                     <div className="flex items-center gap-1.5" role="group" aria-label="Rows per page">
                         <span className="pr-1">rows</span>
                         {sizes.map((option) => (
