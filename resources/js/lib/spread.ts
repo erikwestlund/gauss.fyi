@@ -115,7 +115,7 @@ export interface SpreadState {
     source?: number[];
 }
 
-export const SPREAD_STEPS = 3;
+export const SPREAD_STEPS = 4;
 export const SPREAD_STATE_VERSION = 3;
 
 // Rounds to the critter's grid and keeps the value on the number line.

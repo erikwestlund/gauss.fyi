@@ -7,7 +7,7 @@ import { Tex } from '@/components/math/Tex';
 import { CenterMarker } from '@/components/viz/CenterMarker';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { DataFrame, columnName } from '@/components/viz/DataFrame';
+import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
 import { DeviationChart } from '@/components/viz/DeviationChart';
 import { ShapePad } from '@/components/viz/ShapePad';
 import { type Critter, type CritterId, SIZES, SUBJECTS, type SpreadState, critterOf, fixed, mean } from '@/lib/spread';
@@ -121,6 +121,50 @@ export function SpreadWalkthrough({ state, update }: Props) {
         </div>
     );
 
+    // The rows chart shared by the deviations and squared deviations steps,
+    // with its sort button.
+    const rowsChart = (squared: boolean) => (
+        <Field
+            heading={squared ? 'Squared deviations' : 'Deviations from the mean'}
+            hint={`Select any ${critter.one} to ${squared ? 'square' : 'calculate'} its deviation.`}
+        >
+            <button
+                type="button"
+                className="btn btn-sm w-fit"
+                aria-pressed={sortRows}
+                onClick={() => setSortRows((current) => !current)}
+            >
+                {sortRows ? 'Original order' : squared ? 'Sort by size' : `Sort by ${critter.measure}`}
+            </button>
+            <DeviationChart
+                sorted={sortRows}
+                squared={squared}
+                critter={critter}
+                values={values}
+                mean={center}
+                places={places}
+                selected={chosen}
+                onSelect={setSelected}
+            />
+        </Field>
+    );
+
+    const deviationColumns: Column<number>[] = [
+        { name: columnName(critter.one, 'id'), value: (_, i) => i + 1, muted: true, sortBy: (_, i) => i },
+        {
+            name: columnName(critter.measure, critter.unit),
+            value: (value) => fixed(value, critter.digits),
+            align: 'right',
+            sortBy: (value) => value,
+        },
+        {
+            name: 'deviation',
+            value: (value) => signed(value - center, places),
+            align: 'right',
+            sortBy: (value) => value - center,
+        },
+    ];
+
     const steps: Step[] = [
         {
             label: 'Make some data',
@@ -190,28 +234,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                        <Field
-                            heading="Deviations from the mean"
-                            hint={`Select any ${critter.one} to calculate its deviation.`}
-                        >
-                            <button
-                                type="button"
-                                className="btn btn-sm w-fit"
-                                aria-pressed={sortRows}
-                                onClick={() => setSortRows((current) => !current)}
-                            >
-                                {sortRows ? 'Original order' : `Sort by ${critter.measure}`}
-                            </button>
-                            <DeviationChart
-                                sorted={sortRows}
-                                critter={critter}
-                                values={values}
-                                mean={center}
-                                places={places}
-                                selected={chosen}
-                                onSelect={setSelected}
-                            />
-                        </Field>
+                        {rowsChart(false)}
                         <Field heading={`Deviation of ${critter.one} ${chosen + 1}`}>
                             <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
                         </Field>
@@ -220,30 +243,61 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         <DataFrame
                             caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the mean`}
                             rows={values}
-                            columns={[
-                                {
-                                    name: columnName(critter.one, 'id'),
-                                    value: (_, i) => i + 1,
-                                    muted: true,
-                                    sortBy: (_, i) => i,
-                                },
-                                {
-                                    name: columnName(critter.measure, critter.unit),
-                                    value: (value) => fixed(value, critter.digits),
-                                    align: 'right',
-                                    sortBy: (value) => value,
-                                },
-                                {
-                                    name: 'deviation',
-                                    value: (value) => signed(value - center, places),
-                                    align: 'right',
-                                    sortBy: (value) => value - center,
-                                },
-                            ]}
+                            columns={deviationColumns}
                         />
                     </Field>
                     <Field heading="Deviations sum to 0">
                         <Derivation lines={deviationSumLines(values, center, places)} />
+                    </Field>
+                </div>
+            ),
+        },
+        {
+            label: 'Remove the sign',
+            title: 'Remove the sign',
+            slots: { one: critter.one, unit: critter.unit },
+            body: (
+                <>
+                    <p>
+                        To keep positive and negative deviations from cancelling, we remove their sign by{' '}
+                        <strong>squaring</strong> each one: <Tex>{String.raw`d_i^2 = (x_i - \bar{x})^2`}</Tex>. A
+                        negative number times itself is positive, so every squared deviation is zero or more.
+                    </p>
+                    <p>
+                        Squaring also weighs large deviations more heavily than small ones: a deviation twice as large
+                        adds four times as much.
+                    </p>
+                    <p>
+                        Added up, the squared deviations no longer cancel. Their total, the{' '}
+                        <strong>sum of squares</strong>, is zero only when every value equals the mean.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-8">
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                        {rowsChart(true)}
+                        <Field heading={`Squared deviation of ${critter.one} ${chosen + 1}`}>
+                            <Derivation lines={squareLines(critter, values, center, chosen, places)} />
+                        </Field>
+                    </div>
+                    <Field heading="Every squared deviation">
+                        <DataFrame
+                            caption={`Each ${critter.one}'s ${critter.measure}, its deviation, and its squared deviation`}
+                            rows={values}
+                            columns={[
+                                ...deviationColumns,
+                                {
+                                    name: 'squared_deviation',
+                                    value: (value) => fixed((value - center) ** 2, places),
+                                    align: 'right',
+                                    sortBy: (value) => (value - center) ** 2,
+                                },
+                            ]}
+                        />
+                    </Field>
+                    <Field heading="Sum of squares">
+                        <Derivation lines={sumOfSquaresLines(critter, values, center, places)} />
                     </Field>
                 </div>
             ),
@@ -327,6 +381,40 @@ function deviationSumLines(values: number[], center: number, places: number): st
         `\\textstyle\\sum_{i=1}^{${n}} d_i &= ${lines[0]}`,
         ...lines.slice(1).map((line) => `&\\quad + ${line}`),
         `&= 0`,
+    ];
+}
+
+// A unit squared, for TeX: "\\text{ kg}^2", "\\text{ (cm/min)}^2".
+const texSquareUnit = (unit: string) => (/[/ ]/.test(unit) ? `\\text{ (${unit})}^2` : `\\text{ ${unit}}^2`);
+
+// One critter's deviation, then its square.
+function squareLines(critter: Critter, values: number[], center: number, index: number, places: number): string[] {
+    const i = index + 1;
+    const d = values[index] - center;
+    const shown = texNumber(d, places);
+
+    return [
+        `d_{${i}} &= ${texNumber(values[index], critter.digits)} - ${texNumber(center, places)}`,
+        `&= ${shown}\\text{ ${critter.unit}}`,
+        `d_{${i}}^2 &= (${shown})^2`,
+        `&= ${texNumber(d ** 2, places)}${texSquareUnit(critter.unit)}`,
+    ];
+}
+
+// Every squared deviation added up: the sum of squares.
+function sumOfSquaresLines(critter: Critter, values: number[], center: number, places: number): string[] {
+    const n = values.length;
+    const squares = values.map((x) => texNumber((x - center) ** 2, places));
+    const terms = n <= 10 ? squares : [...squares.slice(0, 5), '\\cdots', ...squares.slice(-5)];
+    const lines = Array.from({ length: Math.ceil(terms.length / 5) }, (_, k) =>
+        terms.slice(k * 5, k * 5 + 5).join(' + '),
+    );
+    const total = values.reduce((sum, x) => sum + (x - center) ** 2, 0);
+
+    return [
+        `\\textstyle\\sum_{i=1}^{${n}} d_i^2 &= ${lines[0]}`,
+        ...lines.slice(1).map((line) => `&\\quad + ${line}`),
+        `&= ${texNumber(total, places)}${texSquareUnit(critter.unit)}`,
     ];
 }
 

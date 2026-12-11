@@ -19,6 +19,8 @@ interface Props {
     onSelect: (index: number) => void;
     // Lists the rows from the smallest value to the largest, keeping each critter's number.
     sorted?: boolean;
+    // Shows each squared deviation as a bar from zero instead of the signed deviation from the mean.
+    squared?: boolean;
 }
 
 // Past this many values, the critters are drawn as dots.
@@ -26,21 +28,33 @@ const LABELED = 25;
 const TOP = 26;
 const BOTTOM = 44;
 
+// A unit squared: "kg²", "(cm/min)²".
+export const squareUnit = (unit: string) => (/[/ ]/.test(unit) ? `(${unit})²` : `${unit}²`);
+
 const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, places)}` : fixed(value, places));
 
 // Each critter in its own row, numbered down the side, with its value along
 // the same horizontal scale as the number line and a shaded bar from the mean
 // to the value showing its deviation. Bars right of the mean are blue, bars
-// left of it are red.
-export function DeviationChart({ critter, values, mean, places, selected, onSelect, sorted = false }: Props) {
+// left of it are red. With `squared`, each bar instead runs from zero to the
+// squared deviation, all on one side, in gold.
+export function DeviationChart(props: Props) {
+    const { critter, values, mean, places, selected, onSelect, sorted = false, squared = false } = props;
     const [ref, width] = useWidth<HTMLDivElement>();
     const n = values.length;
     const row = n <= 10 ? 40 : n <= 25 ? 28 : n <= 50 ? 20 : 16;
     const height = TOP + n * row + BOTTOM;
-    const f = frame(width, height, critter.domain, [0, n], { left: 52, right: 24, top: TOP, bottom: BOTTOM });
+    const deviation = (i: number) => values[i] - mean;
+    // What each bar measures, and the point it starts from.
+    const measure = (i: number) => (squared ? deviation(i) ** 2 : values[i]);
+    const largest = Math.max(...values.map((_, i) => deviation(i) ** 2));
+    const domain: [number, number] = squared ? [0, largest > 0 ? largest * 1.08 : 1] : critter.domain;
+    const f = frame(width, height, domain, [0, n], { left: 52, right: 24, top: TOP, bottom: BOTTOM });
+    const anchor = squared ? f.x(0) : f.x(mean);
+    const label = (i: number) => (squared ? fixed(deviation(i) ** 2, places) : signed(deviation(i), places));
     // The row each critter sits in, and the critter in each row.
     const order = Array.from({ length: n }, (_, i) => i);
-    if (sorted) order.sort((a, b) => values[a] - values[b] || a - b);
+    if (sorted) order.sort((a, b) => measure(a) - measure(b) || a - b);
     const rowOf = Array.from({ length: n }, () => 0);
     order.forEach((index, r) => (rowOf[index] = r));
     const rowMiddle = (r: number) => TOP + (r + 0.5) * row;
@@ -53,13 +67,16 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
     const idStep = n <= 25 ? 1 : n <= 50 ? 5 : 10;
     const yTicks = Array.from({ length: n }, (_, i) => i).filter((i) => (i + 1) % idStep === 0 || i === 0);
     const unit = (value: number) => `${signed(value, places)} ${critter.unit}`;
-    // A label sits past the end of its bar, away from the mean, unless it
-    // would run into the axis; then it sits on the bar's other side.
-    const labelWidth = (deviation: number) => signed(deviation, places).length * 6.7;
-    const outward = (deviation: number) =>
-        deviation >= 0
-            ? f.x(mean + deviation) + gap + labelWidth(deviation) <= width
-            : f.x(mean + deviation) - gap - labelWidth(deviation) < f.left + 4;
+    // A label sits past the end of its bar, away from where the bar starts,
+    // unless it would run into the axis or the edge; then it sits on the
+    // bar's other side. `true` puts it to the right.
+    const labelRight = (i: number) => {
+        const end = f.x(measure(i));
+        const room = gap + label(i).length * 6.7;
+        const away = end >= anchor;
+
+        return away ? end + room <= width : end - room < f.left + 4;
+    };
 
     const onKeyDown = (event: KeyboardEvent) => {
         const offset = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -73,19 +90,23 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
             <svg width={width} height={height} className="overflow-visible select-none" aria-hidden="true">
                 <Axes
                     frame={{ ...f, y: rowMiddle }}
-                    xTicks={niceTicks(critter.domain)}
+                    xTicks={niceTicks(domain)}
                     yTicks={yTicks}
-                    xLabel={`${critter.measure} (${critter.unit})`}
+                    xLabel={
+                        squared
+                            ? `squared deviation (${squareUnit(critter.unit)})`
+                            : `${critter.measure} (${critter.unit})`
+                    }
                     yLabel={critter.one}
-                    formatX={(value) => fixed(value, Number.isInteger(value) ? 0 : critter.digits)}
+                    formatX={(value) => (Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4))))}
                     formatY={(r) => String(order[r] + 1)}
                 />
 
-                {values.map((value, i) => {
-                    const deviation = value - mean;
-                    const left = Math.min(f.x(value), f.x(mean));
-                    const wide = Math.max(1, Math.abs(f.x(value) - f.x(mean)));
-                    const tone = deviation >= 0 ? 'series-1' : 'red';
+                {values.map((_, i) => {
+                    const end = f.x(measure(i));
+                    const left = Math.min(end, anchor);
+                    const wide = Math.max(1, Math.abs(end - anchor));
+                    const tone = squared ? 'gold' : deviation(i) >= 0 ? 'series-1' : 'red';
                     const isSelected = i === selected;
                     const y = middle(i);
 
@@ -106,54 +127,58 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
                                 className={`fill-${tone} ${isSelected ? 'opacity-70' : 'opacity-35'}`}
                             />
                             <Sketch
-                                drawable={sketch.line(f.x(mean), y, f.x(value), y, {
+                                drawable={sketch.line(anchor, y, end, y, {
                                     strokeWidth: isSelected ? 2.4 : 1.6,
                                     roughness: 0.5,
                                 })}
                                 stroke={tone}
                             />
                             {labeled ? (
-                                <g transform={`translate(${f.x(value)} ${y + 13 * icon}) scale(${icon})`}>
+                                <g transform={`translate(${end} ${y + 13 * icon}) scale(${icon})`}>
                                     <Critter id={critter.id} />
                                 </g>
                             ) : (
-                                <circle cx={f.x(value)} cy={y} r={2.5} className="fill-ink" />
+                                <circle cx={end} cy={y} r={2.5} className="fill-ink" />
                             )}
                             <text
-                                x={outward(deviation) ? f.x(value) + gap : f.x(value) - gap}
+                                x={labelRight(i) ? end + gap : end - gap}
                                 y={y + 4}
-                                textAnchor={outward(deviation) ? 'start' : 'end'}
+                                textAnchor={labelRight(i) ? 'start' : 'end'}
                                 paintOrder="stroke"
                                 strokeWidth={4}
                                 strokeLinejoin="round"
                                 className={`stroke-card font-mono ${labeled ? 'text-[11px]' : 'text-[10px]'} ${isSelected ? 'fill-ink font-bold' : 'fill-ink-2'}`}
                             >
-                                {signed(deviation, places)}
+                                {label(i)}
                             </text>
                         </g>
                     );
                 })}
 
-                <Sketch
-                    drawable={sketch.line(f.x(mean), TOP - 8, f.x(mean), f.bottom, {
-                        strokeWidth: 2,
-                        roughness: 0.4,
-                        disableMultiStroke: true,
-                    })}
-                    stroke="series-2"
-                    dashed
-                />
-                <text
-                    x={f.x(mean)}
-                    y={TOP - 12}
-                    textAnchor="middle"
-                    paintOrder="stroke"
-                    strokeWidth={5}
-                    strokeLinejoin="round"
-                    className="fill-series-2 stroke-card text-[12px] font-semibold"
-                >
-                    mean {fixed(mean, places)}
-                </text>
+                {!squared && (
+                    <>
+                        <Sketch
+                            drawable={sketch.line(f.x(mean), TOP - 8, f.x(mean), f.bottom, {
+                                strokeWidth: 2,
+                                roughness: 0.4,
+                                disableMultiStroke: true,
+                            })}
+                            stroke="series-2"
+                            dashed
+                        />
+                        <text
+                            x={f.x(mean)}
+                            y={TOP - 12}
+                            textAnchor="middle"
+                            paintOrder="stroke"
+                            strokeWidth={5}
+                            strokeLinejoin="round"
+                            className="fill-series-2 stroke-card text-[12px] font-semibold"
+                        >
+                            mean {fixed(mean, places)}
+                        </text>
+                    </>
+                )}
             </svg>
             <div
                 role="slider"
@@ -162,11 +187,14 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
                 aria-valuemin={1}
                 aria-valuemax={n}
                 aria-valuenow={selected + 1}
-                aria-valuetext={`${critter.one} ${selected + 1}: ${fixed(values[selected] ?? 0, critter.digits)} ${critter.unit}, deviation ${unit((values[selected] ?? 0) - mean)}`}
+                aria-valuetext={`${critter.one} ${selected + 1}: ${fixed(values[selected] ?? 0, critter.digits)} ${critter.unit}, ${squared ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}` : `deviation ${unit((values[selected] ?? 0) - mean)}`}`}
                 onKeyDown={onKeyDown}
                 className="sr-only focus:not-sr-only focus:block focus:text-center focus:font-mono focus:text-xs focus:text-ink-2"
             >
-                {critter.one} {selected + 1}: deviation {unit((values[selected] ?? 0) - mean)}
+                {critter.one} {selected + 1}:{' '}
+                {squared
+                    ? `squared deviation ${label(selected)} ${squareUnit(critter.unit)}`
+                    : `deviation ${unit((values[selected] ?? 0) - mean)}`}
             </div>
         </div>
     );
