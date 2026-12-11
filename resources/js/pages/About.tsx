@@ -63,7 +63,7 @@ export default function About() {
                     </li>
                     <li>
                         <strong className="text-ink">Source:</strong> the code is in the{' '}
-                        <a href="https://github.com/erikwestlund/gauss.fyi" className={LINK}>
+                        <a href="https://github.com/gauss-fyi/gauss.fyi" className={LINK}>
                             gauss.fyi repository on GitHub
                         </a>{' '}
                         under the MIT license.

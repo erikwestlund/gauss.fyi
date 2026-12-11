@@ -3,7 +3,7 @@
 # prerelease tagged build-<12-char commit SHA>. Servers download the bundle
 # for the commit they deploy, so no Rust toolchain is needed on them:
 #
-#   https://github.com/erikwestlund/gauss.fyi/releases/download/build-<sha12>/gauss-linux-x86_64.tar.gz
+#   https://github.com/gauss-fyi/gauss.fyi/releases/download/build-<sha12>/gauss-linux-x86_64.tar.gz
 #
 # The bundle holds the release binary (migrations are compiled in), public/
 # (built assets and the WASM module), resources/views/, and bootstrap/ssr/
