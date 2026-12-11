@@ -266,14 +266,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             label: 'Multiply the deviations',
             title: 'Multiply the deviations',
             body: (
-                <>
-                    <p>
-                        Multiplying a point’s two deviations keeps the sign rule: the product is positive when they
-                        agree and negative when they disagree. It also weighs each point by how far it sits from the
-                        center on both measures.
-                    </p>
-                    <p>The product is the area of the rectangle from the point to where the two means cross.</p>
-                </>
+                <p>
+                    We now multiply the two deviations together. The result is the area of the rectangle from the point
+                    to the centroid. The size of the area of this rectangle is proportional to how much influence any
+                    one point has on the ultimate covariance. Like with standard deviations, points farther from the
+                    center have more influence. For example, a point with deviations <Tex>(2, 2)</Tex> has an area of 4,
+                    while one with <Tex>(4, 4)</Tex> has an area of 16. The latter point exerts four times the influence
+                    despite each distance being only twice as long.
+                </p>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
