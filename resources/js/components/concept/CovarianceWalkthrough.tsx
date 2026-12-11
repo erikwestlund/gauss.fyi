@@ -366,8 +366,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         own hard to interpret.
                     </p>
                     <p>
-                        Dividing the covariance by both standard deviations gives the <strong>correlation</strong>,
-                        which runs from −1 to 1:
+                        Dividing the covariance by the product of both standard deviations gives the{' '}
+                        <strong>correlation</strong>, which runs from −1 to 1:
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`r = \frac{\text{Cov}(x, y)}{\text{SD}_x \, \text{SD}_y}`}
@@ -377,8 +377,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-6">
                     {plot(
-                        { means: true, note: `r = ${fixed(correlation, 2)}` },
-                        `with a correlation of ${fixed(correlation, 2)}`,
+                        { means: true, fit: true, fitLabel: `r = ${fixed(correlation, 2)}` },
+                        `with a correlation of ${fixed(correlation, 2)} and the best-fit line`,
                     )}
                     <Field heading="Full calculation">
                         <Derivation
@@ -542,7 +542,7 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                     description={`${pairs.length} ${xAxis.many} plotted by ${xAxis.measure} and ${yAxis.measure}. Pick two points to draw a new line.`}
                 />
             </div>
-            <div className="flex items-center gap-2 sm:flex-wrap">
+            <div className="flex flex-wrap items-center gap-2">
                 <CritterIcon id={state.critter} size={28} />
                 <Select
                     className="max-sm:hidden"
@@ -557,6 +557,17 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                     value={String(state.n)}
                     options={PAIR_SIZES.map((size) => ({ value: String(size), label: `n = ${size}` }))}
                     onChange={(value) => update({ n: Number(value) })}
+                />
+                <NumberControl
+                    label="Spread (SD)"
+                    value={state.scatter}
+                    min={SCATTER.min}
+                    max={SCATTER.max}
+                    step={SCATTER.step}
+                    format={(value) =>
+                        `${fixed(value * (yAxis.domain[1] - yAxis.domain[0]), yAxis.digits + 1)} ${yAxis.unit}`
+                    }
+                    onChange={(scatter) => update({ scatter })}
                 />
                 <div className="ml-auto flex shrink-0 gap-2">
                     <button type="button" className="btn btn-sm" onClick={drawAgain}>

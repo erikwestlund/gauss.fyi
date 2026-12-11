@@ -24,6 +24,9 @@ interface Props {
     numbered?: boolean;
     // A short annotation in the upper left of the plot, such as "r = 0.82".
     note?: string;
+    // Draws the least-squares line through the points, with an optional label at its end.
+    fit?: boolean;
+    fitLabel?: string;
     // Draws each point's rectangle of deviations, shaded by the sign of their product.
     rectangles?: boolean;
     // Highlights one point: `guides` runs lines from it to both axes, and `arrows` draws its
@@ -49,7 +52,7 @@ interface Props {
 export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
-    const { numbered = false, note } = props;
+    const { numbered = false, note, fit = false, fitLabel } = props;
     const { square = false, compact = false } = props;
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
@@ -73,10 +76,22 @@ export function PairPlot(props: Props) {
     const my = pairs.reduce((sum, pair) => sum + pair.y, 0) / n;
     // Critters shrink as the data grows, and in the small plot of the data strip.
     const size = compact ? 0.3 : n <= 10 ? 0.6 : n <= 25 ? 0.5 : 0.42;
+    // The least-squares line: slope Cov(x, y) / Var(x), through the centroid.
+    const sxx = pairs.reduce((sum, pair) => sum + (pair.x - mx) ** 2, 0);
+    const sxy = pairs.reduce((sum, pair) => sum + (pair.x - mx) * (pair.y - my), 0);
+    const slope = sxx > 0 ? sxy / sxx : 0;
+    const fitAt = (x: number) => my + slope * (x - mx);
     const tick = (critter: CritterInfo) => (value: number) =>
         fixed(value, Number.isInteger(value) ? 0 : critter.digits);
     const [x0, x1] = xAxis.domain;
     const [y0, y1] = yAxis.domain;
+    // The fit label sits just past the end of the line, below it when the line
+    // rises and above it when it falls, clear of the line across its width.
+    const labelStart = x0 + ((f.right - 110 - f.left) / (f.right - f.left)) * (x1 - x0);
+    const fitLabelY = Math.min(
+        f.bottom - 10,
+        Math.max(f.top + 24, slope >= 0 ? f.y(fitAt(labelStart)) + 28 : f.y(fitAt(labelStart)) - 10),
+    );
     const atX = (u: number) => f.x(x0 + u * (x1 - x0));
     const atY = (v: number) => f.y(y0 + v * (y1 - y0));
     const shown = draft ?? line;
@@ -223,6 +238,33 @@ export function PairPlot(props: Props) {
                     >
                         {note}
                     </text>
+                )}
+
+                {fit && (
+                    <g aria-hidden="true">
+                        <g clipPath={`url(#${clip})`}>
+                            <Sketch
+                                drawable={sketch.line(f.x(x0), f.y(fitAt(x0)), f.x(x1), f.y(fitAt(x1)), {
+                                    strokeWidth: 2.4,
+                                    roughness: 0.5,
+                                })}
+                                stroke="ink"
+                            />
+                        </g>
+                        {fitLabel && (
+                            <text
+                                x={f.right - 6}
+                                y={fitLabelY}
+                                textAnchor="end"
+                                paintOrder="stroke"
+                                strokeWidth={5}
+                                strokeLinejoin="round"
+                                className="fill-series-2 stroke-card text-[22px] font-bold"
+                            >
+                                {fitLabel}
+                            </text>
+                        )}
+                    </g>
                 )}
 
                 {numbered && (
