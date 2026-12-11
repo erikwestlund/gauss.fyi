@@ -5,7 +5,7 @@ pub async fn migrate(_tx: &mut Transaction<'_>) -> laravel::Result<()> {
         .insert(values! {
             slug: "logit",
             title: "What is a logit?",
-            summary: "A logit is the logarithm of the odds. The below simulation converts a probability to odds and to log-odds, and it shows why logistic regression fits a straight line on the log-odds scale.",
+            summary: "A logit is the natural logarithm of the odds. The below simulation converts probabilities into odds and log-odds, showing why logistic regression fits a straight line on the log-odds scale.",
             position: 7,
             simulations: Json(vec!["log-odds"]),
             component: "Concepts/Logit",

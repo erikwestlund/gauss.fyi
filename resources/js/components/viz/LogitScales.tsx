@@ -230,7 +230,7 @@ export function LogitScales({ p, onChange, scales, complement = false }: Props) 
                             )
                         }
                         onKey={onKey}
-                        hint={`The arrow keys change the ${scale.name} by ${scale.step}. Page Up and Page Down change it by ${scale.page}.`}
+                        hint={`The arrow keys change the ${scale.name} by ${scale.step}. Page Up and Page Down change the ${scale.name} by ${scale.page}.`}
                     />
                 );
             })}

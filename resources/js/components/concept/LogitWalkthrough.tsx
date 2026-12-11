@@ -140,8 +140,8 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                         happens in about {filled} of every 100 trials. The grid below fills {filled} of its 100 dots.
                     </p>
                     <p>
-                        Drag the point on the line below to change the probability. With the keyboard, the arrow keys
-                        move the point by 0.01.
+                        Drag the point on the line below to change the probability. The arrow keys move the point by
+                        0.01.
                     </p>
                 </>
             ),
@@ -165,10 +165,10 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                             : 'At a probability of 1 the divisor is 0 and the odds have no finite value.'}
                     </p>
                     <p>
-                        Odds start at 0, equal 1 at a probability of 0.5, and have no upper limit. Probabilities below
-                        0.5 have odds between 0 and 1. Probabilities above 0.5 have odds anywhere above 1. The blue
-                        point marks the complementary probability <Tex>1 - p</Tex>. Its odds are the reciprocal of the
-                        odds of <Tex>p</Tex>.
+                        Odds start at 0, equal 1 at a probability of 0.5, and have no upper limit. That scale is
+                        asymmetric: probabilities below 0.5 are compressed between 0 and 1, while probabilities above
+                        0.5 stretch from 1 to infinity. The blue point marks the complementary probability{' '}
+                        <Tex>1 - p</Tex>, whose odds are the reciprocal of the odds of <Tex>p</Tex>.
                     </p>
                     <p>
                         Drag the point on either line below to see the same value as a probability and as odds. The gray
@@ -207,12 +207,13 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                             : `At a probability of ${p} the logit has no finite value.`}
                     </p>
                     <p>
-                        The log-odds have no lower or upper limit. They are 0 at a probability of 0.5, negative below
-                        it, and positive above it. They are also symmetric. The logit of <Tex>1 - p</Tex> is the logit
-                        of <Tex>p</Tex> with the opposite sign.
+                        Taking the natural logarithm removes both the lower limit and the asymmetry at once. Log-odds
+                        run from negative infinity to positive infinity, equal 0 at a probability of 0.5, and are
+                        negative below 0.5 and positive above it. They are also symmetric: the logit of <Tex>1 - p</Tex>{' '}
+                        has the same magnitude as the logit of <Tex>p</Tex> with the opposite sign.
                     </p>
                     <p>
-                        Berkson coined the term logit in 1944 by analogy with the probit, a term Bliss had introduced as
+                        Berkson coined the term logit in 1944 by analogy with the probit. Bliss had introduced probit as
                         short for “probability unit” <Cite id="cramer2003" />.
                     </p>
                     <p>
@@ -245,9 +246,10 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        Two steps undo the logit. The exponential of the log-odds is the odds. The odds divided by 1
-                        plus the odds are the probability. The two steps together are the logistic function. The Greek
-                        letter <Tex>\eta</Tex> (eta) below stands for a value on the log-odds scale.
+                        Two steps undo the logit and recover a probability. Taking the exponential of the log-odds gives
+                        back the odds, and dividing the odds by 1 plus the odds returns the probability. Together those
+                        two steps form the logistic function (also called the inverse logit). The Greek letter{' '}
+                        <Tex>\eta</Tex> (eta) below stands for a value on the log-odds scale.
                     </p>
                     <p>
                         The logistic function accepts any number and returns a probability between 0 and 1. Its graph is
@@ -274,17 +276,18 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        Logistic regression describes how the probability of an outcome changes with a predictor{' '}
-                        <Tex>x</Tex>. It assumes that the log-odds are a straight line in <Tex>x</Tex>. The line{' '}
-                        <Tex>\beta_0 + \beta_1 x</Tex> is called the linear predictor. The intercept <Tex>\beta_0</Tex>{' '}
-                        is the log-odds at <Tex>x = 0</Tex>. The slope <Tex>\beta_1</Tex> is the change in the log-odds
+                        Logistic regression models how the probability of a binary outcome changes with a predictor{' '}
+                        <Tex>x</Tex>. It assumes that the log-odds follow a straight line,{' '}
+                        <Tex>\beta_0 + \beta_1 x</Tex>, called the linear predictor. The intercept <Tex>\beta_0</Tex> is
+                        the log-odds when <Tex>x = 0</Tex>, and the slope <Tex>\beta_1</Tex> is the change in log-odds
                         for each one-unit increase in <Tex>x</Tex>.
                     </p>
                     <p>
-                        The logistic function converts each point on the line to a probability. The straight line in the
-                        first chart below is therefore an S-shaped curve in the second. The logit is called the link
-                        function of the model because it connects the probability to the linear predictor. A straight
-                        line on the probability scale would pass below 0 or above 1. The log-odds have no such limits.
+                        A straight line fit directly on the probability scale would eventually fall below 0 or rise
+                        above 1. Fitting the line on the unbounded log-odds scale avoids that problem, and the logistic
+                        function maps every point on the line back to a valid probability between 0 and 1. The straight
+                        line in the first chart below therefore becomes an S-shaped curve in the second. The logit is
+                        called the link function because it connects the outcome probability to the linear predictor.
                     </p>
                     <p>
                         Use “Intercept” and “Slope” below to move the line. Drag the point on either chart to see the
@@ -315,7 +318,9 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        A one-unit increase in <Tex>x</Tex> changes each of the three scales in a different way.
+                        A one-unit increase in <Tex>x</Tex> acts differently on each of the three scales: it adds to the
+                        log-odds, multiplies the odds by a constant factor, and shifts the probability by an amount that
+                        depends on where you start.
                     </p>
                     <ul className="flex list-disc flex-col gap-1 pl-5">
                         <li>
@@ -333,11 +338,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                         </li>
                     </ul>
                     <p>
-                        The slope of the probability curve at any point is <Tex>\beta_1 p(1 - p)</Tex>. The product{' '}
-                        <Tex>p(1 - p)</Tex> is largest at <Tex>p = 0.5</Tex>, where it equals 1/4. The curve is
-                        therefore steepest at <Tex>p = 0.5</Tex>, where its slope is{' '}
-                        <Tex>{`\\beta_1 / 4 = ${tex(slope / 4, 4)}`}</Tex>. It flattens as the probability approaches 0
-                        or 1.
+                        The slope of the probability curve at any point is <Tex>\beta_1 p(1 - p)</Tex>. Because{' '}
+                        <Tex>p(1 - p)</Tex> reaches its maximum of 1/4 at <Tex>p = 0.5</Tex>, the curve is steepest in
+                        the middle, where its slope is <Tex>{`\\beta_1 / 4 = ${tex(slope / 4, 4)}`}</Tex> (known as the
+                        divide-by-4 rule for an upper bound on the probability change). The curve flattens as the
+                        probability nears 0 or 1.
                     </p>
                     <p>
                         Drag the point on either chart below to move <Tex>x</Tex>. The table lists the three scales at{' '}
@@ -376,22 +381,23 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        A second description of logistic regression uses a latent variable, which is a quantity that is
-                        not observed. The latent variable <Tex>Y^*</Tex> is the linear predictor <Tex>\eta</Tex> plus
-                        random noise <Tex>\varepsilon</Tex>. The observed outcome <Tex>Y</Tex> is 1 when <Tex>Y^*</Tex>{' '}
-                        is above 0 and 0 otherwise.
+                        A second way to understand logistic regression uses a latent variable: an underlying continuous
+                        quantity that is never observed directly. The latent score <Tex>Y^*</Tex> equals the linear
+                        predictor <Tex>\eta</Tex> plus random noise <Tex>\varepsilon</Tex>. The observed outcome{' '}
+                        <Tex>Y</Tex> is 1 whenever <Tex>Y^*</Tex> crosses 0 and 0 otherwise.
                     </p>
                     <p>
-                        The first chart below shows the distribution of <Tex>Y^*</Tex> at one value of <Tex>\eta</Tex>.
-                        The shaded area to the right of 0 is the probability that <Tex>Y = 1</Tex>. When the noise
-                        follows the standard logistic distribution, that area equals the logistic function of{' '}
-                        <Tex>\eta</Tex>. The logistic function is the cumulative distribution function of the standard
-                        logistic distribution: the probability that the noise is at or below a given value.
+                        The first chart below shows the distribution of <Tex>Y^*</Tex> at one value of <Tex>\eta</Tex>,
+                        with the shaded area to the right of 0 giving the probability that <Tex>Y = 1</Tex>. When the
+                        noise follows the standard logistic distribution, that area equals the logistic function of{' '}
+                        <Tex>\eta</Tex>. The logistic function is the cumulative distribution function (CDF) of the
+                        standard logistic distribution, giving the probability that a random draw falls at or below a
+                        given threshold.
                     </p>
                     <p>
                         Drag either chart below to change <Tex>\eta</Tex>. The second chart plots the shaded area at
                         each <Tex>\eta</Tex>. Click “Normal” below to give the noise a standard normal distribution. The
-                        area then follows the normal cumulative distribution function, and the model is called probit
+                        area then follows the normal cumulative distribution function. This model is called probit
                         regression.
                     </p>
                 </>
@@ -420,10 +426,11 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        Probit regression replaces the logistic function with <Tex>\Phi</Tex>, the cumulative
-                        distribution function of the standard normal distribution. The two curves have the same S shape
-                        and different widths. Dividing <Tex>\eta</Tex> by a scale factor <Tex>s</Tex> before applying{' '}
-                        <Tex>\Phi</Tex> changes the width of the normal curve.
+                        Probit regression replaces the logistic function with the standard normal cumulative
+                        distribution function <Tex>\Phi</Tex>. Both curves share the same S shape, but the logistic
+                        distribution has slightly wider tails, giving the two curves different widths. Dividing{' '}
+                        <Tex>\eta</Tex> by a scale factor <Tex>s</Tex> before applying <Tex>\Phi</Tex> rescales the
+                        normal curve so you can compare them directly.
                     </p>
                     <p>
                         The scale factor {PROBIT_SCALE} minimizes the largest difference between the two curves{' '}
@@ -465,13 +472,15 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                         1 and below the chart when the outcome is 0.
                     </p>
                     <p>
-                        The likelihood of a line is the probability that it assigns to the observed outcomes. Each
-                        outcome of 1 contributes <Tex>p</Tex> and each outcome of 0 contributes <Tex>1 - p</Tex>. The
-                        likelihood is their product, and its logarithm is the log-likelihood. Maximum likelihood chooses
-                        the intercept and slope with the highest log-likelihood. The algorithm used here is iteratively
-                        reweighted least squares. It starts from a flat line at a probability of 0.5. Each iteration
-                        fits a weighted least-squares line on the log-odds scale. It stops when the log-likelihood stops
-                        changing.
+                        The likelihood of a candidate line is the probability it assigns to the observed outcomes. Each
+                        outcome of 1 contributes its predicted probability <Tex>p</Tex> and each outcome of 0
+                        contributes <Tex>1 - p</Tex>. Multiplying those probabilities across all observations gives the
+                        likelihood, and taking the logarithm turns that product of small numbers into a sum called the
+                        log-likelihood. Maximum likelihood chooses the intercept and slope that maximize the
+                        log-likelihood. Because there is no closed-form formula, the fit uses an iterative algorithm
+                        (iteratively reweighted least squares) that starts from a flat probability of 0.5 and fits a
+                        weighted least-squares line on the log-odds scale at each step until the log-likelihood stops
+                        improving.
                     </p>
                     <p>
                         The blue circles are the observed proportion of 1s among the observations in each tenth of the{' '}
@@ -555,14 +564,14 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
                     />
                     {fit && 'error' in fit && (
                         <Notice>
-                            Every outcome in this sample is the same, so no line can be fitted. Click “New sample” or
+                            Every outcome in this sample is the same. No line can be fitted. Click “New sample” or
                             change the line.
                         </Notice>
                     )}
                     {fitted && !fitted.converged && (
                         <Notice>
                             The estimates did not converge. One value of x separates every 0 from every 1 in this
-                            sample. The log-likelihood then keeps increasing as the slope grows, and no maximum exists.
+                            sample. The log-likelihood then keeps increasing as the slope grows. No maximum exists.
                         </Notice>
                     )}
                     {fitted && iterate && (
@@ -594,12 +603,12 @@ export function LogitWalkthrough({ state, update, stats, seed, newSeed, actions 
             body: (
                 <>
                     <p>
-                        The space shuttle Challenger exploded on 28 January 1986. The explosion was traced to the
-                        failure of a field joint on a solid rocket booster. A primary and a secondary O-ring seal each
-                        of the six field joints. The data below cover the 23 shuttle flights before Challenger{' '}
-                        <Cite id="draper1993" />. For each flight they record the launch temperature and the number of
-                        primary O-rings with thermal distress, meaning erosion or blowby. Here the outcome is 1 for a
-                        flight with thermal distress in at least one O-ring. Each small dot is one flight.
+                        The space shuttle Challenger exploded on January 28, 1986, after a field joint failed on a solid
+                        rocket booster. Each of the six field joints is sealed by a primary and a secondary O-ring. The
+                        data below cover the 23 shuttle flights before Challenger <Cite id="draper1993" />. Each flight
+                        record gives the launch temperature and whether at least one primary O-ring showed thermal
+                        distress (erosion or blowby), coded as 1 for distress and 0 otherwise. Each small dot is one
+                        flight.
                     </p>
                     <p>
                         {oRings ? (

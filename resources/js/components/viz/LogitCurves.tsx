@@ -73,7 +73,7 @@ export function LogisticCurve({ eta, onChange }: LogisticCurveProps) {
                     height={height}
                     className="absolute inset-0"
                     role="img"
-                    aria-label={`The logistic function, an S-shaped curve from 0 to 1. At log-odds ${fixed(eta, 1)} the probability is ${p.toFixed(4)}.`}
+                    aria-label={`The logistic function is an S-shaped curve from 0 to 1. At log-odds ${fixed(eta, 1)} the probability is ${p.toFixed(4)}.`}
                 >
                     <Axes
                         frame={f}
@@ -99,7 +99,7 @@ export function LogisticCurve({ eta, onChange }: LogisticCurveProps) {
                     valueText={`log-odds ${fixed(eta, 1)}, probability ${p.toFixed(3)}`}
                     onDrag={(fraction) => onChange(Math.round((ETA.min + fraction * (ETA.max - ETA.min)) * 10) / 10)}
                     onKey={(key) => onChange(stepValue(eta, key, ETA))}
-                    hint="The arrow keys change the log-odds by 0.1. Page Up and Page Down change it by 1."
+                    hint="The arrow keys change the log-odds by 0.1. Page Up and Page Down change them by 1."
                 />
             </div>
             <Readout
@@ -163,8 +163,8 @@ function LinePanel({
     const next = value(x + 1);
     const change = next - here;
     const description = logOdds
-        ? `The line on the log-odds scale. At x = ${fixed(x, 1)} the log-odds are ${fixed(here, 2)}.`
-        : `The same line on the probability scale, an S-shaped curve. At x = ${fixed(x, 1)} the probability is ${here.toFixed(3)}.`;
+        ? `The line is straight on the log-odds scale. At x = ${fixed(x, 1)} the log-odds are ${fixed(here, 2)}.`
+        : `The same line is an S-shaped curve on the probability scale. At x = ${fixed(x, 1)} the probability is ${here.toFixed(3)}.`;
 
     return (
         <figure className="flex min-w-0 flex-col gap-1">
@@ -222,7 +222,7 @@ function LinePanel({
                     )}
                 </svg>
                 <Track
-                    label={`x, on the ${logOdds ? 'log-odds' : 'probability'} chart`}
+                    label={`x on the ${logOdds ? 'log-odds' : 'probability'} chart`}
                     style={{ left: f.left, width: f.right - f.left, top: f.top, height: f.bottom - f.top + 24 }}
                     value={x}
                     min={limits.min}
@@ -289,7 +289,7 @@ export function LatentFigure({ eta, onChange, noise, stats }: LatentFigureProps)
                     height={height}
                     className="absolute inset-0"
                     role="img"
-                    aria-label={`The ${name} density of the latent variable, centered at ${fixed(eta, 1)}. The area above 0 is ${area.toFixed(3)}. A second chart plots that area against the center.`}
+                    aria-label={`The ${name} density of the latent variable is centered at ${fixed(eta, 1)}. The area above 0 is ${area.toFixed(3)}. A second chart plots that area against the center.`}
                 >
                     <path
                         d={`M${zero},${top.bottom}L${shaded.map(([px, py]) => `${px},${py}`).join('L')}L${top.right},${top.bottom}Z`}

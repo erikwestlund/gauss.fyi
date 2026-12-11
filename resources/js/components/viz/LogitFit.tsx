@@ -68,12 +68,12 @@ export function FitFigure(props: Props) {
     const split = observedFrom !== undefined && observedFrom > domain[0] ? observedFrom : domain[0];
 
     const ones = data.y.reduce((sum, y) => sum + y, 0);
-    const description = `${data.x.length} ${unit}s plotted by ${xLabel}: ${ones} with outcome 1 above the chart and ${data.x.length - ones} with outcome 0 below it.${fit ? ` The fitted line has intercept ${fixed(fit.intercept, 2)} and slope ${fixed(fit.slope, 3)}.` : ''}`;
+    const description = `The chart plots ${data.x.length} ${unit}s by ${xLabel}. It shows ${ones} with outcome 1 above the chart and ${data.x.length - ones} with outcome 0 below it.${fit ? ` The fitted line has intercept ${fixed(fit.intercept, 2)} and slope ${fixed(fit.slope, 3)}.` : ''}`;
 
     const track = (top: number, f: typeof upper) =>
         marker && (
             <Track
-                label={`${marker.name}, on the ${f === upper ? 'probability' : 'log-odds'} chart`}
+                label={`${marker.name} on the ${f === upper ? 'probability' : 'log-odds'} chart`}
                 style={{ left: f.left, width: f.right - f.left, top: top + f.top, height: f.bottom - f.top + 24 }}
                 value={marker.x}
                 min={marker.limits.min}
