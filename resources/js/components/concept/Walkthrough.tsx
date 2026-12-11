@@ -104,9 +104,10 @@ export function Walkthrough({ steps: rawSteps, current, onChange, bar, content }
         window.history.replaceState(window.history.state, '', `#${anchorOf(step)}`);
     }, [index, step]);
 
+    // The step list is as wide as its longest label, from 13.5rem up to 18rem.
     return (
-        <div className="lg:grid lg:grid-cols-[12.5rem_minmax(0,1fr)] lg:gap-8">
-            <nav aria-label="Steps" className="hidden lg:block">
+        <div className="lg:grid lg:grid-cols-[fit-content(18rem)_minmax(0,1fr)] lg:gap-8">
+            <nav aria-label="Steps" className="hidden min-w-[13.5rem] lg:block">
                 <ol className="sticky top-(--walkthrough-top,1.5rem) flex flex-col gap-1 border-r border-rule pr-4">
                     {steps.map((s, i) => (
                         <li key={s.label}>

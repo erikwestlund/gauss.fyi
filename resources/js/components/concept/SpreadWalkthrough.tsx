@@ -159,7 +159,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
         },
         {
             name: 'deviation',
-            value: (value) => signed(value - center, places),
+            value: (value) => fixed(value - center, places),
             align: 'right',
             sortBy: (value) => value - center,
         },
@@ -341,9 +341,6 @@ function meanLines(critter: Critter, values: number[], places: number): string[]
         `&= ${(sum / n).toFixed(places)}${unit}`,
     ];
 }
-
-// A deviation with its sign: "+12.5", "−8.0".
-const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, places)}` : fixed(value, places));
 
 // A number for TeX: hyphen-minus is typeset as a minus sign there.
 const texNumber = (value: number, places: number) => {
