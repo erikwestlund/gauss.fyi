@@ -1,10 +1,14 @@
+import { useState } from 'react';
+
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
 import { Derivation } from '@/components/math/Derivation';
+import { Tex } from '@/components/math/Tex';
 import { CenterMarker } from '@/components/viz/CenterMarker';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { DataFrame, columnName } from '@/components/viz/DataFrame';
+import { DeviationChart } from '@/components/viz/DeviationChart';
 import { ShapePad } from '@/components/viz/ShapePad';
 import { type Critter, type CritterId, SIZES, SUBJECTS, type SpreadState, critterOf, fixed, mean } from '@/lib/spread';
 
@@ -24,6 +28,9 @@ export function SpreadWalkthrough({ state, update }: Props) {
     const center = mean(values);
     // A mean gets one more decimal place than the values it averages.
     const places = critter.digits + 1;
+    // The critter whose deviation is worked out on the deviations step.
+    const [selected, setSelected] = useState(0);
+    const chosen = Math.min(selected, n - 1);
     const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${critter.unit}`;
 
     const maker = (
@@ -165,6 +172,72 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 </div>
             ),
         },
+        {
+            label: 'Calculate deviations',
+            title: 'Calculate deviations',
+            slots: { one: critter.one, many: critter.many, mean: fixed(center, places), unit: critter.unit },
+            body: (
+                <>
+                    <p>
+                        A <strong>deviation</strong> is a value’s signed distance from the mean:{' '}
+                        <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. Values above the mean have positive deviations,
+                        and values below it have negative ones.
+                    </p>
+                    <p>
+                        Added up, the deviations always come to exactly zero: the mean sits where the distances above it
+                        and below it balance. So their sum can’t measure spread, and we need another way to combine
+                        them.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
+                    <Field
+                        heading={`Deviation of ${critter.one} ${chosen + 1}`}
+                        hint={`Select any ${critter.one} to work it out.`}
+                    >
+                        <DeviationChart
+                            critter={critter}
+                            values={values}
+                            mean={center}
+                            places={places}
+                            selected={chosen}
+                            onSelect={setSelected}
+                            height={460}
+                        />
+                    </Field>
+                    <div className="flex flex-col gap-5">
+                        <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
+                        <Field heading="Every deviation">
+                            <DataFrame
+                                caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the mean`}
+                                rows={values}
+                                columns={[
+                                    {
+                                        name: columnName(critter.one, 'id'),
+                                        value: (_, i) => i + 1,
+                                        muted: true,
+                                        sortBy: (_, i) => i,
+                                    },
+                                    {
+                                        name: columnName(critter.measure, critter.unit),
+                                        value: (value) => fixed(value, critter.digits),
+                                        align: 'right',
+                                        sortBy: (value) => value,
+                                    },
+                                    {
+                                        name: 'deviation',
+                                        value: (value) => signed(value - center, places),
+                                        align: 'right',
+                                        sortBy: (value) => value - center,
+                                    },
+                                ]}
+                            />
+                        </Field>
+                    </div>
+                </div>
+            ),
+        },
     ];
 
     return (
@@ -196,6 +269,36 @@ function meanLines(critter: Critter, values: number[], places: number): string[]
         `&= \\frac{${terms}}{${n}}`,
         `&= \\frac{${sum.toFixed(critter.digits)}}{${n}}`,
         `&= ${(sum / n).toFixed(places)}${unit}`,
+    ];
+}
+
+// A deviation with its sign: "+12.5", "−8.0".
+const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, places)}` : fixed(value, places));
+
+// A number for TeX: hyphen-minus is typeset as a minus sign there.
+const texNumber = (value: number, places: number) => {
+    const text = value.toFixed(places);
+
+    return Number(text) === 0 ? text.replace('-', '') : text;
+};
+
+// One critter's deviation worked out, then the sum of every deviation, which is always zero.
+function deviationLines(critter: Critter, values: number[], center: number, index: number, places: number): string[] {
+    const n = values.length;
+    const i = index + 1;
+    const value = values[index];
+    const unit = `\\text{ ${critter.unit}}`;
+    const term = (d: number) => (d < 0 ? `(${texNumber(d, places)})` : texNumber(d, places));
+    const deviations = values.map((x) => x - center);
+    const terms =
+        n <= 3 ? deviations.map(term).join(' + ') : `${term(deviations[0])} + \\cdots + ${term(deviations[n - 1])}`;
+
+    return [
+        `d_{${i}} &= x_{${i}} - \\bar{x}`,
+        `&= ${texNumber(value, critter.digits)} - ${texNumber(center, places)}`,
+        `&= ${texNumber(value - center, places)}${unit}`,
+        `\\textstyle\\sum_{i=1}^{${n}} d_i &= ${terms}`,
+        `&= 0`,
     ];
 }
 

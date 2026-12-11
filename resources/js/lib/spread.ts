@@ -111,7 +111,7 @@ export interface SpreadState {
     even: boolean;
 }
 
-export const SPREAD_STEPS = 2;
+export const SPREAD_STEPS = 3;
 export const SPREAD_STATE_VERSION = 3;
 
 // Rounds to the critter's grid and keeps the value on the number line.
@@ -160,7 +160,7 @@ export function convertValues(values: number[], from: Critter, to: Critter): num
 export function defaultSpreadState(): SpreadState {
     const shape = flatShape();
 
-    const critter = critterOf('people', 'height');
+    const critter = critterOf('lobsters', 'weight');
 
     return {
         step: 0,
