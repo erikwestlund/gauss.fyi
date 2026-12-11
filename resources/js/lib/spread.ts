@@ -142,10 +142,39 @@ function quantile(critter: Critter, shape: number[], p: number): number {
     return hi;
 }
 
-// `n` values spread evenly through the shape: the k-th sits where (k − ½)/n of
-// the shape's area lies to its left. A flat shape gives evenly spaced values.
+// `n` values spread evenly through the shape: one sits where (k − ½)/n of the
+// shape's area lies to its left, for each k. A flat shape gives evenly spaced
+// values. They come in a shuffled order, as data collected one at a time
+// would, but the same order every time for a given size, so the server and the
+// browser agree.
 export function evenValues(critter: Critter, shape: number[], n: number): number[] {
-    return Array.from({ length: n }, (_, i) => snap(critter, quantile(critter, shape, (i + 0.5) / n)));
+    const sorted = Array.from({ length: n }, (_, i) => snap(critter, quantile(critter, shape, (i + 0.5) / n)));
+
+    return shuffle(sorted, seeded(n));
+}
+
+// A small seeded generator (mulberry32), for orders that look random but repeat.
+function seeded(seed: number): () => number {
+    let state = seed * 2654435761;
+
+    return () => {
+        state = (state + 0x6d2b79f5) | 0;
+        let t = Math.imul(state ^ (state >>> 15), 1 | state);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+}
+
+// The values in a new order (Fisher–Yates).
+function shuffle(values: number[], random: () => number): number[] {
+    const out = [...values];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+
+    return out;
 }
 
 // The values' histogram as a drawn shape: the fullest bin is 0.9 tall.

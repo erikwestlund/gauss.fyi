@@ -17,6 +17,8 @@ interface Props {
     // The critter whose deviation is worked out, highlighted in the chart.
     selected: number;
     onSelect: (index: number) => void;
+    // Lists the rows from the smallest value to the largest, keeping each critter's number.
+    sorted?: boolean;
 }
 
 // Past this many values, the critters are drawn as dots.
@@ -30,13 +32,19 @@ const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, 
 // the same horizontal scale as the number line and a shaded bar from the mean
 // to the value showing its deviation. Bars right of the mean are blue, bars
 // left of it are red.
-export function DeviationChart({ critter, values, mean, places, selected, onSelect }: Props) {
+export function DeviationChart({ critter, values, mean, places, selected, onSelect, sorted = false }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const n = values.length;
     const row = n <= 10 ? 40 : n <= 25 ? 28 : n <= 50 ? 20 : 16;
     const height = TOP + n * row + BOTTOM;
     const f = frame(width, height, critter.domain, [0, n], { left: 52, right: 24, top: TOP, bottom: BOTTOM });
-    const middle = (i: number) => TOP + (i + 0.5) * row;
+    // The row each critter sits in, and the critter in each row.
+    const order = Array.from({ length: n }, (_, i) => i);
+    if (sorted) order.sort((a, b) => values[a] - values[b] || a - b);
+    const rowOf = Array.from({ length: n }, () => 0);
+    order.forEach((index, r) => (rowOf[index] = r));
+    const rowMiddle = (r: number) => TOP + (r + 0.5) * row;
+    const middle = (i: number) => rowMiddle(rowOf[i]);
     const barHeight = Math.max(2, Math.min(18, row * 0.45));
     const labeled = n <= LABELED;
     const icon = Math.min(0.8, row / 42);
@@ -57,20 +65,20 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
         const offset = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
         if (!offset) return;
         event.preventDefault();
-        onSelect(Math.min(n - 1, Math.max(0, selected + offset)));
+        onSelect(order[Math.min(n - 1, Math.max(0, rowOf[selected] + offset))]);
     };
 
     return (
         <div ref={ref}>
             <svg width={width} height={height} className="overflow-visible select-none" aria-hidden="true">
                 <Axes
-                    frame={{ ...f, y: middle }}
+                    frame={{ ...f, y: rowMiddle }}
                     xTicks={niceTicks(critter.domain)}
                     yTicks={yTicks}
                     xLabel={`${critter.measure} (${critter.unit})`}
                     yLabel={critter.one}
                     formatX={(value) => fixed(value, Number.isInteger(value) ? 0 : critter.digits)}
-                    formatY={(i) => String(i + 1)}
+                    formatY={(r) => String(order[r] + 1)}
                 />
 
                 {values.map((value, i) => {

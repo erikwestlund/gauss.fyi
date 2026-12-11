@@ -31,6 +31,8 @@ export function SpreadWalkthrough({ state, update }: Props) {
     // The critter whose deviation is worked out on the deviations step.
     const [selected, setSelected] = useState(0);
     const chosen = Math.min(selected, n - 1);
+    // Whether the deviations chart lists critters from smallest to largest.
+    const [sortRows, setSortRows] = useState(false);
     const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${critter.unit}`;
 
     const maker = (
@@ -192,7 +194,16 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             heading="Deviations from the mean"
                             hint={`Select any ${critter.one} to calculate its deviation.`}
                         >
+                            <button
+                                type="button"
+                                className="btn btn-sm w-fit"
+                                aria-pressed={sortRows}
+                                onClick={() => setSortRows((current) => !current)}
+                            >
+                                {sortRows ? 'Original order' : `Sort by ${critter.measure}`}
+                            </button>
                             <DeviationChart
+                                sorted={sortRows}
                                 critter={critter}
                                 values={values}
                                 mean={center}
@@ -231,7 +242,9 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             ]}
                         />
                     </Field>
-                    <Derivation lines={deviationSumLines(values, center, places)} />
+                    <Field heading="Deviations sum to 0">
+                        <Derivation lines={deviationSumLines(values, center, places)} />
+                    </Field>
                 </div>
             ),
         },
