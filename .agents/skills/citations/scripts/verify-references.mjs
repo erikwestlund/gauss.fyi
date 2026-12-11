@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Verifies every entry in resources/js/lib/references.ts:
 //   - a DOI must resolve at doi.org, and Crossref's title for it must contain verify.title
+//   - a doi.org link without a `doi` field must resolve at doi.org
 //   - any other URL must load (HTTP 200) and its text must contain verify.text
 //   - with verify.at, the URL must load and verify.text is checked at verify.at instead
 //     (for a table page that renders in JavaScript, verify.at is the data file behind it)
@@ -30,14 +31,21 @@ async function fetchText(url) {
     return { status: response.status, text: await response.text() };
 }
 
+// Whether a DOI is registered, asked of doi.org's API rather than by following
+// the link to a publisher, since many publishers refuse automated requests.
+async function doiStatus(doi) {
+    const resolved = await fetch(`https://doi.org/api/handles/${doi}`, {
+        headers: { 'User-Agent': AGENT },
+        signal: AbortSignal.timeout(30_000),
+    });
+    return resolved.status;
+}
+
 async function check(id, ref) {
     const problems = [];
     if (ref.doi) {
-        const resolved = await fetch(`https://doi.org/api/handles/${ref.doi}`, {
-            headers: { 'User-Agent': AGENT },
-            signal: AbortSignal.timeout(30_000),
-        });
-        if (resolved.status !== 200) problems.push(`DOI ${ref.doi} does not resolve (HTTP ${resolved.status})`);
+        const resolved = await doiStatus(ref.doi);
+        if (resolved !== 200) problems.push(`DOI ${ref.doi} does not resolve (HTTP ${resolved})`);
 
         const { status, text } = await fetchText(`https://api.crossref.org/works/${encodeURIComponent(ref.doi)}`);
         if (status !== 200) problems.push(`Crossref has no record for ${ref.doi} (HTTP ${status})`);
@@ -51,8 +59,15 @@ async function check(id, ref) {
         }
         if (!ref.url.toLowerCase().includes(ref.doi.toLowerCase())) problems.push(`url ${ref.url} is not the DOI link`);
     } else {
-        const page = await fetchText(ref.url);
-        if (page.status !== 200) problems.push(`${ref.url} returned HTTP ${page.status}`);
+        // A DOI link without a `doi` field, such as a reissue's DOI for an older edition.
+        const linkedDoi = ref.url.match(/^https:\/\/doi\.org\/(.+)$/)?.[1];
+        const page = linkedDoi ? { status: await doiStatus(linkedDoi), text: '' } : await fetchText(ref.url);
+        if (page.status !== 200)
+            problems.push(
+                linkedDoi
+                    ? `DOI ${linkedDoi} does not resolve (HTTP ${page.status})`
+                    : `${ref.url} returned HTTP ${page.status}`,
+            );
 
         const at = ref.verify.at ?? ref.url;
         const { status, text } = ref.verify.at ? await fetchText(at) : page;
