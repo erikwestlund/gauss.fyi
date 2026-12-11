@@ -63,7 +63,10 @@ export default function About() {
                         <code className={CODE}>statrs</code> crates.
                     </li>
                     <li>
-                        <strong className="text-ink">Server:</strong> Laravel for Rust.
+                        <strong className="text-ink">Web framework:</strong> Laravel for Rust.
+                    </li>
+                    <li>
+                        <strong className="text-ink">Server:</strong> nginx.
                     </li>
                     <li>
                         <strong className="text-ink">Pages:</strong> React and TypeScript through Inertia. Pages render
