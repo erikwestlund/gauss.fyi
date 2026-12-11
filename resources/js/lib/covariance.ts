@@ -15,7 +15,7 @@ import {
 export const PAIR_SIZES = [5, 10, 25, 50];
 export const DEFAULT_PAIRS = 10;
 // How far points fall from the drawn line, as a share of the vertical range.
-export const SCATTER = { min: 0, max: 0.4, step: 0.01, default: 0.12 };
+export const SCATTER = { min: 0, max: 1, step: 0.01, default: 0.12 };
 
 export interface CovarianceState {
     step: number;
@@ -76,7 +76,10 @@ export function pairsOf(state: CovarianceState): { x: number; y: number }[] {
 
     return Array.from({ length: state.n }, () => {
         const u = Math.min(0.97, Math.max(0.03, 0.5 + 0.2 * normal()));
-        const v = lineAt(state, u) + state.scatter * normal();
+        // A point that would fall off the plot is drawn again rather than
+        // clamped to the edge, which would pile points up along it.
+        let v = lineAt(state, u) + state.scatter * normal();
+        for (let tries = 0; (v < 0 || v > 1) && tries < 50; tries++) v = lineAt(state, u) + state.scatter * normal();
 
         return { x: place(xAxis, u), y: place(yAxis, v) };
     });

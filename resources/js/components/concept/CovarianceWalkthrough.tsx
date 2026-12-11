@@ -135,7 +135,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             onSelect={(key) => update({ n: Number(key) })}
                         />
                     </Field>
-                    <Field heading="Draw a relationship" hint="Press and drag across the plot to draw a line.">
+                    <Field heading="Draw a relationship" hint="Pick two points to draw a line.">
                         {plot({ line, onDraw: (next) => update(next) }, 'scattered around a drawn line')}
                     </Field>
                     <div className="flex flex-wrap items-center justify-center gap-3">
@@ -494,7 +494,7 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                     line={{ left: state.left, right: state.right }}
                     onDraw={(next) => update(next)}
                     compact
-                    description={`${pairs.length} ${xAxis.many} plotted by ${xAxis.measure} and ${yAxis.measure}. Press and drag to draw a new line.`}
+                    description={`${pairs.length} ${xAxis.many} plotted by ${xAxis.measure} and ${yAxis.measure}. Pick two points to draw a new line.`}
                 />
             </div>
             <div className="flex items-center gap-2 sm:flex-wrap">

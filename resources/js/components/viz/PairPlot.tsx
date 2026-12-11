@@ -1,4 +1,4 @@
-import { type PointerEvent, type ReactNode, useId, useRef, useState } from 'react';
+import { type PointerEvent, type ReactNode, useId, useState } from 'react';
 
 import { type DrawnLine, lineAt, lineThrough } from '@/lib/covariance';
 import { type Critter as CritterInfo, fixed } from '@/lib/spread';
@@ -28,8 +28,8 @@ interface Props {
     onSelect?: (index: number) => void;
     guides?: boolean;
     arrows?: boolean;
-    // The line the data was drawn around. With `onDraw`, a press and drag draws a new one, and
-    // the data follows once the drag ends.
+    // The line the data was drawn around. With `onDraw`, two clicks on the plot pick two points
+    // and draw a new line through them; the data follows.
     line?: DrawnLine;
     onDraw?: (line: DrawnLine) => void;
     // Gives both axes the same pixel scale, so equal deviations draw as squares.
@@ -49,7 +49,8 @@ export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
     const { square = false, compact = false } = props;
-    const start = useRef<{ u: number; v: number } | null>(null);
+    // The first of the two picked points, and the line previewed through it and the pointer.
+    const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
     const [draft, setDraft] = useState<DrawnLine | null>(null);
     const clip = `clip${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const [ref, width] = useWidth<HTMLDivElement>();
@@ -280,6 +281,16 @@ export function PairPlot(props: Props) {
                     </g>
                 )}
 
+                {anchor && (
+                    <circle
+                        cx={atX(anchor.u)}
+                        cy={atY(anchor.v)}
+                        r={6}
+                        className="pointer-events-none fill-series-2 stroke-card"
+                        strokeWidth={2}
+                    />
+                )}
+
                 {pairs.map((pair, i) => {
                     const isSelected = i === selected;
                     const faded = selected !== undefined && !isSelected && (guides || arrows);
@@ -310,23 +321,21 @@ export function PairPlot(props: Props) {
                         height={Math.max(0, f.bottom - f.top)}
                         className="cursor-crosshair touch-none fill-transparent"
                         onPointerDown={(event) => {
-                            event.currentTarget.setPointerCapture(event.pointerId);
-                            start.current = fractionAt(event);
+                            const point = fractionAt(event);
+                            if (!anchor) {
+                                setAnchor(point);
+                                return;
+                            }
+                            const next = lineThrough(anchor, point);
+                            if (!next) return;
+                            onDraw(next);
+                            setAnchor(null);
+                            setDraft(null);
                         }}
                         onPointerMove={(event) => {
-                            if (!start.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
-                            const next = lineThrough(start.current, fractionAt(event));
-                            if (next) setDraft(next);
+                            if (anchor) setDraft(lineThrough(anchor, fractionAt(event)));
                         }}
-                        onPointerUp={() => {
-                            start.current = null;
-                            if (draft) onDraw(draft);
-                            setDraft(null);
-                        }}
-                        onPointerCancel={() => {
-                            start.current = null;
-                            setDraft(null);
-                        }}
+                        onPointerLeave={() => setDraft(null)}
                     />
                 )}
             </svg>
