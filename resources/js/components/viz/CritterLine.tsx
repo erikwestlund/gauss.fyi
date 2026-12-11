@@ -23,6 +23,8 @@ interface Props {
     values: number[];
     // Called with a critter's index and its new value, during a drag or a key press.
     onMove?: (index: number, value: number) => void;
+    // A critter that can't be moved, drawn faded inside a dashed outline.
+    locked?: number;
     // A note over the data, such as "Evenly spaced".
     note?: string;
     // Extra room above the critters, for labels drawn with `over`.
@@ -64,7 +66,7 @@ export function niceTicks([lo, hi]: [number, number]): number[] {
 
 // A number line with one critter per value, stacked where they crowd. With
 // `onMove`, each critter can be dragged or moved with the arrow keys.
-export function CritterLine({ critter, values, onMove, note, headroom = 0, under, over, description }: Props) {
+export function CritterLine({ critter, values, onMove, locked, note, headroom = 0, under, over, description }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const svg = useRef<SVGSVGElement>(null);
     const [active, setActive] = useState<number | null>(null);
@@ -104,7 +106,7 @@ export function CritterLine({ critter, values, onMove, note, headroom = 0, under
     };
 
     const onKeyDown = (index: number) => (event: KeyboardEvent) => {
-        if (!onMove) return;
+        if (!onMove || index === locked) return;
         const value = values[index];
         const moved = {
             ArrowLeft: value - critter.step,
@@ -188,36 +190,37 @@ export function CritterLine({ critter, values, onMove, note, headroom = 0, under
                 {values.map((value, i) => {
                     const lift = baseline - 2 - levels[i] * level;
                     const isActive = active === i;
+                    const isLocked = locked === i;
+                    const move = isLocked ? undefined : onMove;
 
                     return (
                         <g
                             key={i}
                             transform={`translate(${pixels[i]} ${lift})`}
-                            role={onMove ? 'slider' : 'img'}
-                            tabIndex={onMove ? 0 : undefined}
-                            aria-label={`${critter.one} ${i + 1}`}
-                            aria-valuemin={onMove ? lo : undefined}
-                            aria-valuemax={onMove ? hi : undefined}
-                            aria-valuenow={onMove ? value : undefined}
+                            role={move ? 'slider' : 'img'}
+                            tabIndex={move ? 0 : undefined}
+                            aria-label={`${critter.one} ${i + 1}${isLocked ? ', locked' : ''}`}
+                            aria-valuemin={move ? lo : undefined}
+                            aria-valuemax={move ? hi : undefined}
+                            aria-valuenow={move ? value : undefined}
                             aria-valuetext={label(value)}
-                            className={`outline-none ${onMove ? 'cursor-ew-resize touch-none' : ''} [&:focus-visible>rect]:stroke-focus`}
+                            className={`outline-none ${move ? 'cursor-ew-resize touch-none' : ''} [&:focus-visible>rect]:stroke-focus`}
                             onPointerDown={
-                                onMove &&
+                                move &&
                                 ((event) => {
                                     event.currentTarget.setPointerCapture(event.pointerId);
                                     setActive(i);
                                 })
                             }
                             onPointerMove={
-                                onMove &&
+                                move &&
                                 ((event) => {
-                                    if (event.currentTarget.hasPointerCapture(event.pointerId))
-                                        onMove(i, valueAt(event));
+                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, valueAt(event));
                                 })
                             }
                             onPointerUp={() => setActive(null)}
                             onPointerCancel={() => setActive(null)}
-                            onFocus={() => setActive(i)}
+                            onFocus={() => move && setActive(i)}
                             onBlur={() => setActive(null)}
                             onKeyDown={onKeyDown(i)}
                         >
@@ -227,9 +230,13 @@ export function CritterLine({ critter, values, onMove, note, headroom = 0, under
                                 width={32 * size}
                                 height={36 * size}
                                 rx={8}
-                                className={`fill-transparent stroke-2 ${isActive ? 'stroke-ink-3' : 'stroke-transparent'}`}
+                                strokeDasharray={isLocked ? '4 3' : undefined}
+                                className={`fill-transparent stroke-2 ${isActive || isLocked ? 'stroke-ink-3' : 'stroke-transparent'}`}
                             />
-                            <g transform={`scale(${isActive ? size * 1.08 : size})`}>
+                            <g
+                                transform={`scale(${isActive ? size * 1.08 : size})`}
+                                opacity={isLocked ? 0.45 : undefined}
+                            >
                                 <Critter id={critter.id} />
                             </g>
                         </g>

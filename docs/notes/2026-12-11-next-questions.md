@@ -1,7 +1,9 @@
 # Next questions: degrees of freedom, sampling distributions, standard errors
 
-Sketches from 2026-12-11, for Erik to react to before any of it is built.
-Nothing here is implemented yet.
+Sketches from 2026-12-11. Built so far: covariance (seven steps) and step 1 of
+degrees of freedom ("Fix the mean", at `/concepts/degrees-of-freedom/free-values`,
+flagged off in production). Steps 2 and 3 of degrees of freedom are next,
+after Erik reacts to step 1.
 
 ## Where things stand
 

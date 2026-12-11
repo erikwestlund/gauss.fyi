@@ -496,9 +496,39 @@ function Covariance() {
     );
 }
 
+// Degrees of freedom: points on a line around a fixed mean, the last one faded
+// inside a dashed outline because the mean decides where it goes.
+function Freedom() {
+    const free = [44, 76, 98, 132, 150];
+    const forced = 178;
+
+    return (
+        <>
+            <Sketch
+                drawable={sketch.line(110, 30, 110, BASE, { strokeWidth: 1.8, seed: 101, disableMultiStroke: true })}
+                stroke="series-3"
+                dashed
+            />
+            {free.map((x, i) => dot(x, BASE - 12, 15, 'series-1', 102 + i))}
+            <Sketch
+                drawable={sketch.rectangle(forced - 13, BASE - 26, 26, 26, {
+                    strokeWidth: 1.2,
+                    roughness: 0.6,
+                    seed: 108,
+                })}
+                stroke="ink-3"
+                dashed
+            />
+            <g opacity={0.45}>{dot(forced, BASE - 12, 15, 'series-1', 109)}</g>
+            {axis(110)}
+        </>
+    );
+}
+
 const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
     covariance: Covariance,
+    'degrees-of-freedom': Freedom,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,

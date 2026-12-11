@@ -15,7 +15,7 @@ async fn the_odds_ratio_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/OddsRatioCollapsibility")
         .equals("concept.title", TITLE)
-        .equals("concept.position", 8)
+        .equals("concept.position", 9)
         .equals("concept.simulations", json!(["trial"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
