@@ -58,8 +58,6 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
         update({ values: values.map((current, i) => (i === index ? value : current)), even: false });
     };
 
-    const listed = values.map((value) => fixed(value, critter.digits)).join(', ');
-
     const maker = (
         <div className="flex flex-col gap-5">
             <Row heading="Pick a subject">
@@ -131,23 +129,10 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                 >
                     Space evenly
                 </button>
-                <p className="text-sm text-ink-3">
-                    Draw at random picks new values from your shape. Space evenly starts over with a flat shape.
-                </p>
             </div>
-            {n <= 25 ? (
-                <p className="font-mono text-xs text-ink-2">
-                    Your {n === 1 ? critter.one : critter.many} ({critter.unit}):{' '}
-                    <span className="text-ink">{listed}</span>
-                </p>
-            ) : (
-                <details className="font-mono text-xs text-ink-2">
-                    <summary className="cursor-pointer">
-                        All {n} {critter.many} ({critter.unit})
-                    </summary>
-                    <p className="mt-1 text-ink">{listed}</p>
-                </details>
-            )}
+            <Row heading="Your data">
+                <DataFrame critter={critter} values={values} />
+            </Row>
         </div>
     );
 
@@ -172,6 +157,50 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
     ];
 
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
+}
+
+// A column name in the style of a data frame: "length_cm", "speed_cm_per_min".
+const columnName = (...words: string[]) =>
+    words
+        .join(' ')
+        .replace(/\//g, ' per ')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '');
+
+// The data set as a table, one row per critter, like a data frame printed in R or pandas.
+function DataFrame({ critter, values }: { critter: Critter; values: number[] }) {
+    const id = columnName(critter.one, 'id');
+    const value = columnName(critter.measure, critter.unit);
+
+    return (
+        <div className="max-h-80 w-fit overflow-y-auto rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
+            <table className="font-mono text-xs text-ink tabular-nums">
+                <caption className="sr-only">
+                    {values.length} {values.length === 1 ? critter.one : critter.many}, by {critter.measure} in{' '}
+                    {critter.unit}
+                </caption>
+                <thead className="sticky top-0 bg-paper-2">
+                    <tr>
+                        <th scope="col" className="px-4 py-1.5 text-left font-semibold">
+                            {id}
+                        </th>
+                        <th scope="col" className="px-4 py-1.5 text-right font-semibold">
+                            {value}
+                        </th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {values.map((entry, i) => (
+                        <tr key={i} className="border-t border-rule">
+                            <td className="px-4 py-1 text-ink-2">{i + 1}</td>
+                            <td className="px-4 py-1 text-right">{fixed(entry, critter.digits)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
 }
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
