@@ -253,8 +253,8 @@ export function SpreadWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Remove the sign',
-            title: 'Remove the sign',
+            label: 'Square the deviations',
+            title: 'Square the deviations',
             slots: { one: critter.one, unit: critter.unit },
             body: (
                 <>
@@ -269,8 +269,8 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         {String.raw`\text{SS} = \sum_{i=1}^{n} (x_i - \bar{x})^2`}
                     </Tex>
                     <p>
-                        <Tex>i</Tex> denotes the <em className="pr-[0.06em]">i</em>ndex for each record. <Tex>n</Tex> is the total number of
-                        values in the dataset.
+                        <Tex>i</Tex> denotes the <em className="pr-[0.06em]">i</em>ndex for each record. <Tex>n</Tex> is
+                        the total number of values in the dataset.
                     </p>
                     <p>
                         Squaring gives more weight to larger deviations than smaller ones. For example,{' '}
