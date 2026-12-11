@@ -6,7 +6,8 @@ import { Critter } from './Critters';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
-const SIDE = 26;
+// Room at each end of the line, shared with figures drawn above it.
+export const SIDE = 26;
 
 export interface LineScale {
     x: (value: number) => number;
@@ -67,18 +68,26 @@ export function CritterLine({ critter, values, onMove, note, under, over, descri
     const [active, setActive] = useState<number | null>(null);
 
     const [lo, hi] = critter.domain;
-    // Critters are drawn larger on wide screens. `room` is the gap two need to stand side by side.
-    const size = width >= 560 ? 1.5 : 1.15;
-    const room = 26 * size;
-    const level = 31 * size;
     const left = SIDE;
     const right = width - SIDE;
     const x = (value: number) => left + ((value - lo) / (hi - lo)) * (right - left);
     const pixels = values.map(x);
-    const levels = levelsOf(pixels, room);
+
+    // Critters are drawn larger on wide screens. The figure keeps a fixed
+    // height for each data size, so it does not jump as values move; when a
+    // stack would rise past it, every critter shrinks until the stack fits.
+    const fullSize = width >= 560 ? 1.5 : 1.15;
+    const reserve = (values.length <= 5 ? 2 : values.length <= 10 ? 4 : 6) * 31 * fullSize;
+    let size = fullSize;
+    let levels = levelsOf(pixels, 26 * size);
+    while (size > 0.55 && (Math.max(0, ...levels) + 1) * 31 * size > reserve) {
+        size *= 0.9;
+        levels = levelsOf(pixels, 26 * size);
+    }
+    const level = 31 * size;
     const tallest = Math.max(0, ...levels) + 1;
-    const top = note ? 40 : 30;
-    const baseline = top + Math.max(2, tallest) * level + 8;
+    const top = note ? 40 : 12;
+    const baseline = top + Math.max(reserve, tallest * level) + 8;
     const noteAt = baseline - tallest * level - 12;
     const height = baseline + 44;
     const scale: LineScale = { x, baseline, top, left, right };
@@ -154,10 +163,10 @@ export function CritterLine({ critter, values, onMove, note, under, over, descri
                         <Sketch
                             drawable={sketch.path(
                                 [
-                                    [extent[0] - room / 2, noteAt],
-                                    [extent[0] - room / 2, noteAt - 8],
-                                    [extent[1] + room / 2, noteAt - 8],
-                                    [extent[1] + room / 2, noteAt],
+                                    [extent[0] - 13 * size, noteAt],
+                                    [extent[0] - 13 * size, noteAt - 8],
+                                    [extent[1] + 13 * size, noteAt - 8],
+                                    [extent[1] + 13 * size, noteAt],
                                 ],
                                 { strokeWidth: 1.4, roughness: 0.8 },
                             )}

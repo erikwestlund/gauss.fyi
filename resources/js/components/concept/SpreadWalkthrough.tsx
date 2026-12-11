@@ -1,19 +1,21 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 
-import { Stepper } from '@/components/controls/Stepper';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
+import { ShapePad } from '@/components/viz/ShapePad';
 import {
     CRITTERS,
     type Critter,
     type CritterId,
-    SIZE,
+    SIZES,
     type SpreadState,
     convertValues,
     critterById,
     evenValues,
     fixed,
-    randomValue,
+    flatShape,
+    isFlat,
+    randomValues,
 } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
@@ -28,16 +30,15 @@ interface Props {
 // What a standard deviation is, built up from a small data set the reader makes.
 export function SpreadWalkthrough({ state, update, actions }: Props) {
     const critter = critterById(state.critter);
-    const { values, even } = state;
+    const { shape, values, even } = state;
     const n = values.length;
+    const flat = isFlat(shape);
+    const uniform = flat && even;
 
     const resize = (size: number) => {
-        if (even) return update({ values: evenValues(critter, size) });
+        if (even) return update({ values: evenValues(critter, shape, size) });
         update({
-            values:
-                size > n
-                    ? [...values, ...Array.from({ length: size - n }, () => randomValue(critter))]
-                    : values.slice(0, size),
+            values: size > n ? [...values, ...randomValues(critter, shape, size - n)] : values.slice(0, size),
         });
     };
 
@@ -45,7 +46,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
         if (next.id === critter.id) return;
         update({
             critter: next.id,
-            values: even ? evenValues(next, n) : convertValues(values, critter, next),
+            values: even ? evenValues(next, shape, n) : convertValues(values, critter, next),
         });
     };
 
@@ -54,38 +55,77 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
         update({ values: values.map((current, i) => (i === index ? value : current)), even: false });
     };
 
-    const dataControls = (
-        <>
-            <CritterPicker selected={critter.id} onSelect={choose} />
-            <Stepper
-                label={`How many ${critter.many}`}
-                value={String(n)}
-                onDecrease={() => resize(n - 1)}
-                onIncrease={() => resize(n + 1)}
-                canDecrease={n > SIZE.min}
-                canIncrease={n < SIZE.max}
-                decreaseLabel={`One fewer ${critter.one}`}
-                increaseLabel={`One more ${critter.one}`}
-            />
-            <button
-                type="button"
-                className="btn"
-                onClick={() => update({ values: values.map(() => randomValue(critter)), even: false })}
-            >
-                Draw at random
-            </button>
-            <button
-                type="button"
-                className="btn"
-                onClick={() => update({ values: evenValues(critter, n), even: true })}
-                disabled={even}
-            >
-                Space evenly
-            </button>
-        </>
-    );
-
     const listed = values.map((value) => fixed(value, critter.digits)).join(', ');
+
+    const maker = (
+        <div className="flex flex-col gap-5">
+            <Row heading="Pick a unit">
+                <Choices
+                    label="Unit"
+                    options={CRITTERS.map((option) => ({
+                        key: option.id,
+                        label: option.many[0].toUpperCase() + option.many.slice(1),
+                        icon: <CritterIcon id={option.id} size={22} />,
+                    }))}
+                    selected={critter.id}
+                    onSelect={(key) => choose(critterById(key as CritterId))}
+                />
+            </Row>
+            <Row heading="How many?">
+                <Choices
+                    label="How many"
+                    options={SIZES.map((size) => ({ key: String(size), label: String(size) }))}
+                    selected={String(n)}
+                    onSelect={(key) => resize(Number(key))}
+                />
+            </Row>
+            <Row
+                heading="Draw a distribution"
+                hint={`Press and drag in the box to draw its shape. Drag any ${critter.one} to move it.`}
+            >
+                <div className="flex flex-col">
+                    <ShapePad
+                        critter={critter}
+                        shape={shape}
+                        onChange={(next) => update({ shape: next, values: evenValues(critter, next, n), even: true })}
+                        note={flat ? 'Flat: a uniform distribution' : undefined}
+                    />
+                    <CritterLine
+                        critter={critter}
+                        values={values}
+                        onMove={move}
+                        description={`${n} ${n === 1 ? critter.one : critter.many} on a number line of ${critter.measure} in ${critter.unit}. Each can be moved with the arrow keys.`}
+                    />
+                </div>
+            </Row>
+            <div className="flex flex-wrap items-center gap-3">
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => update({ values: randomValues(critter, shape, n), even: false })}
+                >
+                    Draw at random
+                </button>
+                <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                        const start = flatShape();
+                        update({ shape: start, values: evenValues(critter, start, n), even: true });
+                    }}
+                    disabled={uniform}
+                >
+                    Space evenly
+                </button>
+                <p className="text-sm text-ink-3">
+                    Draw at random picks new values from your shape. Space evenly starts over with a flat shape.
+                </p>
+            </div>
+            <p className="font-mono text-xs text-ink-2">
+                Your {n === 1 ? critter.one : critter.many} ({critter.unit}): <span className="text-ink">{listed}</span>
+            </p>
+        </div>
+    );
 
     const steps: Step[] = [
         {
@@ -96,79 +136,77 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                 <>
                     <p>
                         A standard deviation is a number that says how spread out a set of values is. To measure spread,
-                        you first need some values.
+                        you first need some values, so make a small data set. The numbers are made up, but in a
+                        believable range.
                     </p>
-                    <p>
-                        Below are {n} {critter.many}, placed on a number line by {critter.measure}. The numbers are made
-                        up, but in a believable range. Choose what to measure and how many, from {SIZE.min} to{' '}
-                        {SIZE.max}. Drag any of them to a new spot, or draw a fresh set at random.
-                    </p>
-                    {even && (
+                    {uniform && (
                         <p>
-                            They start evenly spaced, with the same gap between each pair of neighbors. Values spread
-                            out evenly like this follow a <em>uniform distribution</em>.
+                            A flat shape is a <em>uniform distribution</em>: every value in its range is equally likely.
                         </p>
                     )}
                 </>
             ),
-            controls: dataControls,
-            figure: (
-                <div className="flex flex-col gap-3">
-                    <CritterLine
-                        critter={critter}
-                        values={values}
-                        onMove={move}
-                        note={even ? 'Evenly spaced: a uniform distribution' : undefined}
-                        description={`${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}. Each can be moved with the arrow keys.`}
-                    />
-                    <p className="font-mono text-xs text-ink-2">
-                        Your {critter.many} ({critter.unit}): <span className="text-ink">{listed}</span>
-                    </p>
-                </div>
-            ),
+            figure: maker,
         },
     ];
 
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
 }
 
-interface PickerProps {
-    selected: CritterId;
-    onSelect: (critter: Critter) => void;
+// One labeled row of the data maker.
+function Row({ heading, hint, children }: { heading: string; hint?: string; children: ReactNode }) {
+    return (
+        <section className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-3">
+                <h3 className="text-base font-bold text-ink">{heading}</h3>
+                {hint && <p className="text-sm text-ink-3">{hint}</p>}
+            </div>
+            {children}
+        </section>
+    );
 }
 
-// One button per critter, each with its picture.
-function CritterPicker({ selected, onSelect }: PickerProps) {
-    // Arrow keys move the choice, as in any radio group.
+interface ChoicesProps {
+    label: string;
+    options: { key: string; label: string; icon?: ReactNode }[];
+    selected: string;
+    onSelect: (key: string) => void;
+}
+
+// A row of pill buttons that work as a radio group: one is chosen, and the
+// arrow keys move the choice.
+function Choices({ label, options, selected, onSelect }: ChoicesProps) {
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         const offset = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
         if (!offset) return;
         event.preventDefault();
-        const index = CRITTERS.findIndex((critter) => critter.id === selected);
-        const next = (index + offset + CRITTERS.length) % CRITTERS.length;
-        onSelect(CRITTERS[next]);
+        const index = options.findIndex((option) => option.key === selected);
+        const next = (index + offset + options.length) % options.length;
+        onSelect(options[next].key);
         event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=radio]')[next]?.focus();
     };
 
     return (
-        <div role="radiogroup" aria-label="What to measure" className="flex flex-wrap gap-1.5" onKeyDown={onKeyDown}>
-            {CRITTERS.map((critter) => {
-                const checked = critter.id === selected;
+        <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5" onKeyDown={onKeyDown}>
+            {options.map((option) => {
+                const checked = option.key === selected;
 
                 return (
                     <button
-                        key={critter.id}
+                        key={option.key}
                         type="button"
                         role="radio"
                         aria-checked={checked}
                         tabIndex={checked ? 0 : -1}
-                        onClick={() => onSelect(critter)}
-                        className={`flex items-center gap-1.5 rounded-full border-2 py-1 pr-3 pl-1.5 text-sm font-semibold transition-colors motion-reduce:transition-none ${checked ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3 hover:text-ink'}`}
+                        onClick={() => onSelect(option.key)}
+                        className={`flex min-w-11 items-center justify-center gap-1.5 rounded-full border-2 py-1 text-sm font-semibold transition-colors motion-reduce:transition-none ${option.icon ? 'pr-3 pl-1.5' : 'px-3 font-mono'} ${checked ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3 hover:text-ink'}`}
                     >
-                        <span className={`grid place-items-center rounded-full ${checked ? 'bg-card' : ''}`}>
-                            <CritterIcon id={critter.id} size={22} />
-                        </span>
-                        {critter.many[0].toUpperCase() + critter.many.slice(1)}
+                        {option.icon && (
+                            <span className={`grid place-items-center rounded-full ${checked ? 'bg-card' : ''}`}>
+                                {option.icon}
+                            </span>
+                        )}
+                        {option.label}
                     </button>
                 );
             })}

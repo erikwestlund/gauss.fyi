@@ -7,6 +7,8 @@ These add to Erik's global writing rules.
 - **Explain before showing.** Each walkthrough step states one idea in two or three short sentences, then the figure shows it.
 - **Accuracy beats smoothness.** Keep dates, names, numbers, and units exact (Piazzi 1801, Gauss 1809, Hagen 1837, de Moivre 1733; arcseconds written ″). Say when a simulation simplifies the real phenomenon.
 - **Every fact is cited, linked, and verified.** Follow the `citations` skill: cite with `<Cite id="…" />` and step `sources`, link to the DOI or a stable page, and run `npm run refs:check`.
+- **Don't narrate the figure or the controls.** Prose explains what the reader can't see: the idea, why it matters, what to notice. It never restates what's on screen ("Below are 9 cacti", "the line shows each height") or walks through controls whose headings and labels already say what they do ("Pick what to measure and how many"). Put a usage hint in one short line next to the control it explains.
+- **Use the right form, not a paragraph.** Several numbers belong in a table, a readout, or a labeled figure. A sequence of operations belongs in displayed math, one line per step. Steps a reader follows belong under headings next to their controls. Write a paragraph only for reasoning.
 - **Headings are plain sentences** in sentence case, with no italic or colored words.
 - **Use the reader's words.** Introduce a technical term (skewness, arcsecond, allele) once, in plain language, before using it.
 
