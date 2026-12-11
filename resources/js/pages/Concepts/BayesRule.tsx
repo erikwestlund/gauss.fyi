@@ -14,7 +14,7 @@ import type { ConceptPageProps } from '@/types/concept';
 const SIMULATION = 'librarian-or-farmer';
 const VIDEO = 'https://www.youtube.com/watch?v=HZGCoVF3YvM';
 
-export default function BayesRule({ concept, simulation, exploration }: ConceptPageProps) {
+export default function BayesRule({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
     const [state, setState] = useState<BayesState>(() =>
         exploration ? parseBayesState(exploration.state) : defaultBayesState(),
     );
@@ -35,7 +35,12 @@ export default function BayesRule({ concept, simulation, exploration }: ConceptP
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept}>
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            >
                 <p className="text-[15px] text-ink-2">
                     The grid of people on this page follows the presentation in Grant Sanderson’s 3Blue1Brown video{' '}
                     <a

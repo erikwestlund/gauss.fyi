@@ -19,7 +19,13 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'blood-pressure';
 
-export default function InteractionEffects({ concept, simulation, exploration }: ConceptPageProps) {
+export default function InteractionEffects({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const [state, setState] = useState<InteractionState>(() =>
         exploration ? parseInteractionState(exploration.state) : defaultInteractionState(),
     );
@@ -46,7 +52,12 @@ export default function InteractionEffects({ concept, simulation, exploration }:
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="Blood pressure by age and sex">
                 <InteractionWalkthrough

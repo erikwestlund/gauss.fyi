@@ -19,7 +19,13 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'trial';
 
-export default function OddsRatioCollapsibility({ concept, simulation, exploration }: ConceptPageProps) {
+export default function OddsRatioCollapsibility({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const [state, setState] = useState<CollapsibilityState>(() =>
         exploration ? parseCollapsibilityState(exploration.state) : defaultCollapsibilityState(),
     );
@@ -46,7 +52,12 @@ export default function OddsRatioCollapsibility({ concept, simulation, explorati
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="Conditional and marginal odds ratios in a trial">
                 <CollapsibilityWalkthrough

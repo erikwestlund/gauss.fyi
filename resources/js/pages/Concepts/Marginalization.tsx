@@ -14,7 +14,13 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'treatment-study';
 
-export default function Marginalization({ concept, simulation, exploration }: ConceptPageProps) {
+export default function Marginalization({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const [state, setState] = useState<MarginalState>(() =>
         exploration ? parseMarginalState(exploration.state) : defaultMarginalState(),
     );
@@ -45,7 +51,12 @@ export default function Marginalization({ concept, simulation, exploration }: Co
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="A simulated treatment study">
                 <MarginalizationWalkthrough

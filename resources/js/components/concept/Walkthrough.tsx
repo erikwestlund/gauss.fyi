@@ -1,17 +1,24 @@
+import { usePage } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import { SourceList } from '@/components/cite/Cite';
 import type { ReferenceId } from '@/lib/references';
+import type { ConceptPageProps, ResolvedPage } from '@/types/concept';
+
+import { InlineProse, Prose, type ProseSlots, extractReferenceIds } from './Prose';
 
 export interface Step {
     // Short name for the step list, e.g. "One sighting".
     label: string;
-    title: string;
+    title: ReactNode;
     body: ReactNode;
     figure: ReactNode;
     controls?: ReactNode;
     // Sources for the step's claims, listed under Back and Next.
     sources?: ReferenceId[];
+    // Optional CMS block key (defaults to `step-{index + 1}`) and live slot values.
+    blockKey?: string;
+    slots?: ProseSlots;
 }
 
 interface Props {
@@ -22,6 +29,8 @@ interface Props {
     actions?: ReactNode;
     // A sticky bar at the top of the step column, such as a ContextBar.
     bar?: ReactNode;
+    // Optional database-backed prose blocks for this page.
+    content?: ResolvedPage;
 }
 
 // A step's anchor in the URL, from its label: "One sighting" is #one-sighting.
@@ -37,7 +46,26 @@ const anchorOf = (step: Step) =>
 // reload or a shared link opens the same step. A page with a sticky `bar` at the
 // top of the step column sets --walkthrough-scroll-top to where a scrolled-to
 // heading should stop, below the bar.
-export function Walkthrough({ steps, current, onChange, actions, bar }: Props) {
+export function Walkthrough({ steps: rawSteps, current, onChange, actions, bar, content }: Props) {
+    const pageProps = usePage().props as Partial<ConceptPageProps>;
+    const activeSimulation = pageProps.simulation ?? pageProps.concept?.simulations[0] ?? null;
+    const resolvedContent = content ?? (activeSimulation ? pageProps.content?.[activeSimulation] : undefined);
+
+    const steps = resolvedContent
+        ? rawSteps.map((step, i) => {
+              const key = step.blockKey ?? `step-${i + 1}`;
+              const block = resolvedContent.blocks[key];
+              if (!block) return step;
+              const cited = extractReferenceIds(block.body);
+              return {
+                  ...step,
+                  label: block.label || step.label,
+                  title: block.title ? <InlineProse text={block.title} slots={step.slots} /> : step.title,
+                  body: block.body ? <Prose text={block.body} slots={step.slots} /> : step.body,
+                  sources: cited.length > 0 ? cited : step.sources,
+              };
+          })
+        : rawSteps;
     const step = steps[Math.min(current, steps.length - 1)];
     const index = steps.indexOf(step);
     const heading = useRef<HTMLHeadingElement>(null);

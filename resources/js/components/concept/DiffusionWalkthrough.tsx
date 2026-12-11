@@ -16,7 +16,7 @@ const TIME_TICK_MS = 80;
 // walk, many particles, time passing, the square-root law, and the history
 // of Brownian motion.
 export function DiffusionWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions, reducedMotion } = props;
+    const { example, state, update, run, actions, reducedMotion, content } = props;
     const [particle, setParticle] = useState(0);
     const [bumps, setBumps] = useState(0);
     const [timePlaying, setTimePlaying] = useState(false);
@@ -67,6 +67,10 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         {
             label: 'One bump',
             title: 'Each bump moves a particle a little',
+            slots: {
+                bumpCount: `${bumps} ${bumps === 1 ? 'bump' : 'bumps'}`,
+                particlePosition: signedMm(position(bumps)),
+            },
             body: (
                 <p>
                     When water molecules bump into an ink particle, the ink particle moves a short distance. In this
@@ -105,6 +109,12 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         {
             label: "One particle's path",
             title: "One particle's position is the sum of many random moves",
+            slots: {
+                totalBumps: state.k,
+                particleNumber: particle + 1,
+                finalPosition: signedMm(position(moves.length)),
+                formula: <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>,
+            },
             body: (
                 <>
                     <p>
@@ -126,6 +136,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         {
             label: 'Add particles',
             title: 'Add particles to see the distribution of distances',
+            slots: {
+                totalBumps: state.k,
+            },
             body: (
                 <p>
                     Each dot below represents how far a single particle is from where the drop started after {state.k}{' '}
@@ -139,6 +152,9 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         {
             label: 'Watch particles spread',
             title: `Watch ${state.n.toLocaleString()} particles spread`,
+            slots: {
+                particleCount: state.n.toLocaleString(),
+            },
             body: (
                 <p>
                     Click “Play” below to watch particles spread. Most particles stay near where the drop started
@@ -231,7 +247,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
         go(next);
     };
 
-    return <Walkthrough steps={steps} current={state.step} onChange={change} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={change} actions={actions} content={content} />;
 }
 
 // A tight cluster where the drop went in, in mm.

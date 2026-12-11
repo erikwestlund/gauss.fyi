@@ -20,7 +20,13 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'averages';
 
-export default function SamplingDistributions({ concept, simulation, exploration }: ConceptPageProps) {
+export default function SamplingDistributions({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const reducedMotion = usePrefersReducedMotion();
     const [state, setState] = useState<SamplingState>(() =>
         exploration ? parseSamplingState(exploration.state) : defaultSamplingState(),
@@ -49,7 +55,12 @@ export default function SamplingDistributions({ concept, simulation, exploration
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="Sample means">
                 <AveragesWalkthrough

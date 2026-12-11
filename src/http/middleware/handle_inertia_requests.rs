@@ -43,6 +43,8 @@ impl inertia::Middleware for HandleInertiaRequests {
         Ok(props! {
             name => laravel::config().app.name.clone(),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            error => request.session().ok().and_then(|session| session.get::<String>("error")),
+            isEditor => request.session().ok().is_some_and(crate::http::middleware::is_editor_session),
             topics,
         })
     }

@@ -32,7 +32,13 @@ const WALKTHROUGHS: Record<ExampleId, ComponentType<WalkthroughProps>> = {
 
 const isExample = (id: string | null): id is ExampleId => EXAMPLES.some((candidate) => candidate.id === id);
 
-export default function NormalInNature({ concept, simulation, exploration }: ConceptPageProps) {
+export default function NormalInNature({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const reducedMotion = usePrefersReducedMotion();
     const [state, setState] = useState<PageState>(() =>
         exploration ? parseState(exploration.state) : defaultState(isExample(simulation) ? simulation : undefined),
@@ -87,9 +93,16 @@ export default function NormalInNature({ concept, simulation, exploration }: Con
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [simulation]);
 
+    const pageContent = content?.[example.id];
+
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={example.id}
+                pageContent={pageContent}
+                previewingDraft={previewingDraft}
+            />
 
             <div className="grid gap-3 sm:grid-cols-3" role="group" aria-label="Simulations">
                 {EXAMPLES.map((option) => (
@@ -112,6 +125,7 @@ export default function NormalInNature({ concept, simulation, exploration }: Con
                     reducedMotion={reducedMotion}
                     speed={speed}
                     setSpeed={setSpeed}
+                    content={pageContent}
                     actions={<ShareButton conceptSlug={concept.slug} state={serializeState(state)} seed={seed} />}
                 />
             </Stage>

@@ -15,7 +15,7 @@ import type { WalkthroughProps } from './walkthrough-props';
 // thousands of sightings, more sources of error, and the history that gave the
 // curve its name.
 export function MeasurementWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions } = props;
+    const { example, state, update, run, actions, content } = props;
     const [sighting, setSighting] = useState(0);
     const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
@@ -48,6 +48,10 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         {
             label: 'One sighting',
             title: 'Each sighting misses a little',
+            slots: {
+                sightingNumber: sighting + 1,
+                miss: signed(miss),
+            },
             body: (
                 <p>
                     No measurement of a star's position is exact. Below, sighting #{sighting + 1} is {signed(miss)} from
@@ -61,6 +65,10 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         {
             label: 'Many small errors',
             title: 'A measurement error is many small errors added together',
+            slots: {
+                errorSources: state.k,
+                formula: <Tex className="text-[17px] text-ink">{example.formula(state.k)}</Tex>,
+            },
             body: (
                 <>
                     <p>
@@ -94,6 +102,9 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         {
             label: 'Watch errors accumulate',
             title: `Watch the errors of ${state.n.toLocaleString()} sightings accumulate`,
+            slots: {
+                sightingCount: state.n.toLocaleString(),
+            },
             body: (
                 <p>
                     Click “Play” below to watch how errors in each sighting accumulate into a bell shape. Most sightings
@@ -147,6 +158,15 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         {
             label: 'Gauss and Ceres',
             title: 'The Gaussian curve',
+            slots: {
+                averageSummary:
+                    run.sample && run.theory ? (
+                        <p>
+                            Here the average of {run.shown.toLocaleString()} sightings is {signed(run.sample.mean)} from
+                            the true position. A typical single sighting misses by about {run.format(run.theory.sd)}.
+                        </p>
+                    ) : null,
+            },
             body: (
                 <>
                     <p>
@@ -189,5 +209,5 @@ export function MeasurementWalkthrough(props: WalkthroughProps) {
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} content={content} />;
 }

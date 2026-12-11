@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use laravel::str;
 use laravel::validation::{Field, InputValue, RuleError, ValidationRule, invalid};
 
+use crate::cms;
 use crate::features;
 use crate::models::{Concept, Exploration};
 
@@ -49,9 +50,11 @@ pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
             .robots([Robots::NoIndex, Robots::Follow]),
     );
 
+    let content = cms::load_concept_content(concept.id, false).await?;
+
     Ok(inertia::render(
         concept.component.clone(),
-        props! { concept, exploration },
+        props! { concept, exploration, content, previewingDraft => false },
     ))
 }
 

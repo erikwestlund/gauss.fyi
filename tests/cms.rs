@@ -1,0 +1,375 @@
+use app::models::{Concept, ConceptPage, ContentRevision};
+use laravel::testing::prelude::*;
+use serde_json::{Value, json};
+
+const TEST_TOKEN: &str = "vault-test-token-12345";
+
+fn cms_app() -> Application {
+    app::testing::configure()
+        .with_env("CMS_ADMIN_TOKEN", TEST_TOKEN)
+        .create()
+}
+
+fn locked_app() -> Application {
+    app::testing::configure().with_env("CMS_ADMIN_TOKEN", "").create()
+}
+
+#[laravel::test(app = cms_app)]
+async fn admin_routes_require_a_valid_token_session(app: Application) {
+    app.get("/admin").await.assert_redirect_to("/admin/login");
+    app.get("/admin/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_redirect_to("/admin/login");
+
+    // Wrong token is rejected.
+    let failed = app.post("/admin/login").form([("token", "wrong-token")]).await;
+    failed.assert_redirect_to("/admin/login");
+    app.get("/admin")
+        .with_cookies_from(&failed)
+        .await
+        .assert_redirect_to("/admin/login");
+
+    // Valid token signs in and grants access to the dashboard and editor.
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    signed_in.assert_redirect_to("/admin");
+
+    app.get("/admin")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Admin/Index")
+        .has_count("series", 8);
+
+    app.get("/admin/concepts/normal-distributions-in-nature/genetics")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Admin/EditPage")
+        .equals("concept.slug", "normal-distributions-in-nature")
+        .equals("page.slug", "genetics")
+        .has_count("blocks", 7);
+
+    // Signing out invalidates the session and locks `/admin` again.
+    let signed_out = app.post("/admin/logout").with_cookies_from(&signed_in).await;
+    signed_out.assert_redirect_to("/admin/login");
+    app.get("/admin")
+        .with_cookies_from(&signed_out)
+        .await
+        .assert_redirect_to("/admin/login");
+}
+
+#[laravel::test(app = locked_app)]
+async fn empty_token_keeps_admin_and_mcp_locked(app: Application) {
+    app.post("/admin/login").form([("token", "")]).await.assert_redirect();
+    app.get("/admin").await.assert_redirect_to("/admin/login");
+
+    app.post("/mcp")
+        .header("authorization", "Bearer ")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {} }))
+        .await
+        .assert_status(StatusCode::UNAUTHORIZED);
+}
+
+#[laravel::test(app = cms_app)]
+async fn saving_drafts_previewing_publishing_and_restoring_revisions_work_end_to_end(
+    app: Application,
+) -> laravel::Result<()> {
+    // Public visitors never see draft mode even when passing ?draft=1.
+    app.get("/concepts/normal-distributions-in-nature/genetics?draft=1")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("previewingDraft", false)
+        .equals("content.genetics.blocks.step-1.title", "Height is partially genetic");
+
+    // Sign in as editor and carry the session cookie across requests.
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    signed_in.assert_redirect_to("/admin");
+
+    // Save a draft edit to step-1 without publishing.
+    app.put("/admin/concepts/normal-distributions-in-nature/genetics")
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "note": "Test draft edit",
+            "publish": false,
+            "blocks": [
+                {
+                    "block_key": "step-1",
+                    "position": 0,
+                    "label": "Genes and height",
+                    "title": "Draft heading for step one",
+                    "body": "Updated draft paragraph with [@silventoinen2003]."
+                }
+            ]
+        }))
+        .await
+        .assert_redirect_to("/admin/concepts/normal-distributions-in-nature/genetics");
+
+    // Live public page still shows the published heading.
+    app.get("/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("previewingDraft", false)
+        .equals("content.genetics.blocks.step-1.title", "Height is partially genetic");
+
+    // Editor preview with ?draft=1 shows the unpublished draft.
+    app.get("/concepts/normal-distributions-in-nature/genetics?draft=1")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("previewingDraft", true)
+        .equals("content.genetics.blocks.step-1.title", "Draft heading for step one");
+
+    // Unknown {{slot}} placeholders are rejected and flash an error without saving.
+    app.put("/admin/concepts/normal-distributions-in-nature/genetics")
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "publish": false,
+            "blocks": [
+                {
+                    "block_key": "step-2",
+                    "position": 1,
+                    "label": "Two copies",
+                    "title": "Each person carries two copies",
+                    "body": "Broken placeholder {{doesNotExist}}."
+                }
+            ]
+        }))
+        .await
+        .assert_redirect_to("/admin/concepts/normal-distributions-in-nature/genetics")
+        .assert_session_present("error");
+
+    // Publish the pending draft.
+    app.post("/admin/concepts/normal-distributions-in-nature/genetics/publish")
+        .with_cookies_from(&signed_in)
+        .json(json!({ "note": "Ship step 1 update" }))
+        .await
+        .assert_redirect_to("/admin/concepts/normal-distributions-in-nature/genetics");
+
+    app.get("/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("content.genetics.blocks.step-1.title", "Draft heading for step one");
+
+    // Publish a second change, then restore the earlier revision back into draft.
+    app.put("/admin/concepts/normal-distributions-in-nature/genetics")
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "note": "Second published version",
+            "publish": true,
+            "blocks": [
+                {
+                    "block_key": "step-1",
+                    "position": 0,
+                    "label": "Genes and height",
+                    "title": "Second published heading",
+                    "body": "Second version body."
+                }
+            ]
+        }))
+        .await
+        .assert_redirect_to("/admin/concepts/normal-distributions-in-nature/genetics");
+
+    let concept = Concept::query()
+        .filter(Concept::slug.eq("normal-distributions-in-nature"))
+        .first_or_fail()
+        .await?;
+    let page = ConceptPage::query()
+        .filter(ConceptPage::concept_id.eq(concept.id) & ConceptPage::slug.eq("genetics"))
+        .first_or_fail()
+        .await?;
+    let revisions = ContentRevision::query()
+        .filter(ContentRevision::concept_page_id.eq(page.id))
+        .order_by(ContentRevision::id.asc())
+        .get()
+        .await?;
+    assert!(revisions.len() >= 3);
+    let first_publish = revisions.iter().find(|r| r.action == "publish").unwrap();
+
+    app.post(format!(
+        "/admin/concepts/normal-distributions-in-nature/genetics/revisions/{}/restore",
+        first_publish.id
+    ))
+    .with_cookies_from(&signed_in)
+    .json(json!({ "publish": false }))
+    .await
+    .assert_redirect_to("/admin/concepts/normal-distributions-in-nature/genetics");
+
+    // Restoring to draft leaves live on "Second published heading" and puts the earlier heading in draft.
+    app.get("/concepts/normal-distributions-in-nature/genetics")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("content.genetics.blocks.step-1.title", "Second published heading");
+
+    app.get("/concepts/normal-distributions-in-nature/genetics?draft=1")
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals("content.genetics.blocks.step-1.title", "Draft heading for step one");
+
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn mcp_endpoint_authenticates_and_runs_cms_tools(app: Application) {
+    // Missing Bearer token returns 401.
+    app.post("/mcp")
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} }))
+        .await
+        .assert_status(StatusCode::UNAUTHORIZED);
+
+    let auth = format!("Bearer {TEST_TOKEN}");
+
+    // Initialize + tools/list succeed.
+    let init: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {} }))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(init["result"]["serverInfo"]["name"], "gauss-cms");
+
+    let listed: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {} }))
+        .await
+        .assert_ok()
+        .json();
+    assert!(listed["result"]["tools"].as_array().unwrap().len() >= 9);
+
+    // Read a seeded page via get_page.
+    let fetched: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {
+                "name": "get_page",
+                "arguments": {
+                    "concept_slug": "normal-distributions-in-nature",
+                    "page_slug": "measurement"
+                }
+            }
+        }))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(fetched["result"]["isError"], false);
+    let page_json: Value = serde_json::from_str(fetched["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(page_json["blocks"].as_array().unwrap().len(), 7);
+
+    // Save a draft via MCP, verify search_prose finds it, then publish it via MCP.
+    let drafted: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {
+                "name": "save_page_draft",
+                "arguments": {
+                    "concept_slug": "normal-distributions-in-nature",
+                    "page_slug": "measurement",
+                    "note": "MCP prose polish",
+                    "publish": false,
+                    "blocks": [
+                        {
+                            "block_key": "step-1",
+                            "label": "True position",
+                            "title": "A star has one exact true position",
+                            "body": "Edited via MCP with a unique phrase xylophone-parsec."
+                        }
+                    ]
+                }
+            }
+        }))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(drafted["result"]["isError"], false);
+
+    let search: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "search_prose",
+                "arguments": { "query": "xylophone-parsec" }
+            }
+        }))
+        .await
+        .assert_ok()
+        .json();
+    let hits: Value = serde_json::from_str(search["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(hits.as_array().unwrap().len(), 1);
+    assert_eq!(hits[0]["is_draft"], true);
+
+    // Publish via MCP and confirm the live page reflects it immediately.
+    let published: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "publish_page",
+                "arguments": {
+                    "concept_slug": "normal-distributions-in-nature",
+                    "page_slug": "measurement",
+                    "note": "Publish MCP polish"
+                }
+            }
+        }))
+        .await
+        .assert_ok()
+        .json();
+    assert_eq!(published["result"]["isError"], false);
+
+    app.get("/concepts/normal-distributions-in-nature/measurement")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .equals(
+            "content.measurement.blocks.step-1.title",
+            "A star has one exact true position",
+        );
+
+    // Confirm MCP recorded revisions with source = "mcp".
+    let revs: Value = app
+        .post("/mcp")
+        .header("authorization", &auth)
+        .json(json!({
+            "jsonrpc": "2.0",
+            "id": 7,
+            "method": "tools/call",
+            "params": {
+                "name": "list_revisions",
+                "arguments": {
+                    "concept_slug": "normal-distributions-in-nature",
+                    "page_slug": "measurement"
+                }
+            }
+        }))
+        .await
+        .assert_ok()
+        .json();
+    let rev_list: Value = serde_json::from_str(revs["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(rev_list[0]["source"], "mcp");
+    assert_eq!(rev_list[0]["action"], "publish");
+}

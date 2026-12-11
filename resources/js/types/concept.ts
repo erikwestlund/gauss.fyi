@@ -1,4 +1,4 @@
-// Mirrors the Concept and Exploration models' serialized props.
+// Mirrors the Concept, Exploration, and CMS content serialized props.
 export interface Concept {
     id: number;
     slug: string;
@@ -26,9 +26,26 @@ export interface Exploration {
     seed: number;
 }
 
+export interface ResolvedBlock {
+    label: string;
+    title: string;
+    body: string;
+}
+
+export interface ResolvedPage {
+    title: string | null;
+    summary: string | null;
+    has_draft: boolean;
+    blocks: Record<string, ResolvedBlock>;
+}
+
+export type ConceptContent = Record<string, ResolvedPage>;
+
 export interface ConceptPageProps {
     concept: Concept;
     // The simulation named in the URL, as in /concepts/{concept}/{simulation}.
     simulation: string | null;
     exploration: Exploration | null;
+    content?: ConceptContent;
+    previewingDraft?: boolean;
 }

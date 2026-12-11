@@ -17,7 +17,7 @@ const SHOWN_VARIANTS = 60;
 // Height as the sum of many small genetic effects plus environment, with
 // real numbers: about 12,000 variants, two copies each, and an 80% genetic share.
 export function GeneticsWalkthrough(props: WalkthroughProps) {
-    const { example, state, update, run, actions } = props;
+    const { example, state, update, run, actions, content } = props;
     const [person, setPerson] = useState(0);
     const go = usePileSteps(example, run, state, update, { hand: 3, play: 4 });
 
@@ -63,6 +63,10 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         {
             label: 'Two copies',
             title: 'Each person carries two copies of each variant',
+            slots: {
+                variants: variants.toLocaleString(),
+                perCopy: formatEffect(perCopy),
+            },
             body: (
                 <>
                     <p>
@@ -97,6 +101,17 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         {
             label: 'One person',
             title: "One person's height combines variants and environment",
+            slots: {
+                person: person + 1,
+                tallerAlleles: plural(taller, 'tall-linked allele', 'tall-linked alleles'),
+                shorterAlleles: plural(shorter, 'short-linked allele', 'short-linked alleles'),
+                variantCount: plural(variants, 'variant', 'variants'),
+                alleleDifference: Math.abs(taller - shorter).toLocaleString(),
+                geneticEffect: signedCm(genetic),
+                environmentEffect: signedCm(environment),
+                height: cm(height, 0),
+                formula: <Tex className="text-[17px] text-ink">{example.formula(variants)}</Tex>,
+            },
             body: (
                 <>
                     <p>
@@ -145,6 +160,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         {
             label: 'Watch heights accumulate',
             title: `Watch the heights of ${state.n.toLocaleString()} people accumulate`,
+            slots: {
+                populationCount: state.n.toLocaleString(),
+            },
             body: (
                 <p>
                     Click “Play” below to watch the heights accumulate into a normal-shaped curve. Most people are close
@@ -197,6 +215,11 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         {
             label: 'Simplifications',
             title: 'This model simplifies real human height',
+            slots: {
+                meanHeight: HEIGHT.mean,
+                sdHeight: HEIGHT.sd,
+                heightByRegion: <HeightByRegion />,
+            },
             body: (
                 <>
                     <p>
@@ -227,7 +250,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
         },
     ];
 
-    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} />;
+    return <Walkthrough steps={steps} current={state.step} onChange={go} actions={actions} content={content} />;
 }
 
 // Jelenkovic et al. 2016, Table 1: twins born 1980–1994, all cohorts and by region.

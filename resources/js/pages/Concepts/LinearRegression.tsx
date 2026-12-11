@@ -19,7 +19,13 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'heights';
 
-export default function LinearRegression({ concept, simulation, exploration }: ConceptPageProps) {
+export default function LinearRegression({
+    concept,
+    simulation,
+    exploration,
+    content,
+    previewingDraft,
+}: ConceptPageProps) {
     const [state, setState] = useState<RegressionState>(() =>
         exploration ? parseRegressionState(exploration.state) : defaultRegressionState(),
     );
@@ -46,7 +52,12 @@ export default function LinearRegression({ concept, simulation, exploration }: C
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="Heights and weights of adults">
                 <RegressionWalkthrough

@@ -14,7 +14,7 @@ import type { ConceptPageProps } from '@/types/concept';
 // The page's one simulation, as named in its URL.
 const SIMULATION = 'log-odds';
 
-export default function Logit({ concept, simulation, exploration }: ConceptPageProps) {
+export default function Logit({ concept, simulation, exploration, content, previewingDraft }: ConceptPageProps) {
     const stats = useStats();
     const [state, setState] = useState<LogitState>(() =>
         exploration ? parseLogitState(exploration.state) : defaultLogitState(),
@@ -37,7 +37,12 @@ export default function Logit({ concept, simulation, exploration }: ConceptPageP
 
     return (
         <SiteLayout>
-            <ConceptHeader concept={concept} />
+            <ConceptHeader
+                concept={concept}
+                simulation={SIMULATION}
+                pageContent={content?.[SIMULATION]}
+                previewingDraft={previewingDraft}
+            />
 
             <Stage label="Probability, odds, and log-odds">
                 <LogitWalkthrough

@@ -1,7 +1,10 @@
 pub mod about;
+pub mod admin_auth;
+pub mod admin_pages;
 pub mod concept_simulations;
 pub mod concepts;
 pub mod explorations;
+pub mod mcp;
 pub mod og_cards;
 pub mod robots;
 pub mod sitemap;
