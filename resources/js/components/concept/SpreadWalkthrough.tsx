@@ -280,13 +280,14 @@ const texNumber = (value: number, places: number) => {
     return Number(text) === 0 ? text.replace('-', '') : text;
 };
 
-// One critter's deviation worked out.
+// The mean, then one critter's deviation from it worked out.
 function deviationLines(critter: Critter, values: number[], center: number, index: number, places: number): string[] {
     const i = index + 1;
     const value = values[index];
     const unit = `\\text{ ${critter.unit}}`;
 
     return [
+        `\\bar{x} &= ${texNumber(center, places)}${unit}`,
         `d_{${i}} &= x_{${i}} - \\bar{x}`,
         `&= ${texNumber(value, critter.digits)} - ${texNumber(center, places)}`,
         `&= ${texNumber(value - center, places)}${unit}`,
