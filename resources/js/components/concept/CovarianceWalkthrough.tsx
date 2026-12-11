@@ -572,8 +572,8 @@ function SpreadSelect({ yAxis, value, onChange }: SpreadSelectProps) {
 
     return (
         <Stepper
-            label="SD ="
-            value={shown}
+            label=""
+            value={`SD = ${shown}`}
             onDecrease={() => nudge(-1)}
             onIncrease={() => nudge(1)}
             canDecrease={value > SCATTER.min}
