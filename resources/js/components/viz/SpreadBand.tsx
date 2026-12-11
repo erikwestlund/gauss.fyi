@@ -12,7 +12,8 @@ interface Props {
 
 // A shaded band from one spread below a center to one spread above it, drawn
 // under a CritterLine with its `under` prop, with a labeled arrow from the
-// center to the band's upper edge. Give the line about 50px of headroom.
+// center to the band's upper edge. Give the line about 50px of headroom. It
+// also works on any chart with a horizontal value scale, given a LineScale.
 export function SpreadBand({ scale, center, spread, label }: Props) {
     const from = Math.max(scale.left - 10, scale.x(center - spread));
     const to = Math.min(scale.right + 10, scale.x(center + spread));

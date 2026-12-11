@@ -6,6 +6,7 @@ import { Axes, frame } from './chart';
 import { Critter } from './Critters';
 import { niceTicks } from './CritterLine';
 import { Sketch, sketch } from './rough';
+import { SpreadBand } from './SpreadBand';
 import { useWidth } from './useWidth';
 
 interface Props {
@@ -21,6 +22,8 @@ interface Props {
     sorted?: boolean;
     // Shows each squared deviation as a bar from zero instead of the signed deviation from the mean.
     squared?: boolean;
+    // Shades a band this far either side of the mean, such as one standard deviation.
+    band?: { spread: number; label: string };
 }
 
 // Past this many values, the critters are drawn as dots.
@@ -39,17 +42,19 @@ const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, 
 // left of it are red. With `squared`, each bar instead runs from zero to the
 // squared deviation, all on one side, in gold.
 export function DeviationChart(props: Props) {
-    const { critter, values, mean, places, selected, onSelect, sorted = false, squared = false } = props;
+    const { critter, values, mean, places, selected, onSelect, sorted = false, squared = false, band } = props;
+    // A band's label and arrow need room above the rows.
+    const top = band && !squared ? 58 : TOP;
     const [ref, width] = useWidth<HTMLDivElement>();
     const n = values.length;
     const row = n <= 10 ? 40 : n <= 25 ? 28 : n <= 50 ? 20 : 16;
-    const height = TOP + n * row + BOTTOM;
+    const height = top + n * row + BOTTOM;
     const deviation = (i: number) => values[i] - mean;
     // What each bar measures, and the point it starts from.
     const measure = (i: number) => (squared ? deviation(i) ** 2 : values[i]);
     const largest = Math.max(...values.map((_, i) => deviation(i) ** 2));
     const domain: [number, number] = squared ? [0, largest > 0 ? largest * 1.08 : 1] : critter.domain;
-    const f = frame(width, height, domain, [0, n], { left: 52, right: 24, top: TOP, bottom: BOTTOM });
+    const f = frame(width, height, domain, [0, n], { left: 52, right: 24, top, bottom: BOTTOM });
     const anchor = squared ? f.x(0) : f.x(mean);
     const label = (i: number) => (squared ? fixed(deviation(i) ** 2, places) : signed(deviation(i), places));
     // The row each critter sits in, and the critter in each row.
@@ -57,7 +62,7 @@ export function DeviationChart(props: Props) {
     if (sorted) order.sort((a, b) => measure(a) - measure(b) || a - b);
     const rowOf = Array.from({ length: n }, () => 0);
     order.forEach((index, r) => (rowOf[index] = r));
-    const rowMiddle = (r: number) => TOP + (r + 0.5) * row;
+    const rowMiddle = (r: number) => top + (r + 0.5) * row;
     const middle = (i: number) => rowMiddle(rowOf[i]);
     const barHeight = Math.max(2, Math.min(18, row * 0.45));
     const labeled = n <= LABELED;
@@ -101,6 +106,21 @@ export function DeviationChart(props: Props) {
                     formatX={(value) => (Number.isInteger(value) ? String(value) : String(Number(value.toFixed(4))))}
                     formatY={(r) => String(order[r] + 1)}
                 />
+
+                {band && !squared && (
+                    <SpreadBand
+                        scale={{
+                            x: f.x,
+                            baseline: f.bottom,
+                            top: top - 4,
+                            left: f.left,
+                            right: f.right,
+                        }}
+                        center={mean}
+                        spread={band.spread}
+                        label={band.label}
+                    />
+                )}
 
                 {values.map((_, i) => {
                     const end = f.x(measure(i));
@@ -158,7 +178,7 @@ export function DeviationChart(props: Props) {
                 {!squared && (
                     <>
                         <Sketch
-                            drawable={sketch.line(f.x(mean), TOP - 8, f.x(mean), f.bottom, {
+                            drawable={sketch.line(f.x(mean), top - 8, f.x(mean), f.bottom, {
                                 strokeWidth: 2,
                                 roughness: 0.4,
                                 disableMultiStroke: true,
@@ -168,7 +188,7 @@ export function DeviationChart(props: Props) {
                         />
                         <text
                             x={f.x(mean)}
-                            y={TOP - 12}
+                            y={top - 12}
                             textAnchor="middle"
                             paintOrder="stroke"
                             strokeWidth={5}

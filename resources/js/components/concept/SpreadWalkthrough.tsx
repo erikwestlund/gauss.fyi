@@ -5,7 +5,6 @@ import { Field } from '@/components/controls/Field';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { CenterMarker } from '@/components/viz/CenterMarker';
-import { SpreadBand } from '@/components/viz/SpreadBand';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
@@ -127,14 +126,21 @@ export function SpreadWalkthrough({ state, update }: Props) {
 
     // The rows chart shared by the deviations and squared deviations steps,
     // with its sort button.
-    const rowsChart = (squared: boolean) => (
+    const rowsChart = (squared: boolean, band?: { spread: number; label: string }) => (
         <Field
-            heading={squared ? 'Squared deviations' : 'Deviations from the mean'}
-            hint={`Select any ${critter.one} to ${squared ? 'square' : 'calculate'} its deviation.`}
+            heading={
+                band
+                    ? 'One standard deviation either side of the mean'
+                    : squared
+                      ? 'Squared deviations'
+                      : 'Deviations from the mean'
+            }
+            hint={band ? undefined : `Select any ${critter.one} to ${squared ? 'square' : 'calculate'} its deviation.`}
         >
             <DeviationChart
                 sorted={sortRows}
                 squared={squared}
+                band={band}
                 critter={critter}
                 values={values}
                 mean={center}
@@ -323,7 +329,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         average squared deviation. This has a technical name: the <strong>variance</strong>:
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{Variance} = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2`}
+                        {String.raw`\text{Variance} = \frac{\text{SS}}{n} = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2`}
                     </Tex>
                     <p>The variance is in squared units (here, {squareUnit(critter.unit)}).</p>
                     <p>
@@ -344,30 +350,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <Field heading="One standard deviation either side of the mean">
-                        <CritterLine
-                            critter={critter}
-                            values={values}
-                            onMove={data.move}
-                            headroom={52}
-                            under={(scale) => (
-                                <SpreadBand
-                                    scale={scale}
-                                    center={center}
-                                    spread={sd}
-                                    label={`1 SD = ${fixed(sd, places)} ${critter.unit}`}
-                                />
-                            )}
-                            over={(scale) => (
-                                <CenterMarker
-                                    scale={scale}
-                                    value={center}
-                                    label={`mean ${fixed(center, places)} ${critter.unit}`}
-                                />
-                            )}
-                            description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} and a band one standard deviation, ${fixed(sd, places)} ${critter.unit}, either side of it. Each can be moved with the arrow keys.`}
-                        />
-                    </Field>
+                    {rowsChart(false, { spread: sd, label: `1 SD = ${fixed(sd, places)} ${critter.unit}` })}
                     <Field heading="From the sum of squares to the standard deviation">
                         <Derivation lines={standardLines(critter, values, center, places)} />
                     </Field>
