@@ -185,50 +185,42 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Two numbers per point',
-            title: 'Two numbers per point',
-            body: (
-                <p>
-                    Each {one} is one point with two numbers. Its {xAxis.measure} sets how far across it sits, and its{' '}
-                    {yAxis.measure} sets how far up.
-                </p>
-            ),
-            figure: (
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                    <Field heading="Every point" hint={`Select any ${one} to read its two numbers.`}>
-                        {plot({ ...pick, guides: true }, `with ${one} ${chosen + 1} marked`)}
-                    </Field>
-                    <Field heading={`${capitalize(one)} ${chosen + 1}`}>
-                        <Derivation
-                            lines={[
-                                `x_{${chosen + 1}} &= ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
-                                `y_{${chosen + 1}} &= ${tex(focus.y, yAxis.digits)}\\text{ ${yAxis.unit}}`,
-                            ]}
-                        />
-                    </Field>
-                </div>
-            ),
-        },
-        {
             label: 'Find both centers',
             title: 'Find both centers',
             body: (
                 <p>
-                    As with the standard deviation, we start from the center: the mean of each measure. The two means
-                    cross at the center of the data and split the plot into four quadrants.
+                    Each {one} is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>: its {xAxis.measure} and its{' '}
+                    {yAxis.measure}. As with the standard deviation, we start from the center of each measure, its mean.
+                    The two means meet at the <strong>centroid</strong> <Tex>{String.raw`(\bar{x}, \bar{y})`}</Tex> and
+                    split the plot into four quadrants.
                 </p>
             ),
             figure: (
-                <div className="flex flex-col gap-6">
-                    {plot({ means: true }, 'with both means marked')}
-                    <Field heading="Both means">
-                        <Derivation
-                            lines={[
-                                `\\bar{x} &= \\frac{1}{n}\\sum_{i=1}^{n} x_i = ${tex(mx, xPlaces)}\\text{ ${xAxis.unit}}`,
-                                `\\bar{y} &= \\frac{1}{n}\\sum_{i=1}^{n} y_i = ${tex(my, yPlaces)}\\text{ ${yAxis.unit}}`,
-                            ]}
-                        />
+                <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                    <Field heading="Both means" hint={`Select any ${one} to read its coordinates.`}>
+                        {plot(
+                            { ...pick, means: true, guides: true },
+                            `with both means and ${one} ${chosen + 1} marked`,
+                        )}
                     </Field>
+                    <div className="flex flex-col gap-5">
+                        <Field heading={`${capitalize(one)} ${chosen + 1}`}>
+                            <Derivation
+                                lines={[
+                                    `x_{${chosen + 1}} &= ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
+                                    `y_{${chosen + 1}} &= ${tex(focus.y, yAxis.digits)}\\text{ ${yAxis.unit}}`,
+                                ]}
+                            />
+                        </Field>
+                        <Field heading="Centroid">
+                            <Derivation
+                                lines={[
+                                    `\\bar{x} &= \\frac{1}{n}\\sum_{i=1}^{n} x_i = ${tex(mx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                    `\\bar{y} &= \\frac{1}{n}\\sum_{i=1}^{n} y_i = ${tex(my, yPlaces)}\\text{ ${yAxis.unit}}`,
+                                ]}
+                            />
+                        </Field>
+                    </div>
                 </div>
             ),
         },

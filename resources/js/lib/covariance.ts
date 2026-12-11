@@ -30,7 +30,7 @@ export interface CovarianceState {
     seed: number;
 }
 
-export const COVARIANCE_STEPS = 8;
+export const COVARIANCE_STEPS = 7;
 export const COVARIANCE_STATE_VERSION = 1;
 
 // A critter's first two measures: the horizontal and vertical axes.
