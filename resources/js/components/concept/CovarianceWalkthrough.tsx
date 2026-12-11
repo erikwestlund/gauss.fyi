@@ -3,20 +3,13 @@ import { useMemo, useState } from 'react';
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
 import { Select } from '@/components/controls/Select';
+import { Stepper } from '@/components/controls/Stepper';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { CritterIcon } from '@/components/viz/Critters';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
 import { PairPlot } from '@/components/viz/PairPlot';
-import {
-    type CovarianceState,
-    PAIR_SIZES,
-    SCATTER_CHOICES,
-    axesOf,
-    covarianceOf,
-    meanOf,
-    pairsOf,
-} from '@/lib/covariance';
+import { type CovarianceState, PAIR_SIZES, SCATTER, axesOf, covarianceOf, meanOf, pairsOf } from '@/lib/covariance';
 import { type Critter, type CritterId, SUBJECTS, fixed } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
@@ -569,23 +562,24 @@ interface SpreadSelectProps {
 }
 
 // The spread around the drawn line, as a standard deviation in the vertical
-// measure's units, from a handful of choices.
+// measure's units. Each press of − or + moves it by 5% of the vertical range.
 function SpreadSelect({ yAxis, value, onChange }: SpreadSelectProps) {
     const range = yAxis.domain[1] - yAxis.domain[0];
-    const choices = SCATTER_CHOICES.includes(value)
-        ? SCATTER_CHOICES
-        : [...SCATTER_CHOICES, value].sort((a, b) => a - b);
+    const step = 0.05;
+    const nudge = (direction: 1 | -1) =>
+        onChange(Math.min(SCATTER.max, Math.max(SCATTER.min, Math.round(value / step + direction) * step)));
+    const shown = `${fixed(value * range, yAxis.digits + 1)} ${yAxis.unit}`;
 
     return (
-        <Select
-            label="Spread around the line"
-            mono
-            value={String(value)}
-            options={choices.map((choice) => ({
-                value: String(choice),
-                label: `SD = ${fixed(choice * range, yAxis.digits + 1)} ${yAxis.unit}`,
-            }))}
-            onChange={(next) => onChange(Number(next))}
+        <Stepper
+            label="SD ="
+            value={shown}
+            onDecrease={() => nudge(-1)}
+            onIncrease={() => nudge(1)}
+            canDecrease={value > SCATTER.min}
+            canIncrease={value < SCATTER.max}
+            decreaseLabel="Less spread around the line"
+            increaseLabel="More spread around the line"
         />
     );
 }
