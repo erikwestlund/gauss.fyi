@@ -329,7 +329,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         average squared deviation. This has a technical name: the <strong>variance</strong>:
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{Variance} = \frac{\text{SS}}{n} = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2`}
+                        {String.raw`\begin{aligned} \text{Variance} &= \frac{\text{SS}}{n} \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \end{aligned}`}
                     </Tex>
                     <p>The variance is in squared units (here, {squareUnit(critter.unit)}).</p>
                     <p>
@@ -338,7 +338,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         mean.
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{SD} = \sqrt{\text{Variance}} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}`}
+                        {String.raw`\begin{aligned} \text{SD} &= \sqrt{\text{Variance}} \\[6pt] &= \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2} \end{aligned}`}
                     </Tex>
                     <p>
                         Many textbooks and statistical programs divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> when

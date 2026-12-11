@@ -21,9 +21,16 @@ export function SpreadDataStrip({ data, onEdit }: Props) {
     return (
         <div
             role="group"
-            aria-label="Your data"
-            className="sticky top-0 z-10 -mx-1 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card/95 px-3 pt-1 pb-2.5 shadow-[2px_2px_0_var(--color-ink)] backdrop-blur-sm max-lg:top-12"
+            aria-label="Data"
+            className="sticky top-3 z-10 -mx-1 mt-2 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card px-3 pt-2.5 pb-2.5 shadow-[2px_2px_0_var(--color-ink)] max-lg:top-14"
         >
+            {/* A label set into the top border, like a fieldset's legend. */}
+            <span
+                aria-hidden="true"
+                className="absolute -top-3 left-5 rounded-full border-2 border-ink bg-card px-2.5 py-px text-xs font-bold text-ink"
+            >
+                Data
+            </span>
             <ShapePad axis={critter} shape={data.shape} onChange={data.reshape} height={64} />
             <div className="flex items-center gap-2 sm:flex-wrap">
                 <CritterIcon id={critter.id} size={28} />
