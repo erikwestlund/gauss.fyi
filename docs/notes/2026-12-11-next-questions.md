@@ -1,9 +1,10 @@
 # Next questions: degrees of freedom, sampling distributions, standard errors
 
-Sketches from 2026-12-11. Built so far: covariance (seven steps) and step 1 of
-degrees of freedom ("Fix the mean", at `/concepts/degrees-of-freedom/free-values`,
-flagged off in production). Steps 2 and 3 of degrees of freedom are next,
-after Erik reacts to step 1.
+Sketches from 2026-12-11. Built so far: covariance (seven steps) and degrees of
+freedom (`/concepts/degrees-of-freedom/free-values`, flagged off in production)
+with three steps: Fix the mean, More parameters (a least-squares line that
+locks two points), and DF & sampling distribution (2,000 samples, variance by
+n and by n − 1). Its text is a placeholder for Erik to rewrite.
 
 ## Where things stand
 

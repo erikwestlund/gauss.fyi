@@ -5,7 +5,26 @@ import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { CenterMarker } from '@/components/viz/CenterMarker';
 import { CritterLine } from '@/components/viz/CritterLine';
-import { FREEDOM_SIZES, type FreedomState, drawValues, measureOf, moveFree } from '@/lib/freedom';
+import { useMemo } from 'react';
+
+import { squareUnit } from '@/components/viz/DeviationChart';
+import { Histogram } from '@/components/viz/Histogram';
+import { PairPlot } from '@/components/viz/PairPlot';
+import { axesOf } from '@/lib/covariance';
+import {
+    FREEDOM_SIZES,
+    type FreedomState,
+    SAMPLE_SIZES,
+    SAMPLES,
+    drawPairs,
+    drawValues,
+    fitLine,
+    lockedPair,
+    measureOf,
+    moveFree,
+    moveOnLine,
+    varianceRuns,
+} from '@/lib/freedom';
 import { type Critter, type CritterId, SUBJECTS, fixed, mean } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
@@ -25,8 +44,56 @@ export function FreedomWalkthrough({ state, update }: Props) {
 
     const redraw = (change: Partial<FreedomState>) => {
         const next = { ...state, ...change };
-        update({ ...change, values: drawValues(measureOf(next.critter), next.n, next.seed) });
+        update({
+            ...change,
+            values: drawValues(measureOf(next.critter), next.n, next.seed),
+            heights: drawPairs(next.critter, next.n, next.seed).map((pair) => pair.y),
+        });
     };
+
+    // The pairs on the line step: horizontal positions from the seed, heights as dragged.
+    const [xAxis, yAxis] = axesOf(state.critter);
+    const pairs = drawPairs(state.critter, n, state.seed).map((pair, i) => ({
+        x: pair.x,
+        y: state.heights[i] ?? pair.y,
+    }));
+    const pinned = lockedPair(pairs);
+    const line = fitLine(pairs);
+
+    // The variance experiment: many samples from a known population.
+    const runs = useMemo(() => varianceRuns(critter, state.size, state.seed), [critter, state.size, state.seed]);
+    const averageByN = runs.byN.reduce((sum, value) => sum + value, 0) / SAMPLES;
+    const averageByDf = runs.byDf.reduce((sum, value) => sum + value, 0) / SAMPLES;
+    const squared = squareUnit(critter.unit);
+    const varianceDigits = critter.digits + 2;
+
+    const controls = (sized = true) => (
+        <div className="flex flex-wrap items-center justify-center gap-3">
+            <Select
+                label="Subject"
+                value={state.critter}
+                options={SUBJECTS.map((subject) => ({
+                    value: subject.id,
+                    label: capitalize(subject.many),
+                }))}
+                onChange={(id) => redraw({ critter: id as CritterId })}
+            />
+            {sized && (
+                <Select
+                    label="How many"
+                    value={String(n)}
+                    options={FREEDOM_SIZES.map((size) => ({
+                        value: String(size),
+                        label: `${size} ${critter.many}`,
+                    }))}
+                    onChange={(size) => redraw({ n: Number(size), locked: Number(size) - 1 })}
+                />
+            )}
+            <button type="button" className="btn btn-sm" onClick={() => redraw({ seed: state.seed + 1 })}>
+                Draw again
+            </button>
+        </div>
+    );
 
     const steps: Step[] = [
         {
@@ -80,33 +147,7 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             )}
                             description={`${n} ${critter.many} on a number line of ${critter.measure} in ${critter.unit}, with their mean fixed at ${fixed(center, places)} ${critter.unit}. ${capitalize(critter.one)} ${k} is locked; the others can be moved with the arrow keys.`}
                         />
-                        <div className="flex flex-wrap items-center justify-center gap-3">
-                            <Select
-                                label="Subject"
-                                value={state.critter}
-                                options={SUBJECTS.map((subject) => ({
-                                    value: subject.id,
-                                    label: capitalize(subject.many),
-                                }))}
-                                onChange={(id) => redraw({ critter: id as CritterId })}
-                            />
-                            <Select
-                                label="How many"
-                                value={String(n)}
-                                options={FREEDOM_SIZES.map((size) => ({
-                                    value: String(size),
-                                    label: `${size} ${critter.many}`,
-                                }))}
-                                onChange={(size) => redraw({ n: Number(size), locked: Number(size) - 1 })}
-                            />
-                            <button
-                                type="button"
-                                className="btn btn-sm"
-                                onClick={() => redraw({ seed: state.seed + 1 })}
-                            >
-                                Draw again
-                            </button>
-                        </div>
+                        {controls()}
                     </Field>
                     <Field heading="Locked point">
                         <Choices
@@ -124,6 +165,160 @@ export function FreedomWalkthrough({ state, update }: Props) {
                             <Derivation lines={forcedDeviationLines(critter, values, locked, places)} />
                         </Field>
                     </div>
+                </div>
+            ),
+        },
+        {
+            label: 'More parameters',
+            title: 'Estimate more parameters',
+            slots: { n, df: n - 2 },
+            body: (
+                <>
+                    <p>
+                        Each quantity we estimate from the data uses up one degree of freedom. The mean is one estimate,
+                        so it leaves <Tex>n - 1</Tex>.
+                    </p>
+                    <p>
+                        A straight line through the points takes two: an intercept and a slope. Once the line is fixed,
+                        two of the points are forced, and <Tex>n - 2</Tex> are free.
+                    </p>
+                    <p>
+                        In general, estimating <Tex>k</Tex> parameters from <Tex>n</Tex> values leaves{' '}
+                        <Tex>{String.raw`\text{df} = n - k`}</Tex>.
+                    </p>
+                    <table className="w-full text-[15px] tabular-nums">
+                        <caption className="sr-only">Degrees of freedom left after each estimate</caption>
+                        <thead>
+                            <tr className="text-left text-ink-3">
+                                <th scope="col" className="py-1 font-normal">
+                                    Estimate
+                                </th>
+                                <th scope="col" className="py-1 text-right font-normal">
+                                    Parameters
+                                </th>
+                                <th scope="col" className="py-1 text-right font-normal">
+                                    df
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="font-mono text-ink">
+                            {[
+                                ['Nothing', '0', 'n'],
+                                ['A mean', '1', 'n − 1'],
+                                ['A line', '2', 'n − 2'],
+                                ['k parameters', 'k', 'n − k'],
+                            ].map(([estimate, k, df]) => (
+                                <tr key={estimate} className="border-t border-rule">
+                                    <th scope="row" className="py-1 text-left font-sans font-normal text-ink-2">
+                                        {estimate}
+                                    </th>
+                                    <td className="py-1 text-right">{k}</td>
+                                    <td className="py-1 text-right">{df}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-8">
+                    <Field heading="A fixed line" hint="Drag any point up or down except the locked ones.">
+                        <PairPlot
+                            xAxis={xAxis}
+                            yAxis={yAxis}
+                            pairs={pairs}
+                            fit
+                            fitLabel={`slope = ${fixed(line.slope, 2)}`}
+                            locked={pinned}
+                            onMove={(index, y) =>
+                                update({ heights: moveOnLine(state.critter, pairs, index, y).map((pair) => pair.y) })
+                            }
+                            description={`${n} ${critter.many} by ${xAxis.measure} and ${yAxis.measure}, with their least-squares line fixed. The leftmost and rightmost are locked; the others can be moved up and down.`}
+                        />
+                        {controls()}
+                    </Field>
+                    <Field heading="Degrees of freedom">
+                        <Derivation lines={[String.raw`\text{df} &= n - k`, String.raw`&= ${n} - 2 = ${n - 2}`]} />
+                    </Field>
+                </div>
+            ),
+        },
+        {
+            label: 'DF & sampling distribution',
+            title: 'Degrees of freedom and sampling',
+            slots: { size: state.size },
+            body: (
+                <>
+                    <p>
+                        Whether we divide the sum of squares by <Tex>n</Tex> or <Tex>n - 1</Tex> matters when the data
+                        are a sample from a larger population.
+                    </p>
+                    <p>
+                        We measure deviations from the sample mean <Tex>{String.raw`\bar{x}`}</Tex>, which sits in the
+                        middle of the sample by construction. No other center gives a smaller sum of squares, including
+                        the population mean <Tex>\mu</Tex>:
+                    </p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\sum_{i=1}^{n} (x_i - \bar{x})^2 \le \sum_{i=1}^{n} (x_i - \mu)^2`}
+                    </Tex>
+                    <p>
+                        So the sum of squares around <Tex>{String.raw`\bar{x}`}</Tex> runs small, and dividing it by{' '}
+                        <Tex>n</Tex> underestimates the population variance <Tex>\sigma^2</Tex>, on average by a factor
+                        of <Tex>{String.raw`(n - 1)/n`}</Tex>. Dividing by <Tex>n - 1</Tex>, the degrees of freedom left
+                        after estimating the mean, removes the bias. This is called Bessel’s correction.
+                    </p>
+                    <p>
+                        The correction makes the variance unbiased, but not the standard deviation. Its square root
+                        still runs slightly low on average.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-8">
+                    <Field heading={`How many ${critter.many} per sample?`}>
+                        <Choices
+                            label="Sample size"
+                            options={SAMPLE_SIZES.map((size) => ({ key: String(size), label: String(size) }))}
+                            selected={String(state.size)}
+                            onSelect={(key) => update({ size: Number(key) })}
+                        />
+                    </Field>
+                    {(
+                        [
+                            ['Sum of squares ÷ n', runs.byN],
+                            ['Sum of squares ÷ (n − 1)', runs.byDf],
+                        ] as const
+                    ).map(([heading, values], i) => (
+                        <Field key={heading} heading={heading}>
+                            <Histogram
+                                values={values}
+                                count={SAMPLES}
+                                domain={[0, 3.5 * runs.variance]}
+                                bins={42}
+                                markers={[
+                                    { value: runs.variance, label: `σ² = ${fixed(runs.variance, varianceDigits)}` },
+                                    {
+                                        value: i === 0 ? averageByN : averageByDf,
+                                        label: `average = ${fixed(i === 0 ? averageByN : averageByDf, varianceDigits)}`,
+                                        tone: 'series-3',
+                                    },
+                                ]}
+                                label={`variance estimate (${squared})`}
+                                format={(tick) => String(Number(tick.toFixed(4)))}
+                                description={`${SAMPLES.toLocaleString()} variance estimates from samples of ${state.size} ${critter.many}, each the sum of squares divided by ${heading.includes('− 1') ? 'n − 1' : 'n'}.`}
+                            />
+                        </Field>
+                    ))}
+                    <Field heading={`Averages over ${SAMPLES.toLocaleString()} samples`}>
+                        <Derivation
+                            lines={[
+                                String.raw`\sigma^2 &= ${runs.variance.toFixed(varianceDigits)}`,
+                                String.raw`\text{average of } \tfrac{\text{SS}}{n} &= ${averageByN.toFixed(varianceDigits)} \approx \tfrac{n-1}{n}\sigma^2 = ${(((state.size - 1) / state.size) * runs.variance).toFixed(varianceDigits)}`,
+                                String.raw`\text{average of } \tfrac{\text{SS}}{n-1} &= ${averageByDf.toFixed(varianceDigits)} \approx \sigma^2`,
+                            ]}
+                        />
+                    </Field>
+                    {controls(false)}
                 </div>
             ),
         },

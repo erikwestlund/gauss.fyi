@@ -44,6 +44,10 @@ interface Props {
     square?: boolean;
     // A smaller plot for the pinned data strip.
     compact?: boolean;
+    // With `onMove`, each point can be dragged up and down, except the `locked` ones,
+    // which are drawn faded inside a dashed outline.
+    onMove?: (index: number, y: number) => void;
+    locked?: number[];
     description: string;
 }
 
@@ -54,7 +58,8 @@ export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
     const { numbered = false, note, fit = false, fitLabel } = props;
-    const { square = false, compact = false } = props;
+    const { square = false, compact = false, onMove, locked = [] } = props;
+    const [dragging, setDragging] = useState<number | null>(null);
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
     const [draft, setDraft] = useState<DrawnLine | null>(null);
@@ -140,7 +145,7 @@ export function PairPlot(props: Props) {
                 width={width}
                 height={height}
                 className="overflow-visible select-none"
-                role="img"
+                role={onMove ? 'group' : 'img'}
                 aria-label={description}
             >
                 <Axes
@@ -366,16 +371,65 @@ export function PairPlot(props: Props) {
                 )}
 
                 {pairs.map((pair, i) => {
-                    const isSelected = i === selected;
-                    const faded = selected !== undefined && !isSelected && (guides || arrows);
+                    const isSelected = i === selected || i === dragging;
+                    const isLocked = locked.includes(i);
+                    const faded = isLocked || (selected !== undefined && !isSelected && (guides || arrows));
+                    const move = isLocked ? undefined : onMove;
+                    const [lo, hi] = yAxis.domain;
+                    const valueAt = (event: PointerEvent<SVGGElement>) => {
+                        const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                        const fraction = (f.bottom - (event.clientY - bounds.top)) / (f.bottom - f.top);
+
+                        return Math.min(hi, Math.max(lo, lo + fraction * (hi - lo)));
+                    };
 
                     return (
                         <g
                             key={i}
                             onClick={onSelect && (() => onSelect(i))}
-                            className={`${onSelect ? 'cursor-pointer' : ''} ${faded ? 'opacity-40' : ''} transition-transform duration-500 ease-out motion-reduce:transition-none`}
+                            role={move ? 'slider' : undefined}
+                            tabIndex={move ? 0 : undefined}
+                            aria-label={move ? `${xAxis.one} ${i + 1}` : undefined}
+                            aria-valuenow={move ? pair.y : undefined}
+                            aria-valuetext={move ? `${fixed(pair.y, yAxis.digits)} ${yAxis.unit}` : undefined}
+                            onPointerDown={
+                                move &&
+                                ((event) => {
+                                    event.currentTarget.setPointerCapture(event.pointerId);
+                                    setDragging(i);
+                                })
+                            }
+                            onPointerMove={
+                                move &&
+                                ((event) => {
+                                    if (event.currentTarget.hasPointerCapture(event.pointerId)) move(i, valueAt(event));
+                                })
+                            }
+                            onPointerUp={() => setDragging(null)}
+                            onPointerCancel={() => setDragging(null)}
+                            onKeyDown={
+                                move &&
+                                ((event) => {
+                                    const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
+                                    if (step === undefined) return;
+                                    event.preventDefault();
+                                    move(i, Math.min(hi, Math.max(lo, pair.y + step * yAxis.step)));
+                                })
+                            }
+                            className={`outline-none ${onSelect ? 'cursor-pointer' : ''} ${move ? 'cursor-ns-resize touch-none focus-visible:[&>rect]:stroke-focus' : ''} ${faded ? 'opacity-40' : ''} ${onMove ? '' : 'transition-transform duration-500 ease-out motion-reduce:transition-none'}`}
                             style={{ transform: `translate(${f.x(pair.x)}px, ${f.y(pair.y)}px)` }}
                         >
+                            {(isLocked || move) && (
+                                <rect
+                                    x={-17 * size - 4}
+                                    y={-19 * size - 4}
+                                    width={34 * size + 8}
+                                    height={38 * size + 8}
+                                    rx={6}
+                                    strokeDasharray={isLocked ? '4 3' : undefined}
+                                    className={`fill-transparent stroke-2 ${isLocked ? 'stroke-ink-3' : 'stroke-transparent'}`}
+                                />
+                            )}
                             <g transform={`translate(0 ${15 * size}) scale(${isSelected ? size * 1.25 : size})`}>
                                 <Critter id={xAxis.id} />
                             </g>
