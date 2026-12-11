@@ -128,14 +128,6 @@ export function SpreadWalkthrough({ state, update }: Props) {
             heading={squared ? 'Squared deviations' : 'Deviations from the mean'}
             hint={`Select any ${critter.one} to ${squared ? 'square' : 'calculate'} its deviation.`}
         >
-            <button
-                type="button"
-                className="btn btn-sm w-fit"
-                aria-pressed={sortRows}
-                onClick={() => setSortRows((current) => !current)}
-            >
-                {sortRows ? 'Original order' : squared ? 'Sort by size' : `Sort by ${critter.measure}`}
-            </button>
             <DeviationChart
                 sorted={sortRows}
                 squared={squared}
@@ -146,6 +138,14 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 selected={chosen}
                 onSelect={setSelected}
             />
+            <button
+                type="button"
+                className="btn btn-sm self-center"
+                aria-pressed={sortRows}
+                onClick={() => setSortRows((current) => !current)}
+            >
+                {sortRows ? 'Original order' : squared ? 'Sort by size' : `Sort by ${critter.measure}`}
+            </button>
         </Field>
     );
 
@@ -279,7 +279,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             <Derivation lines={squareLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>
-                    <Field heading="Every squared deviation">
+                    <Field heading="Add squared deviations to our data">
                         <DataFrame
                             caption={`Each ${critter.one}'s ${critter.measure}, its deviation, and its squared deviation`}
                             rows={values}
