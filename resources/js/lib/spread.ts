@@ -4,11 +4,10 @@ import { cleanHeight } from '@/lib/populations';
 
 export type CritterId = 'people' | 'lobsters' | 'cats' | 'snails' | 'cacti';
 
-export interface Critter {
-    id: CritterId;
-    one: string;
-    many: string;
-    // What is measured, as a noun ("height") and its unit ("cm").
+// One thing to measure about a subject, with a believable range for it.
+export interface Measure {
+    id: string;
+    // A noun for the axis and the picker, such as "height".
     measure: string;
     unit: string;
     // The number line's range, and the grid every value snaps to.
@@ -17,51 +16,72 @@ export interface Critter {
     digits: number;
 }
 
-export const CRITTERS: Critter[] = [
+export interface Subject {
+    id: CritterId;
+    one: string;
+    many: string;
+    measures: Measure[];
+}
+
+// A subject with one of its measures chosen: what the charts draw.
+export type Critter = Omit<Subject, 'measures'> & Measure & { measureId: string };
+
+const m = (id: string, unit: string, domain: [number, number], step: number, measure = id): Measure => ({
+    id,
+    measure,
+    unit,
+    domain,
+    step,
+    digits: step < 1 ? 1 : 0,
+});
+
+// The ranges are made up, but in a believable range for each subject.
+export const SUBJECTS: Subject[] = [
     {
         id: 'people',
         one: 'person',
         many: 'people',
-        measure: 'height',
-        unit: 'cm',
-        domain: [145, 195],
-        step: 1,
-        digits: 0,
+        measures: [
+            m('height', 'cm', [145, 195], 1),
+            m('weight', 'kg', [45, 115], 1),
+            m('sleep', 'hours', [4, 11], 0.5),
+        ],
     },
     {
         id: 'lobsters',
         one: 'lobster',
         many: 'lobsters',
-        measure: 'weight',
-        unit: 'kg',
-        domain: [0.4, 2],
-        step: 0.1,
-        digits: 1,
+        measures: [m('length', 'cm', [20, 50], 1), m('weight', 'kg', [0.4, 2], 0.1)],
     },
     {
         id: 'cats',
         one: 'cat',
         many: 'cats',
-        measure: 'daily sleep',
-        unit: 'hours',
-        domain: [9, 21],
-        step: 0.5,
-        digits: 1,
+        measures: [m('weight', 'kg', [2.5, 7.5], 0.1), m('sleep', 'hours', [9, 21], 0.5)],
     },
     {
         id: 'snails',
         one: 'snail',
         many: 'snails',
-        measure: 'speed',
-        unit: 'cm/min',
-        domain: [1, 11],
-        step: 0.1,
-        digits: 1,
+        measures: [m('speed', 'cm/min', [1, 11], 0.1), m('shell', 'mm', [20, 45], 1, 'shell width')],
     },
-    { id: 'cacti', one: 'cactus', many: 'cacti', measure: 'height', unit: 'cm', domain: [10, 110], step: 1, digits: 0 },
+    {
+        id: 'cacti',
+        one: 'cactus',
+        many: 'cacti',
+        measures: [m('height', 'cm', [10, 110], 1), m('age', 'years', [1, 51], 1)],
+    },
 ];
 
-export const critterById = (id: CritterId) => CRITTERS.find((critter) => critter.id === id) ?? CRITTERS[0];
+export const subjectById = (id: CritterId) => SUBJECTS.find((subject) => subject.id === id) ?? SUBJECTS[0];
+
+// The subject with the named measure, or its first measure when it has none by that name.
+export function critterOf(id: CritterId, measureId: string): Critter {
+    const { measures, ...subject } = subjectById(id);
+    const measure = measures.find((candidate) => candidate.id === measureId) ?? measures[0];
+
+    return { ...subject, ...measure, id: subject.id, measureId: measure.id };
+}
 
 export const SIZES = [1, 5, 10, 25];
 export const DEFAULT_SIZE = 5;
@@ -75,6 +95,7 @@ export const isFlat = (shape: number[]) => shape.every((height) => height === sh
 export interface SpreadState {
     step: number;
     critter: CritterId;
+    measure: string;
     shape: number[];
     values: number[];
     // True while the values sit evenly through the drawn shape, rather than
@@ -83,7 +104,7 @@ export interface SpreadState {
 }
 
 export const SPREAD_STEPS = 1;
-export const SPREAD_STATE_VERSION = 2;
+export const SPREAD_STATE_VERSION = 3;
 
 // Rounds to the critter's grid and keeps the value on the number line.
 export function snap(critter: Critter, value: number): number {
@@ -131,14 +152,24 @@ export function convertValues(values: number[], from: Critter, to: Critter): num
 export function defaultSpreadState(): SpreadState {
     const shape = flatShape();
 
-    return { step: 0, critter: 'people', shape, values: evenValues(CRITTERS[0], shape, DEFAULT_SIZE), even: true };
+    const critter = critterOf('people', 'height');
+
+    return {
+        step: 0,
+        critter: critter.id,
+        measure: critter.measureId,
+        shape,
+        values: evenValues(critter, shape, DEFAULT_SIZE),
+        even: true,
+    };
 }
 
 // Restores a saved state field by field, falling back to the default for any
 // field that is missing or out of range.
 export function parseSpreadState(saved: unknown): SpreadState {
     const record = typeof saved === 'object' && saved !== null ? (saved as Record<string, unknown>) : {};
-    const critter = CRITTERS.find((candidate) => candidate.id === record.critter) ?? CRITTERS[0];
+    const subject = SUBJECTS.find((candidate) => candidate.id === record.critter) ?? SUBJECTS[0];
+    const critter = critterOf(subject.id, typeof record.measure === 'string' ? record.measure : '');
     const numbers = (value: unknown) =>
         Array.isArray(value)
             ? value.filter((entry): entry is number => typeof entry === 'number' && Number.isFinite(entry))
@@ -152,6 +183,7 @@ export function parseSpreadState(saved: unknown): SpreadState {
     return {
         step: Math.round(Math.min(SPREAD_STEPS - 1, Math.max(0, step))),
         critter: critter.id,
+        measure: critter.measureId,
         shape,
         values: usable ? values.map((value) => snap(critter, value)) : evenValues(critter, shape, DEFAULT_SIZE),
         even: usable ? record.even === 1 || record.even === true : true,
@@ -163,6 +195,7 @@ export function serializeSpreadState(state: SpreadState): Record<string, string 
         version: SPREAD_STATE_VERSION,
         step: state.step,
         critter: state.critter,
+        measure: state.measure,
         shape: state.shape,
         values: state.values,
         even: state.even ? 1 : 0,

@@ -4,18 +4,19 @@ import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { ShapePad } from '@/components/viz/ShapePad';
 import {
-    CRITTERS,
     type Critter,
     type CritterId,
     SIZES,
+    SUBJECTS,
     type SpreadState,
     convertValues,
-    critterById,
+    critterOf,
     evenValues,
     fixed,
     flatShape,
     isFlat,
     randomValues,
+    subjectById,
 } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
@@ -29,7 +30,8 @@ interface Props {
 
 // What a standard deviation is, built up from a small data set the reader makes.
 export function SpreadWalkthrough({ state, update, actions }: Props) {
-    const critter = critterById(state.critter);
+    const critter = critterOf(state.critter, state.measure);
+    const subject = subjectById(state.critter);
     const { shape, values, even } = state;
     const n = values.length;
     const flat = isFlat(shape);
@@ -43,9 +45,10 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
     };
 
     const choose = (next: Critter) => {
-        if (next.id === critter.id) return;
+        if (next.id === critter.id && next.measureId === critter.measureId) return;
         update({
             critter: next.id,
+            measure: next.measureId,
             values: even ? evenValues(next, shape, n) : convertValues(values, critter, next),
         });
     };
@@ -59,16 +62,27 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
 
     const maker = (
         <div className="flex flex-col gap-5">
-            <Row heading="Pick a unit">
+            <Row heading="Pick a subject">
                 <Choices
-                    label="Unit"
-                    options={CRITTERS.map((option) => ({
+                    label="Subject"
+                    options={SUBJECTS.map((option) => ({
                         key: option.id,
-                        label: option.many[0].toUpperCase() + option.many.slice(1),
+                        label: capitalize(option.many),
                         icon: <CritterIcon id={option.id} size={22} />,
                     }))}
                     selected={critter.id}
-                    onSelect={(key) => choose(critterById(key as CritterId))}
+                    onSelect={(key) => choose(critterOf(key as CritterId, critter.measureId))}
+                />
+            </Row>
+            <Row heading="Pick a unit">
+                <Choices
+                    label="Unit"
+                    options={subject.measures.map((option) => ({
+                        key: option.id,
+                        label: `${capitalize(option.measure)} (${option.unit})`,
+                    }))}
+                    selected={critter.measureId}
+                    onSelect={(key) => choose(critterOf(critter.id, key))}
                 />
             </Row>
             <Row heading="How many?">
@@ -153,6 +167,8 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
     return <Walkthrough steps={steps} current={state.step} onChange={(step) => update({ step })} actions={actions} />;
 }
 
+const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
+
 // One labeled row of the data maker.
 function Row({ heading, hint, children }: { heading: string; hint?: string; children: ReactNode }) {
     return (
@@ -199,7 +215,7 @@ function Choices({ label, options, selected, onSelect }: ChoicesProps) {
                         aria-checked={checked}
                         tabIndex={checked ? 0 : -1}
                         onClick={() => onSelect(option.key)}
-                        className={`flex min-w-11 items-center justify-center gap-1.5 rounded-full border-2 py-1 text-sm font-semibold transition-colors motion-reduce:transition-none ${option.icon ? 'pr-3 pl-1.5' : 'px-3 font-mono'} ${checked ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3 hover:text-ink'}`}
+                        className={`flex min-w-11 items-center justify-center gap-1.5 rounded-full border-2 py-1 text-sm font-semibold transition-colors motion-reduce:transition-none ${option.icon ? 'pr-3 pl-1.5' : 'px-3'} ${/^\d+$/.test(option.label) ? 'font-mono' : ''} ${checked ? 'border-ink bg-ink text-card' : 'border-rule bg-card text-ink-2 hover:border-ink-3 hover:text-ink'}`}
                     >
                         {option.icon && (
                             <span className={`grid place-items-center rounded-full ${checked ? 'bg-card' : ''}`}>
