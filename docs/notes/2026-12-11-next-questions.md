@@ -12,9 +12,10 @@ sources divide by n − 1 for a sample, with a promise to explain why later. The
 questions below keep that promise, in this order:
 
 1. What is a standard deviation? (built)
-2. What are degrees of freedom?
-3. What is a sampling distribution?
-4. What is a standard error?
+2. What is covariance?
+3. What are degrees of freedom?
+4. What is a sampling distribution?
+5. What is a standard error?
 
 All of them reuse the lobsters: the data strip, `CritterLine`,
 `DeviationChart`, `DataFrame`, `Derivation`, and the shapes from `lib/spread.ts`.
@@ -22,6 +23,34 @@ All of them reuse the lobsters: the data strip, `CritterLine`,
 Open from the SD page: its formula is labeled SD but divides by n, while the
 last paragraph says a sample SD (n − 1) is "SD". Decide whether the page's
 formula is σ, or whether the sentence mentions s.
+
+## What is covariance?
+
+The standard deviation's machinery, extended to two variables. It fits right
+after the SD page and before regression, which it sets up.
+
+1. **Two measures per critter.** The same lobsters, each with a length and a
+   weight, drawn as a scatter plot. The data maker picks the subject and two
+   of its measures, and a control sets how strongly they move together.
+2. **Deviations in both directions.** Mark both means, which splits the plot
+   into four quadrants. Each lobster has a deviation in length and one in
+   weight, drawn as the sides of a rectangle from the point to the two means.
+3. **Multiply them.** The product of the two deviations is the rectangle's
+   signed area: positive in the upper-right and lower-left quadrants, negative
+   in the other two. Shade positive and negative rectangles in two colors, the
+   way the deviations page used blue and red.
+4. **Average the products.** Their average is the covariance:
+   `Cov = (1/n) Σ (xᵢ − x̄)(yᵢ − ȳ)`. Mostly positive rectangles give a positive
+   covariance; when they balance it is near zero. Note that a variable's
+   covariance with itself is its variance, which ties back to the SD page.
+5. **Units, and a lead-in to correlation.** Covariance is in mixed units
+   (cm·kg), so its size is hard to read. Dividing by both standard deviations
+   gives the correlation, a later question.
+
+The subjects need a second measure each; most already have two (people:
+height and weight; lobsters: length and weight; cats: weight and sleep).
+Pairs should be generated with a chosen correlation, so the data maker needs a
+two-variable version of the shape pad or a correlation control.
 
 ## What are degrees of freedom?
 
@@ -133,8 +162,8 @@ Possible steps:
 
 Group the questions on the home page by subject, not one "special topics" bin:
 
-- **Statistical fundamentals:** standard deviation, degrees of freedom,
-  sampling distribution, standard error, why normal distributions show up in
+- **Statistical fundamentals:** standard deviation, covariance, degrees of
+  freedom, sampling distribution, standard error, why normal distributions show up in
   nature, why sample means are normally distributed.
 - **Least squares regression:** what a regression line is, interaction effects.
 - **Logistic regression:** what a logit is, conditional and marginal odds
