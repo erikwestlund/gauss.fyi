@@ -107,7 +107,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                       sd: of.sigma,
                       tone: 'red',
                       caption: [`mean ${mean.toFixed(1)}`, `SD ${of.sigma.toFixed(1)}`],
-                      name: `Weight of slice ${i + 1}, for ${who}`,
+                      name: `Weight of slice ${i + 1} for ${who}`,
                       valueText: `Weight ${kg(slice.x)}. The heights of ${who} have a mean of ${cm(mean)} and an SD of ${cm(of.sigma)}.`,
                       bars: options.bars ? bandOf(slice.x).bars : undefined,
                   };
@@ -357,18 +357,18 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 <>
                     <p>
                         These data come from Nancy Howell's demographic records of the !Kung San people of the Kalahari{' '}
-                        <Cite id="howell1979" />. Of the {PEOPLE_COUNT} people recorded, this page uses the{' '}
+                        <Cite id="howell1979" />. The records include {PEOPLE_COUNT} people. We use the{' '}
                         {ADULTS.height.length} adults aged {ADULT_AGE} or older ({WOMEN.height.length} women and{' '}
                         {MEN.height.length} men). Heights are in centimeters (cm) and weights are in kilograms (kg).
                         Richard McElreath uses these same records to introduce linear regression in his Statistical
                         Rethinking lectures <Cite id="mcelreath2026Geocentric" />.
                     </p>
                     <p>
-                        Each dot below is one adult. The shaded band slices out the {band.count} adults whose weight is
+                        Each dot below is one adult. The shaded band includes the {band.count} adults whose weight is
                         within {kg(BAND.half)} of {kg(state.band, 0)}.{' '}
                         {band.count > 1 &&
                             `Their heights range from ${cm(band.min)} to ${cm(band.max)}. The mean is ${cm(band.mean)} and the standard deviation (SD) is ${cm(band.sd)}. `}{' '}
-                        The bars beside the band stack those heights in {BAND.bin} cm bins. The curve over them is a
+                        The bars beside the band group those heights into {BAND.bin} cm bins. The curve over them is a
                         kernel density estimate (a smooth estimate of the distribution built from the sample). Click or
                         drag on the chart to slide the band to another weight. “Weight” below sets the same value.
                     </p>
@@ -406,8 +406,8 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
             body: (
                 <>
                     <p>
-                        Holding weight constant at a single value gives a conditional distribution: the distribution of
-                        heights at that weight. Its average is the conditional mean.
+                        Holding weight constant at a single value gives a conditional distribution (the distribution of
+                        heights at that weight). Its average is the conditional mean.
                     </p>
                     <p>
                         Each gold dot below marks the mean height of the adults in a band {2 * BAND.half} kg wide. The
@@ -454,23 +454,23 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 <>
                     <p>
                         Linear regression summarizes every conditional distribution with three numbers. The conditional
-                        mean at a weight <Tex>x</Tex> is <Tex>{String.raw`\beta_0 + \beta_1 x`}</Tex>, a straight line
-                        with intercept <Tex>{String.raw`\beta_0`}</Tex> (the value at weight 0) and slope{' '}
-                        <Tex>{String.raw`\beta_1`}</Tex>. At every <Tex>x</Tex> heights follow a normal distribution
+                        mean at a weight <Tex>x</Tex> is <Tex>{String.raw`\beta_0 + \beta_1 x`}</Tex>. That formula is a
+                        straight line with intercept <Tex>{String.raw`\beta_0`}</Tex> (the value at weight 0) and slope{' '}
+                        <Tex>{String.raw`\beta_1`}</Tex>. Heights at every <Tex>x</Tex> follow a normal distribution
                         centered on that line with the same standard deviation <Tex>{String.raw`\sigma`}</Tex>.
                     </p>
                     <p>
-                        The line below is the least squares line, which chooses the intercept and slope that minimize
-                        the sum of squared vertical distances between the observed points and the line.{' '}
+                        The line below is the least squares line. Least squares chooses the intercept and slope that
+                        minimize the sum of squared vertical distances between the observed points and the line.{' '}
                         {estimates && modelTextOf(estimates.weight)} The slope is the difference in mean height between
                         adults whose weights differ by 1 kg.
                     </p>
                     <p>
-                        Each curve drawn sideways is the model's normal distribution at one weight. This page calls each
-                        sideways curve a slice. The bars behind a slice show the heights of the adults in Howell's
-                        records whose weight is within {kg(BAND.half)} of the slice. Drag a slice along the line to move
-                        it. Focus a slice and press the left or right arrow key to move it with the keyboard. Click “Add
-                        a slice” below to inspect the distribution of heights at another weight.
+                        Each sideways curve is the model's normal distribution at one weight. We call each sideways
+                        curve a slice. The bars behind a slice show the heights of the adults in Howell's records whose
+                        weight is within {kg(BAND.half)} of the slice. Drag a slice along the line to move it. Focus a
+                        slice and press the left or right arrow key to move it with the keyboard. Click “Add a slice”
+                        below to inspect the distribution of heights at another weight.
                     </p>
                 </>
             ),
@@ -518,10 +518,10 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                     </p>
                     <p>
                         Drag the square handles on the line or use the controls below. “Slope” rotates the line around
-                        the mean weight, which also shifts the intercept. “Intercept” moves the whole line up or down.
-                        The intercept is the line's height at a weight of 0 kg. Because that point lies far to the left
-                        of the chart, small changes in slope shift the intercept substantially. “SD” widens or narrows
-                        every slice. The slices and the points change together because those three numbers define the
+                        the mean weight and shifts the intercept. “Intercept” moves the whole line up or down. The
+                        intercept is the line's height at a weight of 0 kg. Small changes in slope shift the intercept
+                        substantially because that point lies far to the left of the chart. “SD” widens or narrows every
+                        slice. The slices and the points change together because those three numbers define the
                         distribution at every weight. Click “Restore the estimates” below to return to the least squares
                         estimates.
                     </p>
@@ -543,7 +543,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         onSliceRemove={(key) => removeSlice(Number(key))}
                         handles={handles}
                         legend={[...pointsLegend, lineLegend, sliceLegend]}
-                        description={`${simulated ? 'Simulated adults' : "The adults in Howell's records"}: height against weight with the model's line. ${modelText}`}
+                        description={`Height against weight for ${simulated ? 'simulated adults' : "the adults in Howell's records"} with the model's line. ${modelText}`}
                     />
                     <ModelCard model={model} groups={false} edited={edited} />
                 </div>
@@ -570,9 +570,10 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         <p>
                             With weight alone the slope was larger at {estimates.weight.slope.toFixed(3)}. In these
                             records men are on average both heavier and taller than women. Men have a mean weight of{' '}
-                            {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}, compared with{' '}
-                            {kg(meanOf(WOMEN.weight))} and {cm(meanOf(WOMEN.height))} for women. When weight is the only
-                            predictor its slope absorbs part of that height difference between men and women.
+                            {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}. Women have a mean
+                            weight of {kg(meanOf(WOMEN.weight))} and a mean height of {cm(meanOf(WOMEN.height))}. When
+                            weight is the only predictor its slope absorbs part of that height difference between men
+                            and women.
                         </p>
                     </>
                 ) : null,
@@ -582,7 +583,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                     <p>
                         A predictor (or independent variable) is a variable used to explain the conditional mean. Weight
                         is one predictor and sex is a second. Here <Tex>x_1</Tex> is weight and <Tex>x_2</Tex> is an
-                        indicator for sex, set to 1 for a man and 0 for a woman. The conditional mean is then{' '}
+                        indicator for sex. That indicator is 1 for a man and 0 for a woman. The conditional mean is then{' '}
                         <Tex>{String.raw`\beta_0 + \beta_1 x_1 + \beta_2 x_2`}</Tex>. Setting the sex indicator to 0 for
                         women drops that term for them and adds it only for men. A sum of terms in which each predictor
                         is multiplied by a coefficient is called a linear combination.
@@ -602,16 +603,16 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                             <p>
                                 With weight alone the slope was larger at {estimates.weight.slope.toFixed(3)}. In these
                                 records men are on average both heavier and taller than women. Men have a mean weight of{' '}
-                                {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}, compared with{' '}
-                                {kg(meanOf(WOMEN.weight))} and {cm(meanOf(WOMEN.height))} for women. When weight is the
-                                only predictor its slope absorbs part of that height difference between men and women.
+                                {kg(meanOf(MEN.weight))} and a mean height of {cm(meanOf(MEN.height))}. Women have a
+                                mean weight of {kg(meanOf(WOMEN.weight))} and a mean height of{' '}
+                                {cm(meanOf(WOMEN.height))}. When weight is the only predictor its slope absorbs part of
+                                that height difference between men and women.
                             </p>
                         </>
                     )}
                     <p>
                         Every combination of the two predictors has its own normal distribution. Each row under “Slices”
-                        below sets one combination and shows its conditional mean. The handles and controls change the
-                        model.
+                        below sets one combination and shows its conditional mean.
                     </p>
                 </>
             ),
@@ -632,7 +633,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         onSliceRemove={(key) => removeSlice(Number(key))}
                         handles={handles}
                         legend={[...pointsLegend, lineLegend, sliceLegend]}
-                        description={`${simulated ? 'Simulated adults' : "The adults in Howell's records"}: height against weight with one line for women and a parallel line for men. ${modelText} ${mensLineText(model)}`}
+                        description={`Height against weight for ${simulated ? 'simulated adults' : "the adults in Howell's records"} with one line for women and a parallel line for men. ${modelText} ${mensLineText(model)}`}
                     />
                     <ModelCard model={model} groups edited={edited} />
                     <SliceEditor model={model} slices={slices} setSlice={setSlice} removeSlice={removeSlice} />
@@ -657,14 +658,14 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         <Tex>{String.raw`\beta_0 + \beta_1 x_1 + \beta_2 x_2`}</Tex> for one adult. In linear regression{' '}
                         <Tex>{String.raw`\eta`}</Tex> equals the conditional mean directly. Giving the linear
                         combination its own name separates the predictors from the outcome distribution and carries over
-                        to models such as logistic regression, where <Tex>{String.raw`\eta`}</Tex> is transformed before
-                        producing a probability.
+                        to models such as logistic regression. In logistic regression <Tex>{String.raw`\eta`}</Tex> is
+                        transformed before producing a probability.
                     </p>
                     <p>
-                        The chart below puts the linear predictor on the horizontal axis. Because the linear predictor
-                        already combines weight and sex into one predicted mean, women and men now fall on a single line
-                        where mean height equals <Tex>{String.raw`\eta`}</Tex>. Any two combinations of predictors with
-                        the same <Tex>{String.raw`\eta`}</Tex> share the same normal distribution.{' '}
+                        The chart below puts the linear predictor on the horizontal axis. The linear predictor already
+                        combines weight and sex into one predicted mean. The conditional means for women and men lie on
+                        a single line where height equals <Tex>{String.raw`\eta`}</Tex>. Any two combinations of
+                        predictors with the same <Tex>{String.raw`\eta`}</Tex> share the same normal distribution.{' '}
                         {model &&
                             model.slope > 0.05 &&
                             model.man > 0 &&
@@ -722,8 +723,8 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                 <>
                     <p>
                         A real study observes only one sample and the true line is unknown. Least squares estimates the
-                        line from that sample. Because the true line is known in this simulation, the estimate can be
-                        compared directly against it.
+                        line from that sample. In this simulation we know the true line and can compare the estimate
+                        directly against it.
                     </p>
                     <p>
                         The {state.n.toLocaleString()} points below are one sample simulated from the model. Every
@@ -774,18 +775,18 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                     </p>
                     <p>
                         The SD of the slope estimates is called the standard error of the slope. It is approximately{' '}
-                        <Tex>{String.raw`\sigma / (s_x \sqrt{n})`}</Tex>, where <Tex>s_x</Tex> is the SD of weight and{' '}
+                        <Tex>{String.raw`\sigma / (s_x \sqrt{n})`}</Tex>. Here <Tex>s_x</Tex> is the SD of weight and{' '}
                         <Tex>n</Tex> is the sample size. More scatter around the line increases the standard error. A
-                        wider range of weights makes the tilt of the line easier to estimate and reduces the standard
-                        error, as does a larger sample. Like the{' '}
+                        wider range of weights makes the slope easier to estimate and reduces the standard error. A
+                        larger sample also reduces the standard error. It shrinks in proportion to{' '}
+                        <Tex>{String.raw`1/\sqrt{n}`}</Tex> in the same way as the{' '}
                         <Link
                             href="/concepts/sampling-distributions/averages#sample-size"
                             className="text-series-1 underline underline-offset-2"
                         >
                             standard error of a mean
                         </Link>
-                        , it shrinks in proportion to <Tex>{String.raw`1/\sqrt{n}`}</Tex>. Use “Sample size” below to
-                        compare small and large samples.
+                        . Use “Sample size” below to compare small and large samples.
                     </p>
                 </>
             ),
@@ -852,8 +853,8 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
             body: (
                 <>
                     <p>
-                        A residual is the vertical distance from an observed point to the fitted line, equal to the
-                        adult's actual height minus the fitted conditional mean. Each vertical segment below is one
+                        A residual is the vertical difference between an observed point and the fitted line. It equals
+                        the adult's actual height minus the fitted conditional mean. Each vertical segment below is one
                         residual. The histogram under the chart shows all {state.n.toLocaleString()} of them.
                     </p>
                     <p>
@@ -918,9 +919,9 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                         weight. A spread that changes with a predictor is called heteroscedasticity.
                     </p>
                     <p>
-                        The solid slices show the fitted model for women, which assumes one constant SD. The dashed
-                        slices show the distributions that generated the data. When the spread grows with weight, the
-                        fitted slices are too wide at low weights and too narrow at high ones. The fitted line still
+                        The solid slices show the fitted model for women. That model assumes one constant SD. The dashed
+                        slices show the distributions that generated the data. The fitted slices are too wide at low
+                        weights and too narrow at high weights when the spread grows with weight. The fitted line still
                         estimates the conditional mean.
                     </p>
                     <p>
@@ -994,7 +995,7 @@ export function RegressionWalkthrough({ state, update, run }: Props) {
                             { label: "fitted model's normal distribution", tone: 'red', mark: 'curve' },
                             { label: 'distribution the data are simulated from', tone: 'ink', mark: 'dashed' },
                         ]}
-                        description={`A simulated sample of ${sample.x.length} adults whose spread ${state.spread ? 'grows with weight' : 'is the same at every weight'}. The fitted model has an SD of ${cm(fit.sigma)} at weights of ${ASSUMPTION_SLICES.map((x) => kg(x, 0)).join(', ')}. The data are simulated with SDs of ${ASSUMPTION_SLICES.map((x) => cm(sdAt(model, x, state.spread))).join(', ')}.`}
+                        description={`A simulated sample of ${sample.x.length} adults where the spread of heights ${state.spread ? 'grows with weight' : 'is the same at every weight'}. The fitted model has an SD of ${cm(fit.sigma)} at weights of ${ASSUMPTION_SLICES.map((x) => kg(x, 0)).join(', ')}. The data are simulated with SDs of ${ASSUMPTION_SLICES.map((x) => cm(sdAt(model, x, state.spread))).join(', ')}.`}
                     />
                 ) : (
                     loading

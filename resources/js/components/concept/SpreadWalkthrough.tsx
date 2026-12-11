@@ -80,7 +80,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         axis={critter}
                         shape={shape}
                         onChange={data.reshape}
-                        note={uniform ? 'Flat: a uniform distribution' : undefined}
+                        note={uniform ? 'Uniform distribution' : undefined}
                     />
                     <CritterLine
                         critter={critter}
@@ -103,7 +103,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             </div>
             <Field heading="Your data">
                 <DataFrame
-                    caption={`${n} ${name}, by ${critter.measure} in ${critter.unit}`}
+                    caption={`${n} ${name} by ${critter.measure} in ${critter.unit}`}
                     rows={values}
                     columns={[
                         {
@@ -130,7 +130,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
         <Field
             heading={
                 band
-                    ? 'One standard deviation either side of the mean'
+                    ? 'One standard deviation on either side of the mean'
                     : squared
                       ? 'Squared deviations'
                       : 'Deviations from the mean'
@@ -186,7 +186,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     <p>To measure spread, we need some values, so let’s make a small data set.</p>
                     {uniform && (
                         <p>
-                            A flat shape is a <em>uniform distribution</em>: every value in its range is equally likely.
+                            A flat shape is a <em>uniform distribution</em>. Every value in its range is equally likely.
                         </p>
                     )}
                 </>
@@ -221,7 +221,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                                 label={`mean = ${fixed(center, places)} ${critter.unit}`}
                             />
                         )}
-                        description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} marked. Each can be moved with the arrow keys.`}
+                        description={`${lineDescription}. Their mean of ${fixed(center, places)} ${critter.unit} is marked. Each can be moved with the arrow keys.`}
                     />
                     <Derivation lines={meanLines(critter, values, places)} />
                 </div>

@@ -374,8 +374,8 @@ export function JointTable({ groups, variable, n }: { groups: Group[]; variable:
         <div className="overflow-x-auto">
             <table className="text-[14px] text-ink-2">
                 <caption className="pb-2 text-left text-ink-2">
-                    Share of the {n.toLocaleString()} people in each cell, with counts in parentheses. The last column
-                    shows the conditional probability of recovery within each row.
+                    Each cell shows the share of the {n.toLocaleString()} people and its count in parentheses. The last
+                    column shows the conditional probability of recovery within each row.
                 </caption>
                 <thead className="border-b border-rule text-ink">
                     <tr>

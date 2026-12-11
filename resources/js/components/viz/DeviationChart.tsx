@@ -203,7 +203,7 @@ export function DeviationChart(props: Props) {
             <div
                 role="slider"
                 tabIndex={0}
-                aria-label={`Which ${critter.one} to work out`}
+                aria-label={`Selected ${critter.one}`}
                 aria-valuemin={1}
                 aria-valuemax={n}
                 aria-valuenow={selected + 1}

@@ -263,7 +263,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                         Two other measures compare the same probabilities. The risk difference is the probability of
                         success on the new drug minus the probability on the placebo. The risk ratio is the first
                         probability divided by the second. “Risk” is the conventional epidemiological term for the
-                        probability of the outcome, even when the outcome is favorable.
+                        probability of the outcome even when the outcome is favorable.
                     </p>
                     <p>
                         The pooled risk difference is the average of the subgroup risk differences weighted by the size
@@ -315,10 +315,10 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                     <p>
                         On the log-odds scale multiplying the odds by a constant factor shifts a point sideways by a
                         constant distance. Converting log-odds into probabilities produces an S-shaped logistic curve.
-                        The horizontal axis below shows that odds multiplier on a log scale, with the placebo at 1 (no
-                        change in odds) and the new drug at {show(orX)}. The two thin curves represent the two biomarker
-                        subgroups. Because the biomarker shifts baseline log-odds by a constant amount, both subgroups
-                        follow the same logistic curve shifted sideways.
+                        The horizontal axis below shows that odds multiplier on a log scale. The placebo is at 1 (no
+                        change in odds) and the new drug is at {show(orX)}. The two thin curves represent the two
+                        biomarker subgroups. The biomarker shifts baseline log-odds by a constant amount. Both subgroups
+                        therefore follow the same logistic curve shifted sideways.
                     </p>
                     <p>
                         The probability of success in a whole treatment group is the average of the two subgroup
@@ -463,9 +463,9 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                     <p>
                         Each simulated trial assigns {size.toLocaleString()} participants to the new drug or the placebo
                         at random. It draws each participant's biomarker status and outcome from the probabilities in
-                        the earlier steps. Two logistic regressions are fitted to each trial. Logistic regression models
-                        the log of the odds of success. One regression includes only treatment. The other also includes
-                        the biomarker.
+                        the earlier steps. Logistic regression models the log of the odds of success. Two logistic
+                        regressions are fitted to each trial. One regression includes only treatment. The other also
+                        includes the biomarker.
                     </p>
                     <p>
                         An estimand is the true population quantity that a statistical analysis aims to estimate. The
@@ -476,7 +476,7 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
                         quantities <Cite id="daniel2020" />.
                     </p>
                     <p>
-                        Controlling for the biomarker increases the standard error of the log odds ratio, yet still
+                        Controlling for the biomarker increases the standard error of the log odds ratio. It still
                         increases statistical power to detect an effect. Power rises because the conditional log odds
                         ratio sits farther from zero than the marginal one by a larger factor than the standard error
                         grows <Cite id="daniel2020" />. Use “Participants per trial” below to change the size of each
@@ -522,8 +522,8 @@ export function CollapsibilityWalkthrough({ state, update, run, onNewTrials }: P
             body: (
                 <>
                     <p>
-                        Trials with time-to-event outcomes such as survival time often report a hazard ratio, which
-                        compares the instantaneous rate of events between groups. The hazard ratio can also be
+                        A hazard ratio compares the instantaneous rate of events between groups. Trials with
+                        time-to-event outcomes such as survival time often report one. The hazard ratio can also be
                         noncollapsible <Cite id="fda2023" />. Its marginal value is closer to 1 than a conditional value
                         shared by every subgroup <Cite id="daniel2020" />. This page does not simulate hazard ratios.
                     </p>

@@ -236,7 +236,7 @@ export function PairPlot(props: Props) {
             {onDraw && line && (
                 <div className="sr-only">
                     <label>
-                        Line height at the left edge, in percent of the range
+                        Line height at the left edge (percent of range)
                         <input
                             type="range"
                             min={-50}
@@ -246,7 +246,7 @@ export function PairPlot(props: Props) {
                         />
                     </label>
                     <label>
-                        Line height at the right edge, in percent of the range
+                        Line height at the right edge (percent of range)
                         <input
                             type="range"
                             min={-50}

@@ -179,8 +179,7 @@ export function BayesWalkthrough({ state, update }: Props) {
                     <p>
                         The grid below starts with 10 librarians and 200 farmers, the sample in the 3Blue1Brown lesson{' '}
                         <Cite id="sanderson2019" />. Steve is one person chosen at random from the grid. Drag the
-                        divider in the grid below to change the share of librarians. “Librarians” and “Farmers” below
-                        set the size of each group.
+                        divider in the grid below to change the share of librarians.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`P(L) = \\frac{${L(`${librarians}`)}}{${L(`${librarians}`)} + ${F(`${farmers}`)}} = ${texOf(prior)} ${texPercent(prior)}`}
@@ -216,10 +215,9 @@ export function BayesWalkthrough({ state, update }: Props) {
                     </p>
                     <p>
                         These shares are assumptions. The 3Blue1Brown lesson uses 40% of librarians and 10% of farmers
-                        as an illustration <Cite id="sanderson2019" />. This page starts with the same numbers. The
-                        filled figures below represent the people who fit the description. Drag the handle beside each
-                        group in the grid below to change the share who fit. “Librarians who fit” and “Farmers who fit”
-                        below set the same shares.
+                        as an illustration <Cite id="sanderson2019" />. We start with the same numbers. The filled
+                        figures below represent the people who fit the description. Drag the handle beside each group in
+                        the grid below to change the share who fit.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`${L(`P(E \\mid L) = ${frac(fitLibrarians, librarians)} = ${state.fitLibrarians * 10}\\%`)} \\qquad ${F(`P(E \\mid F) = ${frac(fitFarmers, farmers)} = ${state.fitFarmers * 10}\\%`)}`}
@@ -451,8 +449,7 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
                         odds are {textOf(priorOdds)} × {textOf(likelihoodRatio)} = {textOf(posteriorOdds)}. That is the
                         same ratio as the {count(fitLibrarians, 'librarian')} to {count(fitFarmers, 'farmer')} who fit.
                         Odds of {posteriorOdds.n} to {posteriorOdds.d} correspond to a probability of {posteriorOdds.n}
-                        /({posteriorOdds.n} + {posteriorOdds.d}) = {textOf(posterior)}. “Librarians who fit” and
-                        “Farmers who fit” below change the likelihood ratio.
+                        /({posteriorOdds.n} + {posteriorOdds.d}) = {textOf(posterior)}.
                     </p>
                     <TintedTex className="overflow-x-auto py-1 text-[13px] text-ink sm:text-base">
                         {`\\begin{aligned}
@@ -490,10 +487,9 @@ P(L \\mid E) &= \\frac{${L('P(E \\mid L)\\,P(L)')}}{${L('P(E \\mid L)\\,P(L)')} 
             body: (
                 <>
                     <p>
-                        A second piece of evidence is that Steve works indoors. This page assumes as an illustration
-                        that {state.secondLibrarians * 10}% of librarians and {state.secondFarmers * 10}% of farmers
-                        work indoors. “Librarians who work indoors” and “Farmers who work indoors” below change these
-                        shares.
+                        A second piece of evidence is that Steve works indoors. We assume as an illustration that{' '}
+                        {state.secondLibrarians * 10}% of librarians and {state.secondFarmers * 10}% of farmers work
+                        indoors.
                     </p>
                     <p>
                         The posterior from the description becomes the prior for the second piece of evidence. Its odds

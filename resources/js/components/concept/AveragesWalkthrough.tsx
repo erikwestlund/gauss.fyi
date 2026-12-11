@@ -223,7 +223,7 @@ export function AveragesWalkthrough(props: Props) {
         item: { one: 'standardized sample mean', many: 'standardized sample means' },
     };
 
-    const description = `${run.shown.toLocaleString()} sample means stacked by value, with the normal curve that has mean μ and standard deviation σ/√n.`;
+    const description = `${run.shown.toLocaleString()} sample means stacked by value. The normal curve has mean μ and standard deviation σ/√n.`;
     const populationDescription = (of: Population, m: Shape | undefined) =>
         `The distribution of ${of.quantity.many} in the population.${m ? ` The mean is ${of.format(m.mean, of.digits)} and the standard deviation is ${of.format(m.sd, of.digits)}.` : ''}`;
 
@@ -345,10 +345,10 @@ export function AveragesWalkthrough(props: Props) {
                     <p>
                         A population is the entire group a study aims to describe, such as every worker in the United
                         States. The chart below shows how one measurement, such as commute time, is distributed across
-                        that group. The population mean is written {MU} and the population standard deviation (SD), a
-                        measure of spread around the mean, is written {SIGMA}. Both appear under the chart with the
-                        skewness. Skewness measures asymmetry. It is 0 for a symmetric distribution and positive when
-                        the tail stretches farther to the right.
+                        that group. The population mean is written {MU}. The population standard deviation (SD) measures
+                        spread around the mean and is written {SIGMA}. Both are shown under the chart with the skewness.
+                        Skewness measures asymmetry. It is 0 for a symmetric distribution and positive when the tail
+                        stretches farther to the right.
                     </p>
                     <PopulationCaption id={drawn.id} edited={edited} />
                     <p>
@@ -386,7 +386,7 @@ export function AveragesWalkthrough(props: Props) {
                     sample size, written {N}. Their mean is the sample mean, written {XBAR}. Sample {current.number}{' '}
                     below has {members(size)}. Each dot represents one value. Its sample mean is {show(current.average)}{' '}
                     and the population mean {MU} is {moments ? show(moments.mean) : '…'}. This simulation draws each
-                    value independently from the population's distribution, so one draw does not affect the next. Click
+                    value independently from the population's distribution. One draw does not affect the next. Click
                     “Take another sample” below to see how {XBAR} varies across samples. Use “Sample size” below to
                     change {N}.
                 </p>
@@ -449,7 +449,7 @@ export function AveragesWalkthrough(props: Props) {
                         The values in a sample are written {tex('X_1, X_2, \\ldots, X_n')}. Each is an independent draw
                         from the same population. The sample mean sums them and divides by {N}. Dividing a sum by a
                         fixed number rescales the horizontal axis without changing the shape of the distribution. The
-                        first topic,{' '}
+                        first question,{' '}
                         <Link
                             href="/concepts/normal-distributions-in-nature"
                             className="text-series-1 underline underline-offset-2"
@@ -463,10 +463,10 @@ export function AveragesWalkthrough(props: Props) {
                     <p>
                         The sum also determines the mean and spread of {XBAR}. Adding {N} draws multiplies the expected
                         value by {N} and dividing by {N} returns the mean of {XBAR} to the population mean. Spread adds
-                        in variance, which is the squared standard deviation. Adding {N} independent draws multiplies
+                        in variance. Variance is the squared standard deviation. Adding {N} independent draws multiplies
                         the variance by {N}. Because variance is in squared units, dividing the sum by {N} divides its
-                        variance by {tex('n^2')}, leaving the population variance divided by {N}. Taking the square root
-                        to return to standard deviation gives {SE}.
+                        variance by {tex('n^2')}. That leaves the population variance divided by {N}. Taking the square
+                        root to return to standard deviation gives {SE}.
                     </p>
                 </>
             ),
@@ -512,9 +512,9 @@ export function AveragesWalkthrough(props: Props) {
                 <p>
                     Click “Play” below to watch the sample means accumulate. Their distribution is centered on {MU}. It
                     is narrower than the population distribution and closer to a normal curve even when the population
-                    is far from normal. A sample mean far from {MU} requires the values in a sample to fall unusually
-                    high or unusually low together, which is rare. Use “Population” below to switch datasets or return
-                    to step 1 to draw a custom distribution.
+                    is far from normal. A sample mean far from {MU} requires the values in a sample to be unusually high
+                    or unusually low together. That is rare. Use “Population” below to switch datasets or return to step
+                    1 to draw a custom distribution.
                 </p>
             ),
             figure: stacked(),
@@ -544,10 +544,11 @@ export function AveragesWalkthrough(props: Props) {
                     <p>
                         The shape converges at a known rate. The skewness of {XBAR} is the population's skewness divided
                         by {tex('\\sqrt{n}')}. Excess kurtosis measures how often extreme values occur in the tails
-                        compared with a normal distribution, which has an excess kurtosis of 0. The excess kurtosis of{' '}
-                        {XBAR} is the population's excess kurtosis divided by {N}. Both approach 0 as {N} increases.
-                        Skewness approaches 0 more slowly. Multiplying the sample size by 4 cuts skewness only in half.
-                        The table under the chart compares these theoretical values with the simulated sample means.
+                        compared with a normal distribution. A normal distribution has an excess kurtosis of 0. The
+                        excess kurtosis of {XBAR} is the population's excess kurtosis divided by {N}. Both approach 0 as{' '}
+                        {N} increases. Skewness approaches 0 more slowly. Multiplying the sample size by 4 cuts skewness
+                        only in half. The table under the chart compares these theoretical values with the simulated
+                        sample means.
                     </p>
                 </>
             ),
@@ -627,21 +628,21 @@ export function AveragesWalkthrough(props: Props) {
                 <>
                     <p>
                         The sampling distribution of {XBAR} has a different center and width for each population and
-                        sample size. Standardizing puts every distribution on the same scale so they can be compared
+                        sample size. Standardizing puts distributions on the same scale so they can be compared
                         directly. Subtracting {MU} from {XBAR} centers the distribution at 0 and dividing by the
-                        standard error rescales its SD to 1. The result is the standardized mean {tex('z')}, which has
-                        mean 0 and SD 1 for every population and every {N}.
+                        standard error rescales its SD to 1. The result is the standardized mean {tex('z')}. It has mean
+                        0 and SD 1 for every population and every {N}.
                     </p>
                     <Tex className="text-[17px] text-ink">{String.raw`z = \dfrac{\bar{x} - \mu}{\sigma / \sqrt{n}}`}</Tex>
                     <p>
-                        The first chart below shows the distribution of {tex('z')} with the standard normal
-                        distribution, {tex('N(0, 1)')}. The second is a normal Q–Q plot. A quantile is the cutoff below
-                        which a given share of values falls, such as the median at 50%. Each point pairs a quantile of{' '}
-                        {tex('z')} with the matching quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the
-                        two distributions agree. With a small {N} and a skewed population the points bend away from the
-                        line at the extreme low and high ends (the tails). As {N} increases the points move closer to
-                        the line for every population. Use “Sample size” and “Population” below to compare. Both charts
-                        use at most the first {Z_CAP.toLocaleString()} sample means.
+                        The first chart below shows the distribution of {tex('z')} with the standard normal distribution{' '}
+                        {tex('N(0, 1)')}. The second is a normal Q–Q plot. A quantile is the cutoff below which a given
+                        share of values falls, such as the median at 50%. Each point pairs a quantile of {tex('z')} with
+                        the matching quantile of {tex('N(0, 1)')}. Points on the diagonal line mean the two
+                        distributions agree. With a small {N} and a skewed population the points bend away from the line
+                        at the extreme low and high ends (the tails). As {N} increases the points lie closer to the line
+                        for every population. Use “Sample size” and “Population” below to compare. Both charts use at
+                        most the first {Z_CAP.toLocaleString()} sample means.
                     </p>
                 </>
             ),
@@ -658,7 +659,7 @@ export function AveragesWalkthrough(props: Props) {
                             run={zRun}
                             state={state}
                             total={Math.min(state.n, Z_CAP)}
-                            description={`${zCount.toLocaleString()} standardized sample means stacked by value, with the standard normal curve.`}
+                            description={`${zCount.toLocaleString()} standardized sample means stacked by value with the standard normal curve.`}
                         />
                     </div>
                     <div className="flex min-w-0 flex-col gap-1">
@@ -691,9 +692,9 @@ export function AveragesWalkthrough(props: Props) {
             body: (
                 <>
                     <p>
-                        The steps so far used {MU} and {SIGMA}, which are known here because the full population is
-                        visible. Real studies usually observe only one sample. The sample mean {XBAR} estimates {MU} and
-                        the sample standard deviation {S} estimates {SIGMA}.
+                        Earlier steps used {MU} and {SIGMA} because the full population was visible. Real studies
+                        usually observe only one sample. The sample mean {XBAR} estimates {MU} and the sample standard
+                        deviation {S} estimates {SIGMA}.
                     </p>
                     <Tex className="text-[17px] text-ink">
                         {String.raw`s = \sqrt{\dfrac{(X_1 - \bar{x})^2 + \cdots + (X_n - \bar{x})^2}{n - 1}}`}
@@ -770,7 +771,7 @@ export function AveragesWalkthrough(props: Props) {
         },
         {
             label: 'Small samples',
-            title: 'Intervals from small samples of a skewed population contain μ less often than 95%',
+            title: 'Intervals from small samples of a skewed population contain μ less than 95% of the time',
             slots: {
                 z95: Z_95,
                 intervalSize: intervalSize.toLocaleString(),
@@ -786,8 +787,8 @@ export function AveragesWalkthrough(props: Props) {
                     </p>
                     <p>
                         A partial fix replaces {Z_95} with a larger multiplier from Student's t distribution with{' '}
-                        {tex('n - 1')} degrees of freedom, a symmetric distribution with wider tails than the normal
-                        distribution. For samples of {intervalSize.toLocaleString()} the multiplier is{' '}
+                        {tex('n - 1')} degrees of freedom. That distribution is symmetric with wider tails than the
+                        normal distribution. For samples of {intervalSize.toLocaleString()} the multiplier is{' '}
                         {tMultiplier.toFixed(3)}. Widening the interval accounts for the extra uncertainty from
                         estimating {SIGMA} with {S}. It makes the share of intervals containing {MU} (the coverage)
                         exactly 95% when the population is normal. It does not account for skewness. Use “Multiplier”

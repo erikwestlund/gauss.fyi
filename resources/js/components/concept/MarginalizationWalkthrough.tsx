@@ -120,14 +120,14 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 <>
                     <p>
                         The data on this page are simulated. Each of the {n.toLocaleString()} people below has an age, a
-                        sex, a treatment, and an outcome: recovered or not. Treatment is assigned at random with
+                        sex, a treatment, and an outcome (recovered or not). Treatment is assigned at random with
                         probability 0.5. Because the data are simulated, the true value of every quantity on this page
                         is known. Each estimate can be compared with it.
                     </p>
                     <p>
                         Each person's probability of recovery <Tex>p</Tex> comes from the logistic model below. The left
-                        side is the log-odds of recovery, which maps probabilities between 0 and 1 onto an unbounded
-                        scale. The treated × age interaction term lets the treatment effect vary with age.
+                        side is the log-odds of recovery. It maps probabilities between 0 and 1 onto an unbounded scale.
+                        The treated × age interaction term lets the treatment effect vary with age.
                     </p>
                     <Formula>{MODEL}</Formula>
                     <p>
@@ -172,7 +172,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                             <TruthTable truth={truth} onChange={(next) => update({ truth: next })} />
                             <dl className="flex flex-col gap-1 text-[14px] text-ink-2">
                                 <Fact term="Age">
-                                    whole years from {MIN_AGE} to {MAX_AGE} following a normal curve with mean{' '}
+                                    whole years from {MIN_AGE} to {MAX_AGE} following a normal distribution with mean{' '}
                                     {AGE_MEAN} and standard deviation {AGE_SD}
                                 </Fact>
                                 <Fact term="Sex">female with probability 0.5</Fact>
@@ -205,9 +205,9 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     </p>
                     <p>
                         To marginalize over a variable is to sum the joint distribution across every value of that
-                        variable, collapsing it out of the table. The result is the marginal distribution of the
-                        remaining variables, named after the row and column totals written in the margins of a
-                        contingency table. The totals in the table's margins below are the marginal distributions of
+                        variable. That removes the variable from the table. The result is the marginal distribution of
+                        the remaining variables. The name comes from the row and column totals written in the margins of
+                        a contingency table. The totals in the table's margins below are the marginal distributions of
                         recovery and of {grouping.symbol}.
                     </p>
                     <p>
@@ -282,7 +282,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         {n.toLocaleString()} people. The table below lists each estimated coefficient and its standard
                         error beside the true value that generated the data. The estimates differ from the true values
                         because the people are a random sample. Because logistic regression has no closed-form solution,
-                        the fit uses an iterative algorithm (iteratively reweighted least squares) and took{' '}
+                        the fit uses an iterative algorithm (iteratively reweighted least squares). The fit took{' '}
                         {fit.iterations} iterations.
                     </p>
                     <p>
@@ -337,10 +337,10 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 <>
                     <p>
                         {who} is {description}. Even though this person received only one treatment in the data, the
-                        fitted model can predict their probability of recovery under both counterfactual scenarios: with
-                        treatment set to 0 and with treatment set to 1, holding age and sex constant at the person's own
-                        values. The usual term for the probability of an outcome is risk, so here risk means the
-                        probability of recovery.
+                        fitted model can predict their probability of recovery under both counterfactual scenarios. It
+                        predicts recovery with treatment set to 0 and with treatment set to 1 while holding age and sex
+                        constant at the person's own values. The usual term for the probability of an outcome is risk.
+                        Here risk means the probability of recovery.
                     </p>
                     <p>
                         The difference between the two predictions is this person's predicted risk difference. It is
@@ -494,8 +494,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
             body: (
                 <>
                     <p>
-                        Each person has a conditional odds ratio for treatment: the odds of recovery if treated divided
-                        by the odds if untreated. In this model it is{' '}
+                        Each person's conditional odds ratio for treatment is the odds of recovery if treated divided by
+                        the odds if untreated. In this model it is{' '}
                         <Tex>{String.raw`\exp(\beta_1 + \beta_4 \times \text{age})`}</Tex>. It depends only on age.{' '}
                         {who}'s estimated odds ratio is {fixed(personOdds, 2)}. The marginal odds ratio is computed from
                         the two marginal risks and is {fixed(marginal.oddsRatio, 2)}.
@@ -507,7 +507,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         of averages <Cite id="arelBundock2024" />. The table below compares both orders. The risk ratio
                         is still collapsible because the marginal risk ratio is a weighted average of individual risk
                         ratios (weighted by untreated risk). The odds ratio is noncollapsible. Even when every person
-                        has the same conditional odds ratio, the marginal odds ratio lies closer to 1. Noncollapsibility
+                        has the same conditional odds ratio, the marginal odds ratio is closer to 1. Noncollapsibility
                         is distinct from confounding <Cite id="greenland1999" />. Because treatment is assigned at
                         random here, age and sex do not confound it.
                     </p>
@@ -626,8 +626,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                 <>
                     <p>
                         The marginal risk difference averages over the ages and sexes of the people in the data. Because
-                        the treatment effect depends on age, a population with a different age mix has a different
-                        marginal risk difference even when the same model holds for every person.
+                        the treatment effect depends on age, a population with a different age distribution has a
+                        different marginal risk difference even when the same model holds for every person.
                     </p>
                     <p>
                         Standardizing to a target population reweights those same individual predictions to match the
@@ -639,7 +639,7 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                     </p>
                     <p>
                         Use “{TARGET_AGE.label}” below to change the target population. The true values for the target
-                        are computed from the true model and the target's ages.
+                        are computed from the true model and the target's age distribution.
                     </p>
                 </>
             ),
@@ -790,8 +790,8 @@ export function MarginalizationWalkthrough({ state, update, run, replicates, new
                         <QuantityTable
                             caption={
                                 state.mode === 'bootstrap'
-                                    ? `Marginal ${quantity.label.toLowerCase()}: this study's estimate and its bootstrap replicates`
-                                    : `Marginal ${quantity.label.toLowerCase()}: estimates from new studies simulated from the true model`
+                                    ? `This study's estimate of the marginal ${quantity.label.toLowerCase()} and its bootstrap replicates`
+                                    : `Estimates of the marginal ${quantity.label.toLowerCase()} from new studies simulated from the true model`
                             }
                             columns={['Value']}
                             rows={[
@@ -1097,7 +1097,7 @@ function OddsRatioPlot({ truth, fitted, marginal, trueMarginal, person }: OddsPr
                 { value: marginal, label: `marginal odds ratio ${fixed(marginal, 2)}`, tone: 'gold' },
             ]}
             points={[{ x: person.age, y: person.oddsRatio, tone: 'series-2', label: person.label }]}
-            description={`Each person's estimated odds ratio for treatment runs from ${fixed(estimated[0][1], 2)} at age ${MIN_AGE} to ${fixed(estimated[estimated.length - 1][1], 2)} at age ${MAX_AGE}. The estimated marginal odds ratio is ${fixed(marginal, 2)} and the true value is ${fixed(trueMarginal, 2)}.`}
+            description={`Each person's estimated odds ratio for treatment is ${fixed(estimated[0][1], 2)} at age ${MIN_AGE} and ${fixed(estimated[estimated.length - 1][1], 2)} at age ${MAX_AGE}. The estimated marginal odds ratio is ${fixed(marginal, 2)} and the true value is ${fixed(trueMarginal, 2)}.`}
         />
     );
 }
@@ -1183,7 +1183,7 @@ function ReplicatePlot({ summary, label, estimate, trueValue, places }: Replicat
                 { value: trueValue, label: `true value ${fixed(trueValue, places)}`, tone: 'gold' },
                 { value: estimate, label: `this study's estimate ${fixed(estimate, places)}`, tone: 'ink' },
             ]}
-            description={`${summary.count} replicates of the ${label}. Their mean is ${fixed(summary.mean, places)} and the middle 95% runs from ${fixed(summary.low, places)} to ${fixed(summary.high, places)}. This study's estimate is ${fixed(estimate, places)} and the true value is ${fixed(trueValue, places)}.`}
+            description={`${summary.count} replicates of the ${label}. Their mean is ${fixed(summary.mean, places)} and the middle 95% ranges from ${fixed(summary.low, places)} to ${fixed(summary.high, places)}. This study's estimate is ${fixed(estimate, places)} and the true value is ${fixed(trueValue, places)}.`}
         >
             {(x, y) => (
                 <line

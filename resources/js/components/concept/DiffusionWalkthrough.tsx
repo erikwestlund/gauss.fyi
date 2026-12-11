@@ -26,7 +26,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
     const moves = parts ? Array.from(parts.subarray(1)) : [];
     const position = (upTo: number) => moves.slice(0, upTo).reduce((sum, move) => sum + move, 0);
     const signedMm = (value: number) => `${value >= 0 ? '+' : '−'}${run.format(Math.abs(value))}`;
-    const description = `${run.shown} ink particles stacked by position, with the normal curve that has the same mean and standard deviation.`;
+    const description = `${run.shown} ink particles stacked by position. The normal curve has the same mean and standard deviation.`;
 
     // Time advances a few steps per tick. Each particle keeps its own path,
     // so the cloud spreads instead of starting over.
@@ -118,7 +118,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             body: (
                 <>
                     <p>
-                        After {state.k} bumps, particle {particle + 1} is {signedMm(position(moves.length))} from where
+                        After {state.k} bumps particle {particle + 1} is {signedMm(position(moves.length))} from where
                         it started. Its final position is the sum of many small random bumps from water molecules. A
                         path of random moves like this is called a random walk. Click “Follow another particle” below to
                         see a different path.
@@ -159,7 +159,7 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
                 <p>
                     Click “Play” below to watch particles spread. Most particles stay near where the drop started
                     because their left and right moves roughly cancel. A particle far from the start needs most of its
-                    moves to go the same way, which is rare.
+                    moves to go the same way. That outcome is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -209,10 +209,10 @@ export function DiffusionWalkthrough(props: WalkthroughProps) {
             title: "The cloud's standard deviation increases with the square root of time",
             body: (
                 <p>
-                    Each fourfold increase in time doubles the cloud's width, which we can measure in standard deviation
-                    units. For example, after 25 steps the standard deviation (SD) is about 2.9 mm, after 100 steps
-                    about 5.8 mm, and after 400 steps about 11.5 mm. Click the 25, 100, and 400 presets under “Time
-                    steps” below and compare the SD in the corner of the chart.
+                    Each fourfold increase in time doubles the cloud's width. We can measure that width in standard
+                    deviation units. For example, after 25 steps the standard deviation (SD) is about 2.9 mm, after 100
+                    steps about 5.8 mm, and after 400 steps about 11.5 mm. Click the 25, 100, and 400 presets under
+                    “Time steps” below and compare the SD in the corner of the chart.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,

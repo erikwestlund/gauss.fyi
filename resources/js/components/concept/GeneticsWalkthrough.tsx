@@ -47,9 +47,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 <p>
                     Tall parents tend to have tall children. Twin studies find that genes account for most of the
                     differences in height between people <Cite id="silventoinen2003" />. People's DNA differs from other
-                    people's at many spots in the genome. Each of these differences is called a variant, some of which
-                    are linked to height. Each height-linked variant comes in two forms, called alleles: one associated
-                    with being taller and the other with being shorter.
+                    people's at many spots in the genome. Each of these differences is called a variant. Some variants
+                    are linked to height. Each height-linked variant comes in two forms called alleles. One is
+                    associated with being taller and the other with being shorter.
                 </p>
             ),
             sources: ['silventoinen2003'],
@@ -75,8 +75,8 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                         variants linked to height <Cite id="yengo2022" />.
                     </p>
                     <p>
-                        Here, we simulate {variants.toLocaleString()} variants. With the genetic share of height spread
-                        evenly across them, each tall-linked allele adds {formatEffect(perCopy)} and each short-linked
+                        Here, we simulate {variants.toLocaleString()} variants. The genetic share of height is spread
+                        evenly across them. Each tall-linked allele adds {formatEffect(perCopy)} and each short-linked
                         allele subtracts the same amount.
                     </p>
                 </>
@@ -167,7 +167,7 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
                 <p>
                     Click “Play” below to watch the heights accumulate into a normal-shaped curve. Most people are close
                     to the average height because their tall-linked and short-linked alleles roughly balance. A very
-                    tall or very short person needs far more alleles of one kind than the other, which is rare.
+                    tall or very short person needs far more alleles of one kind than the other. That is rare.
                 </p>
             ),
             figure: <PileFigure {...props} description={description} />,
@@ -179,9 +179,9 @@ export function GeneticsWalkthrough(props: WalkthroughProps) {
             body: (
                 <p>
                     Real height depends on thousands of variants. Use “Variants” below to give the model fewer. With one
-                    variant, people have either zero, one, or two tall-linked alleles, each modified slightly by the
-                    environment. With ten the distribution is still uneven. With hundreds or more it follows the normal
-                    curve. The total spread stays the same, while the shape of the curve changes.
+                    variant, people have either zero, one, or two tall-linked alleles. The environment modifies each
+                    height slightly. With ten the distribution is still uneven. With hundreds or more it follows the
+                    normal curve. The total spread stays the same. The shape of the curve changes.
                 </p>
             ),
             figure: (

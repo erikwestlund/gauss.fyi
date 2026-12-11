@@ -47,7 +47,7 @@ export default function About() {
                     <li>
                         <strong className="text-ink">Simulations:</strong> a statistics engine written in Rust and
                         compiled to WebAssembly. Every simulation runs in the reader's browser. Large runs use a
-                        background worker. It uses the <code className={CODE}>rand</code> and{' '}
+                        background worker. The engine uses the <code className={CODE}>rand</code> and{' '}
                         <code className={CODE}>statrs</code> crates.
                     </li>
                     <li>
