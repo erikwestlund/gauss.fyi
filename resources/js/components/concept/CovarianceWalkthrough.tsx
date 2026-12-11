@@ -224,19 +224,32 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Compare to the center',
-            title: 'Compare each point to the center',
+            label: 'Do the measures covary?',
+            title: 'Do the measures covary?',
             body: (
-                <p>
-                    Each point has a distance, or deviation, from the mean on each measure, either positive or negative.
-                </p>
+                <>
+                    <p>
+                        Each point has a distance, or deviation, from the mean on each measure, either positive or
+                        negative.
+                    </p>
+                    <p>
+                        Two measures move together when a {one} above average on one tends to be above average on the
+                        other. Points in the upper-right and lower-left quadrants agree: their two deviations have the
+                        same sign. Points in the other two quadrants disagree.
+                    </p>
+                    <p>
+                        Here {agreeing} of {n} {many} agree. Counting is a start, but it treats a {one} just off the
+                        center the same as one far out on both measures. The far ones say more about how the measures
+                        relate.
+                    </p>
+                </>
             ),
             figure: (
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                     <Field heading="Deviations from both means" hint={`Select any ${one} to see its deviations.`}>
                         {plot(
-                            { ...pick, means: true, arrows: true },
-                            `with ${one} ${chosen + 1}'s deviations drawn as arrows`,
+                            { ...pick, means: true, quadrants: true, arrows: true },
+                            `with ${agreeing} points agreeing in sign, ${n - agreeing} disagreeing, and ${one} ${chosen + 1}'s deviations drawn as arrows`,
                         )}
                     </Field>
                     <Field heading={`${capitalize(one)} ${chosen + 1}`}>
@@ -251,28 +264,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         />
                     </Field>
                 </div>
-            ),
-        },
-        {
-            label: 'Do they move together?',
-            title: 'Do they move together?',
-            body: (
-                <>
-                    <p>
-                        Two measures move together when a {one} above average on one tends to be above average on the
-                        other. Points in the upper-right and lower-left quadrants agree: their two deviations have the
-                        same sign. Points in the other two quadrants disagree.
-                    </p>
-                    <p>
-                        Here {agreeing} of {n} {many} agree. Counting is a start, but it treats a {one} just off the
-                        center the same as one far out on both measures. The far ones say more about how the measures
-                        relate.
-                    </p>
-                </>
-            ),
-            figure: plot(
-                { means: true, quadrants: true },
-                `with ${agreeing} points agreeing in sign and ${n - agreeing} disagreeing`,
             ),
         },
         {
