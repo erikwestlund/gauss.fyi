@@ -351,7 +351,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     {rowsChart(false, { spread: sd, label: `1 SD = ${fixed(sd, places)} ${critter.unit}` })}
-                    <Field heading="From the sum of squares to the standard deviation">
+                    <Field heading="Full calculation">
                         <Derivation lines={standardLines(critter, values, center, places)} />
                     </Field>
                 </div>
