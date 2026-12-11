@@ -269,6 +269,10 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         {String.raw`\text{SS} = \sum_{i=1}^{n} (x_i - \bar{x})^2`}
                     </Tex>
                     <p>
+                        <Tex>i</Tex> denotes the <em className="pr-[0.06em]">i</em>ndex for each record. <Tex>n</Tex> is the total number of
+                        values in the dataset.
+                    </p>
+                    <p>
                         Squaring gives more weight to larger deviations than smaller ones. For example,{' '}
                         <Tex>{String.raw`2^2 = 4`}</Tex>, while <Tex>{String.raw`4^2 = 16`}</Tex>. A deviation that is
                         twice as large contributes four times as much to the sum of squares.
