@@ -100,7 +100,7 @@ export function defaultCovarianceState(): CovarianceState {
         left: 0.25,
         right: 0.75,
         scatter: SCATTER.default,
-        seed: 1,
+        seed: 26,
     };
 }
 
