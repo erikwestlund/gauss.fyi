@@ -28,6 +28,7 @@ pub async fn index() -> laravel::Result<Page> {
             .title("Tags")
             .description("Browse gauss.fyi topics by tag.")
             .canonical_url("/tags")
+            .meta("og:url", url::to("/tags"))
             .schema(
                 Breadcrumbs::new()
                     .item("Topics", url::to("/"))
@@ -57,6 +58,7 @@ pub async fn show(Params(params): Params<TagParams>) -> laravel::Result<Page> {
             .title(&label)
             .description(&description)
             .canonical_url(&path)
+            .meta("og:url", url::to(&path))
             .schema(
                 Breadcrumbs::new()
                     .item("Topics", url::to("/"))

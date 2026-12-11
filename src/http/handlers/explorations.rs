@@ -43,14 +43,11 @@ pub async fn store(Valid(input): Valid<NewExploration>) -> laravel::Result<Redir
 pub async fn show(exploration: Exploration) -> laravel::Result<Page> {
     let concept = Concept::find_or_fail(exploration.concept_id).await?;
     laravel::abort_if(!features::is_topic_enabled(&concept.slug).await?, 404)?;
-    // A saved exploration repeats its concept page, so search engines index the concept instead.
-    head::merge(
-        concept
-            .head(concept.simulations.first().map(String::as_str))
-            .robots([Robots::NoIndex, Robots::Follow]),
-    );
-
     let content = cms::load_concept_content(concept.id, false).await?;
+    // A saved exploration repeats its concept page, so search engines index the concept instead.
+    if let Some(first) = concept.simulations.first() {
+        head::merge(cms::simulation_head(&concept, first, &content).robots([Robots::NoIndex, Robots::Follow]));
+    }
 
     Ok(inertia::render(
         concept.component.clone(),

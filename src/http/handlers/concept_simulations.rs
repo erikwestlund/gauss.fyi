@@ -29,7 +29,7 @@ pub async fn show(
     laravel::abort_if(!concept.simulations.contains(&params.simulation), 404)?;
 
     let content = cms::load_concept_content(concept.id, previewing_draft).await?;
-    head::merge(concept.head(Some(&params.simulation)));
+    head::merge(cms::simulation_head(&concept, &params.simulation, &content));
 
     Ok(inertia::render(
         concept.component.clone(),

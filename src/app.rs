@@ -6,6 +6,7 @@ use crate::config::proxies::Proxies;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
+use crate::seo;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -28,10 +29,11 @@ pub fn configure() -> ApplicationBuilder {
             head.defaults(
                 Head::new()
                     .title_template("%s · gauss.fyi")
-                    .description("Interactive statistics simulations that run in the browser, built on real data.")
+                    .description(seo::SITE_DESCRIPTION)
                     .canonical()
                     .og_type(OgType::Website)
                     .og_site_name(&config.app.name)
+                    .og_locale("en_US")
                     .og_image(OgImage::new("/og/home.png").alt("gauss.fyi").size(1200, 630))
                     .twitter_card(TwitterCard::SummaryLargeImage)
                     .theme_color_for(Media::Light, "#fbfbf9")

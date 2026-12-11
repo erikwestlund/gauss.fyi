@@ -2,13 +2,15 @@ use laravel::prelude::*;
 use laravel::url;
 
 use crate::features;
-use crate::models::summarize_tags;
+use crate::models::{ConceptPage, summarize_tags};
 
 /// `/sitemap.xml`: the home page, the about page, tags, and every visible simulation.
 /// A concept's bare URL is left out because its canonical URL is its first simulation's.
+/// A simulation's `lastmod` is the later of its concept's update and its text's last publish.
 pub async fn show() -> laravel::Result<Response> {
     let concepts = features::visible_concepts().await?;
     let tags = summarize_tags(&concepts);
+    let pages = ConceptPage::query().get().await?;
 
     let mut urls = vec![
         entry(&url::to("/"), None),
@@ -16,10 +18,14 @@ pub async fn show() -> laravel::Result<Response> {
         entry(&url::to("/tags"), None),
     ];
     for concept in &concepts {
-        let modified = Some(concept.updated_at.to_string());
         for simulation in concept.simulations.iter() {
+            let published = pages
+                .iter()
+                .find(|page| page.concept_id == concept.id && &page.slug == simulation)
+                .and_then(|page| page.published_at);
+            let modified = published.map_or(concept.updated_at, |published| published.max(concept.updated_at));
             let location = url::to(&format!("/concepts/{}/{simulation}", concept.slug));
-            urls.push(entry(&location, modified.as_deref()));
+            urls.push(entry(&location, Some(&modified.to_string())));
         }
     }
     for tag in &tags {

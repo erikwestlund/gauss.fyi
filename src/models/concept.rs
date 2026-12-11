@@ -8,6 +8,8 @@ use laravel::time::Timestamp;
 use laravel::url;
 use serde::Serialize;
 
+use crate::seo;
+
 /// A page in the catalog. Rows are added by migrations, one per concept.
 #[model(route_key = "slug")]
 pub struct Concept {
@@ -33,42 +35,49 @@ pub struct Concept {
 }
 
 impl Concept {
-    /// Search and sharing metadata for the concept page, or one of its simulations.
-    pub fn head(&self, simulation: Option<&str>) -> Head {
-        let path = match simulation {
-            Some(simulation) => format!("/concepts/{}/{simulation}", self.slug),
-            None => format!("/concepts/{}", self.slug),
-        };
-        let title = match simulation {
-            Some(simulation) => format!("{}: {}", label(simulation), self.title),
-            None => self.title.clone(),
-        };
-        let image = match simulation {
-            Some(simulation) => format!("/og/{}/{simulation}.png", self.slug),
-            None => format!("/og/{}.png", self.slug),
-        };
+    /// Search and sharing metadata for one of the concept's simulations. A sub-page's
+    /// published heading and intro overrides, when set, replace the generated title and
+    /// the series summary.
+    pub fn head(&self, simulation: &str, heading: Option<&str>, intro: Option<&str>) -> Head {
+        let path = format!("/concepts/{}/{simulation}", self.slug);
+        let title = heading.map_or_else(|| format!("{}: {}", label(simulation), self.title), str::to_string);
+        let description = intro.unwrap_or(&self.summary);
+        let image = format!("/og/{}/{simulation}.png", self.slug);
+
+        let mut breadcrumbs = Breadcrumbs::new().item("Topics", url::to("/"));
+        if let Some(first) = self.simulations.first() {
+            breadcrumbs = breadcrumbs.item(&self.title, url::to(&format!("/concepts/{}/{first}", self.slug)));
+        }
+        if self.simulations.len() > 1 {
+            breadcrumbs = breadcrumbs.item(label(simulation), url::to(&path));
+        }
+
+        let mut resource = Thing::new("LearningResource")
+            .set("name", &title)
+            .set("description", description)
+            .set("url", url::to(&path))
+            .set("image", url::to(&image))
+            .set("learningResourceType", "Interactive simulation")
+            .set("educationalLevel", "Introductory")
+            .set("inLanguage", "en")
+            .set("isAccessibleForFree", true)
+            .set("author", seo::author())
+            .set("isPartOf", seo::website())
+            .set("dateModified", self.updated_at.to_string());
+        if !self.tags.is_empty() {
+            let keywords: Vec<String> = self.tags.iter().map(|tag| label(tag)).collect();
+            resource = resource.set("keywords", keywords.join(", "));
+        }
 
         Head::new()
             .title(&title)
-            .description(&self.summary)
+            .description(description)
             .canonical_url(&path)
+            .meta("og:url", url::to(&path))
             .og_type(OgType::Article)
             .og_image(OgImage::new(&image).alt(&title).size(1200, 630))
-            .schema(
-                Thing::new("LearningResource")
-                    .set("name", &title)
-                    .set("description", &self.summary)
-                    .set("url", url::to(&path))
-                    .set("image", url::to(&image))
-                    .set("learningResourceType", "Interactive simulation")
-                    .set("inLanguage", "en")
-                    .set("isAccessibleForFree", true),
-            )
-            .schema(
-                Breadcrumbs::new()
-                    .item("Topics", url::to("/"))
-                    .item(&self.title, url::to(&format!("/concepts/{}", self.slug))),
-            )
+            .schema(resource)
+            .schema(breadcrumbs)
     }
 }
 

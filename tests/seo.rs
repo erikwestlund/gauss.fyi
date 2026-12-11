@@ -12,6 +12,8 @@ async fn a_simulation_page_has_search_and_sharing_tags(app: Application) {
         .link("canonical", &url::to(GENETICS))
         .meta("og:image", &url::to("/og/normal-distributions-in-nature/genetics.png"))
         .meta("twitter:card", "summary_large_image")
+        .meta("og:url", &url::to(GENETICS))
+        .meta("og:locale", "en_US")
         .schema("LearningResource")
         .schema("BreadcrumbList")
         .missing("robots");
@@ -126,4 +128,30 @@ async fn the_logit_page_has_search_and_sharing_tags(app: Application) {
         .link("canonical", &url::to("/concepts/logit/log-odds"))
         .meta("og:image", &url::to("/og/logit/log-odds.png"))
         .schema("LearningResource");
+}
+
+#[laravel::test]
+async fn the_home_and_about_pages_describe_the_site(app: Application) {
+    app.get("/")
+        .await
+        .assert_head()
+        .meta("og:url", &url::to("/"))
+        .schema("WebSite")
+        .schema("ItemList");
+
+    app.get("/about")
+        .await
+        .assert_head()
+        .meta("og:url", &url::to("/about"))
+        .schema("AboutPage");
+}
+
+#[laravel::test]
+async fn tag_pages_have_sharing_urls(app: Application) {
+    app.get("/tags").await.assert_head().meta("og:url", &url::to("/tags"));
+    app.get("/tags/regression")
+        .await
+        .assert_head()
+        .meta("og:url", &url::to("/tags/regression"))
+        .schema("BreadcrumbList");
 }

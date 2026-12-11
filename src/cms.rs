@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use laravel::db::Json;
+use laravel::head::Head;
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
@@ -221,6 +222,16 @@ pub async fn load_concept_content(concept_id: i64, include_draft: bool) -> larav
     }
 
     Ok(content)
+}
+
+/// Search and sharing metadata for one simulation, with its sub-page heading and intro overrides.
+pub fn simulation_head(concept: &Concept, simulation: &str, content: &ConceptContent) -> Head {
+    let page = content.get(simulation);
+    concept.head(
+        simulation,
+        page.and_then(|page| page.title.as_deref()),
+        page.and_then(|page| page.summary.as_deref()),
+    )
 }
 
 /// Lists every series and its sub-pages for `/admin` and MCP `list_series`.

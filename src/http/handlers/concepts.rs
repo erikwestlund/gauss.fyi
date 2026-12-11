@@ -1,4 +1,4 @@
-use laravel::head::schema::WebSite;
+use laravel::head::schema::{Thing, WebSite};
 use laravel::head::{self, Head};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
@@ -8,6 +8,7 @@ use crate::cms;
 use crate::features;
 use crate::http::middleware::is_editor_session;
 use crate::models::{Concept, summarize_tags};
+use crate::seo;
 
 #[laravel::query]
 pub struct DraftQuery {
@@ -20,7 +21,31 @@ pub async fn index() -> laravel::Result<Page> {
     head::merge(
         Head::new()
             .canonical_url("/")
-            .schema(WebSite::new().name("gauss.fyi").url(url::to("/"))),
+            .meta("og:url", url::to("/"))
+            .schema(
+                WebSite::new()
+                    .name(seo::SITE_NAME)
+                    .url(url::to("/"))
+                    .set("description", seo::SITE_DESCRIPTION)
+                    .set("inLanguage", "en")
+                    .set("author", seo::author()),
+            )
+            .schema(
+                Thing::new("ItemList").set(
+                    "itemListElement",
+                    concepts
+                        .iter()
+                        .filter_map(|concept| concept.simulations.first().map(|first| (concept, first)))
+                        .enumerate()
+                        .map(|(index, (concept, first))| {
+                            Thing::new("ListItem")
+                                .set("position", index + 1)
+                                .set("name", &concept.title)
+                                .set("url", url::to(&format!("/concepts/{}/{first}", concept.slug)))
+                        })
+                        .collect::<Vec<_>>(),
+                ),
+            ),
     );
 
     Ok(inertia::render("Concepts/Index", props! { concepts, tags }))
@@ -35,7 +60,9 @@ pub async fn show(concept: Concept, session: Session, Query(query): Query<DraftQ
     )?;
 
     let content = cms::load_concept_content(concept.id, previewing_draft).await?;
-    head::merge(concept.head(concept.simulations.first().map(String::as_str)));
+    if let Some(first) = concept.simulations.first() {
+        head::merge(cms::simulation_head(&concept, first, &content));
+    }
 
     Ok(inertia::render(
         concept.component.clone(),
