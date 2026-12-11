@@ -129,19 +129,27 @@ Possible steps:
 5. **SD versus SE.** One short step on the common confusion: the SD describes
    the data, the SE describes the estimate.
 
-## The index page: two sections
+## The index page: sections
 
-Group the questions on the home page:
+Group the questions on the home page by subject, not one "special topics" bin:
 
 - **Statistical fundamentals:** standard deviation, degrees of freedom,
-  sampling distribution, standard error, then the normal distribution questions.
-- **Special topics:** regression, interaction effects, odds ratios and
-  collapsibility, marginalization, logits, Bayes' rule.
+  sampling distribution, standard error, why normal distributions show up in
+  nature, why sample means are normally distributed.
+- **Least squares regression:** what a regression line is, interaction effects.
+- **Logistic regression:** what a logit is, conditional and marginal odds
+  ratios, marginalization.
+- **Later:** multilevel models, and more sections as questions arrive.
 
-Implementation: a `section` column on `concepts` (migration plus admin series
-field), or derive it from tags. A column is clearer and lets the editor move a
-question. The `prerequisites` field on `concepts` already exists and is unused;
-it could show "Read first: What is a standard deviation?" on the later pages.
+Bayes' rule fits none of these. Either fundamentals, or its own probability
+section once it has company.
+
+Implementation: a `sections` table (slug, title, position) and a `section_id`
+on `concepts`, so a new section such as multilevel models is a row, not a code
+change, and the editor can move a question between sections. The home page
+lists sections in order with their questions under each. The `prerequisites`
+field on `concepts` already exists and is unused; it could show "Read first:
+What is a standard deviation?" on the later pages.
 
 ## Also planned
 
