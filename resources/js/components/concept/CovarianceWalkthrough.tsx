@@ -285,7 +285,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-8">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
                         <Field heading="Products of deviations" hint="Select any point to multiply its deviations.">
                             {plot(
                                 { ...pick, means: true, rectangles: true },
@@ -293,7 +293,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             )}
                         </Field>
                         <Field heading={`Product for point ${chosen + 1}`}>
-                            <Derivation lines={productLines(xAxis, yAxis, focus, mx, my, chosen)} />
+                            <Derivation compact lines={productLines(xAxis, yAxis, focus, mx, my, chosen)} />
                         </Field>
                     </div>
                     <Field heading="Dataset with products added">
@@ -460,9 +460,9 @@ function productLines(xAxis: Critter, yAxis: Critter, pair: Pair, mx: number, my
     const paren = (value: string) => `(${value})`;
 
     return [
-        `d_{x,${i}} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
-        `d_{y,${i}} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
-        `d_{x,${i}}\\, d_{y,${i}} &= ${paren(tex(dx, xPlaces))}${paren(tex(dy, yPlaces))}`,
+        `x_{${i}} - \\bar{x} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
+        `y_{${i}} - \\bar{y} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
+        `(x_{${i}} - \\bar{x})(y_{${i}} - \\bar{y}) &= ${paren(tex(dx, xPlaces))}${paren(tex(dy, yPlaces))}`,
         `&= ${tex(dx * dy, Math.max(xPlaces, yPlaces))}\\text{ ${xAxis.unit}·${yAxis.unit}}`,
     ];
 }
