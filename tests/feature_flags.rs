@@ -6,7 +6,7 @@ use laravel::model::create;
 use laravel::testing::prelude::*;
 use laravel::url;
 
-fn first_three_only_app() -> Application {
+fn production_defaults_app() -> Application {
     app::testing::configure()
         .with_env("PUBLISHED_TOPICS", DEFAULT_PRODUCTION_TOPICS.join(","))
         .create()
@@ -18,25 +18,25 @@ fn custom_subset_app() -> Application {
         .create()
 }
 
-#[laravel::test(app = first_three_only_app)]
+#[laravel::test(app = production_defaults_app)]
 async fn only_enabled_topics_appear_on_the_index_and_in_the_menu(app: Application) {
     app.get("/")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .has_count("concepts", 3)
-        .equals("concepts.0.slug", "normal-distributions-in-nature")
-        .equals("concepts.1.slug", "sampling-distributions")
-        .equals("concepts.2.slug", "linear-regression")
-        .has_count("topics", 3);
+        .has_count("concepts", 5)
+        .equals("concepts.0.slug", "standard-deviation")
+        .equals("concepts.1.slug", "covariance")
+        .equals("concepts.2.slug", "normal-distributions-in-nature")
+        .equals("concepts.3.slug", "sampling-distributions")
+        .equals("concepts.4.slug", "linear-regression")
+        .has_count("topics", 5);
 }
 
-#[laravel::test(app = first_three_only_app)]
+#[laravel::test(app = production_defaults_app)]
 async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Application) -> laravel::Result<()> {
     for slug in [
-        "standard-deviation",
-        "covariance",
         "interaction-effects",
         "odds-ratio-collapsibility",
         "marginalization",
@@ -55,6 +55,8 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
     let sitemap = app.get("/sitemap.xml").await;
     sitemap
         .assert_ok()
+        .assert_see(&url::to("/concepts/standard-deviation"))
+        .assert_see(&url::to("/concepts/covariance"))
         .assert_see(&url::to("/concepts/normal-distributions-in-nature/genetics"))
         .assert_see(&url::to("/concepts/sampling-distributions/averages"))
         .assert_see(&url::to("/concepts/linear-regression/heights"))
@@ -79,7 +81,7 @@ async fn hidden_topics_return_not_found_and_stay_out_of_the_sitemap(app: Applica
     Ok(())
 }
 
-#[laravel::test(app = first_three_only_app)]
+#[laravel::test(app = production_defaults_app)]
 async fn enabling_a_feature_flag_exposes_its_topic_and_tags(app: Application) {
     feature::fake(features::topic_bayes_rule, true);
 

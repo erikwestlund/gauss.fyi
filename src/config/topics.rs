@@ -3,13 +3,15 @@ use laravel::config::app::Environment;
 
 /// Topics visible by default when `APP_ENV=production` and `PUBLISHED_TOPICS` is unset.
 pub const DEFAULT_PRODUCTION_TOPICS: &[&str] = &[
+    "standard-deviation",
+    "covariance",
     "normal-distributions-in-nature",
     "sampling-distributions",
     "linear-regression",
 ];
 
-/// Controls which topics default to visible. In production, only the first three
-/// topics are enabled unless `PUBLISHED_TOPICS` lists another set (or `*` for all).
+/// Controls which topics default to visible. In production, only
+/// `DEFAULT_PRODUCTION_TOPICS` are enabled unless `PUBLISHED_TOPICS` lists another set (or `*` for all).
 /// Outside production, every topic is enabled unless `PUBLISHED_TOPICS` restricts them.
 #[derive(Clone, Section)]
 pub struct Topics {
@@ -49,9 +51,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn production_defaults_to_the_first_three_topics() {
+    fn production_defaults_to_the_published_topics() {
         let topics = Topics { published: vec![] };
 
+        assert!(topics.is_published_in(&Environment::Production, "standard-deviation"));
+        assert!(topics.is_published_in(&Environment::Production, "covariance"));
         assert!(topics.is_published_in(&Environment::Production, "normal-distributions-in-nature"));
         assert!(topics.is_published_in(&Environment::Production, "sampling-distributions"));
         assert!(topics.is_published_in(&Environment::Production, "linear-regression"));
