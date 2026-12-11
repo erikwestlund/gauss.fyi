@@ -237,10 +237,6 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         other. Points in the upper-right and lower-left quadrants agree, which happens when paired
                         deviations have the same sign. Points in the opposite quadrants disagree.
                     </p>
-                    <p>
-                        Here {agreeing} of {n} {many} agree. Counting is a start, but it treats a {one} just off the
-                        center the same as one far out on both measures.
-                    </p>
                 </>
             ),
             figure: (
