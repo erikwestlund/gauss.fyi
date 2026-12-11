@@ -1,10 +1,11 @@
-import { type PointerEvent, type ReactNode, useId, useState } from 'react';
+import { type PointerEvent, useId, useState } from 'react';
 
 import { type DrawnLine, lineAt, lineThrough } from '@/lib/covariance';
 import { type Critter as CritterInfo, fixed } from '@/lib/spread';
 
 import { Axes, frame } from './chart';
 import { Critter } from './Critters';
+import { type Anchor, type Placed, dodge } from './dodge';
 import { niceTicks } from './CritterLine';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
@@ -107,19 +108,29 @@ export function PairPlot(props: Props) {
         };
     };
 
-    const label = (text: ReactNode, x: number, y: number, anchor: 'start' | 'middle' | 'end', tone: string) => (
-        <text
-            x={x}
-            y={y}
-            textAnchor={anchor}
-            paintOrder="stroke"
-            strokeWidth={4}
-            strokeLinejoin="round"
-            className={`${tone} stroke-card font-mono text-[11px] font-semibold`}
-        >
-            {text}
-        </text>
-    );
+    // Labels are collected as the figure is built and drawn last, moved apart
+    // so none overlaps another. Ones added first (counts, means) hold their
+    // place; ones added later (a chosen point's values) step aside.
+    const labels: (Placed & { tone: string })[] = [];
+    const label = (text: string, x: number, y: number, anchor: Anchor, tone: string) => {
+        labels.push({ text, x, y, anchor, tone });
+        return null;
+    };
+    const drawLabels = () =>
+        dodge(labels, { top: f.top, bottom: f.bottom }).map((placed) => (
+            <text
+                key={`${placed.text}-${placed.x}`}
+                x={placed.x}
+                y={placed.y}
+                textAnchor={placed.anchor}
+                paintOrder="stroke"
+                strokeWidth={4}
+                strokeLinejoin="round"
+                className={`${placed.tone} pointer-events-none stroke-card font-mono text-[11px] font-semibold`}
+            >
+                {placed.text}
+            </text>
+        ));
     const agree = (pair: Pair) => (pair.x - mx) * (pair.y - my) >= 0;
     const count = (positive: boolean) => pairs.filter((pair) => agree(pair) === positive).length;
 
@@ -371,6 +382,9 @@ export function PairPlot(props: Props) {
                         </g>
                     );
                 })}
+
+                {/* Last, so every label above has been collected. */}
+                <g aria-hidden="true">{drawLabels()}</g>
 
                 {onDraw && (
                     <rect
