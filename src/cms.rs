@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use laravel::db::Json;
+use laravel::db::{self, Json};
 use laravel::head::Head;
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -29,25 +29,51 @@ pub struct ResolvedPage {
 /// All sub-pages for a concept, keyed by simulation slug (e.g. `"genetics"`).
 pub type ConceptContent = BTreeMap<String, ResolvedPage>;
 
-/// Incoming edit for one block on a page.
+/// Incoming edit for one block on a page. Text fields are optional because the request
+/// middleware turns a cleared field into `null`; `save_page` reports a blank label or
+/// title, and a blank body falls back to the page's own text.
 #[laravel::input]
 #[derive(Clone, Debug, Serialize)]
 pub struct BlockInput {
     pub block_key: String,
     #[serde(default)]
     pub position: Option<i32>,
-    pub label: String,
-    pub title: String,
-    pub body: String,
+    #[serde(default)]
+    pub label: Option<String>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub body: Option<String>,
     #[serde(default)]
     pub slots: Option<Vec<String>>,
+}
+
+impl BlockInput {
+    fn label(&self) -> &str {
+        self.label.as_deref().unwrap_or_default().trim()
+    }
+
+    fn title(&self) -> &str {
+        self.title.as_deref().unwrap_or_default().trim()
+    }
+
+    fn body(&self) -> String {
+        self.body
+            .as_deref()
+            .unwrap_or_default()
+            .replace("\r\n", "\n")
+            .trim()
+            .to_string()
+    }
 }
 
 /// Incoming edit payload for an entire page (all its blocks + optional page metadata).
 #[derive(Clone, Debug, Deserialize)]
 pub struct PageUpdateInput {
+    /// The page heading override. `None` leaves it unchanged; an empty string clears it.
     #[serde(default)]
     pub page_title: Option<String>,
+    /// The page intro override. `None` leaves it unchanged; an empty string clears it.
     #[serde(default)]
     pub page_summary: Option<String>,
     #[serde(default)]
@@ -200,12 +226,12 @@ pub async fn load_concept_content(concept_id: i64, include_draft: bool) -> larav
         }
 
         let title = if include_draft {
-            page.draft_title.clone().or(page.title.clone())
+            resolve_override(page.draft_title.as_deref(), page.title.as_deref())
         } else {
             page.title.clone()
         };
         let summary = if include_draft {
-            page.draft_summary.clone().or(page.summary.clone())
+            resolve_override(page.draft_summary.as_deref(), page.summary.as_deref())
         } else {
             page.summary.clone()
         };
@@ -345,6 +371,17 @@ pub async fn save_page(
     input: PageUpdateInput,
     source: &str,
 ) -> CmsResult<Option<EditablePage>> {
+    let action = if input.publish { "publish" } else { "save_draft" };
+    write_page(concept_slug, page_slug, input, source, action).await
+}
+
+async fn write_page(
+    concept_slug: &str,
+    page_slug: &str,
+    input: PageUpdateInput,
+    source: &str,
+    action: &str,
+) -> CmsResult<Option<EditablePage>> {
     let Some(editable) = load_editable_page(concept_slug, page_slug).await? else {
         return Ok(None);
     };
@@ -356,15 +393,19 @@ pub async fn save_page(
         .map(|block| (block.block_key.clone(), block))
         .collect();
 
+    let mut seen_keys = BTreeSet::new();
     for block_input in &input.blocks {
         let key = block_input.block_key.trim();
         if key.is_empty() {
             return Err(CmsError::Validation("Block key cannot be empty.".into()));
         }
-        if block_input.label.trim().is_empty() {
+        if !seen_keys.insert(key) {
+            return Err(CmsError::Validation(format!("Block `{key}` appears more than once.")));
+        }
+        if block_input.label().is_empty() {
             return Err(CmsError::Validation(format!("Block `{key}` label cannot be empty.")));
         }
-        if block_input.title.trim().is_empty() {
+        if block_input.title().is_empty() {
             return Err(CmsError::Validation(format!("Block `{key}` title cannot be empty.")));
         }
 
@@ -374,162 +415,153 @@ pub async fn save_page(
             .or_else(|| existing_by_key.get(key).map(|existing| existing.slots.as_slice()))
             .unwrap_or(&[]);
 
-        if let Err(message) = validate_block_slots(key, &block_input.title, &block_input.body, allowed_slots) {
+        if let Err(message) = validate_block_slots(key, block_input.title(), &block_input.body(), allowed_slots) {
             return Err(CmsError::Validation(message));
         }
     }
 
     let page_id = editable.page.id;
     let next_position_base = editable.blocks.iter().map(|b| b.position).max().unwrap_or(-1) + 1;
-    let mut next_new_position = next_position_base;
+    let requested_title = requested_override(input.page_title);
+    let requested_summary = requested_override(input.page_summary);
+    let note = normalize_optional(input.note);
+    let publish = input.publish;
+    let blocks = input.blocks;
+    let page = editable.page;
 
-    for block_input in input.blocks {
-        let key = block_input.block_key.trim().to_string();
-        let label = block_input.label.trim().to_string();
-        let title = block_input.title.trim().to_string();
-        let body = block_input.body.replace("\r\n", "\n").trim().to_string();
+    db::transaction(async |_| {
+        let mut next_new_position = next_position_base;
 
-        if let Some(mut existing) = existing_by_key.get(&key).cloned() {
-            let position = block_input.position.unwrap_or(existing.position);
-            let slots = block_input.slots.unwrap_or_else(|| existing.slots.0.clone());
+        for block_input in blocks.iter().cloned() {
+            let key = block_input.block_key.trim().to_string();
+            let label = block_input.label().to_string();
+            let title = block_input.title().to_string();
+            let body = block_input.body();
 
-            if input.publish {
-                update!(existing {
-                    position: position,
-                    label: label,
-                    title: title,
-                    body: body,
-                    draft_label: None::<String>,
-                    draft_title: None::<String>,
-                    draft_body: None::<String>,
-                    slots: Json(slots),
-                    has_draft: false,
-                })
-                .await?;
+            if let Some(mut existing) = existing_by_key.get(&key).cloned() {
+                let position = block_input.position.unwrap_or(existing.position);
+                let slots = block_input.slots.unwrap_or_else(|| existing.slots.0.clone());
+
+                if publish {
+                    update!(existing {
+                        position: position,
+                        label: label,
+                        title: title,
+                        body: body,
+                        draft_label: None::<String>,
+                        draft_title: None::<String>,
+                        draft_body: None::<String>,
+                        slots: Json(slots),
+                        has_draft: false,
+                    })
+                    .await?;
+                } else {
+                    let differs = label != existing.label || title != existing.title || body != existing.body;
+                    update!(existing {
+                        position: position,
+                        draft_label: differs.then_some(label),
+                        draft_title: differs.then_some(title),
+                        draft_body: differs.then_some(body),
+                        slots: Json(slots),
+                        has_draft: differs,
+                    })
+                    .await?;
+                }
             } else {
-                let differs = label != existing.label || title != existing.title || body != existing.body;
-                update!(existing {
-                    position: position,
-                    draft_label: differs.then_some(label),
-                    draft_title: differs.then_some(title),
-                    draft_body: differs.then_some(body),
-                    slots: Json(slots),
-                    has_draft: differs,
-                })
-                .await?;
-            }
-        } else {
-            let position = block_input.position.unwrap_or_else(|| {
-                let pos = next_new_position;
-                next_new_position += 1;
-                pos
-            });
-            let slots = block_input.slots.unwrap_or_default();
+                let position = block_input.position.unwrap_or_else(|| {
+                    let pos = next_new_position;
+                    next_new_position += 1;
+                    pos
+                });
+                let slots = block_input.slots.unwrap_or_default();
 
-            if input.publish {
-                create!(ContentBlock {
-                    concept_page_id: page_id,
-                    block_key: key,
-                    position: position,
-                    label: label,
-                    title: title,
-                    body: body,
-                    draft_label: None::<String>,
-                    draft_title: None::<String>,
-                    draft_body: None::<String>,
-                    slots: Json(slots),
-                    has_draft: false,
-                })
-                .await?;
-            } else {
-                create!(ContentBlock {
-                    concept_page_id: page_id,
-                    block_key: key,
-                    position: position,
-                    label: label.clone(),
-                    title: title.clone(),
-                    body: String::new(),
-                    draft_label: Some(label),
-                    draft_title: Some(title),
-                    draft_body: Some(body),
-                    slots: Json(slots),
-                    has_draft: true,
-                })
-                .await?;
-            }
-        }
-    }
-
-    let page_title = normalize_optional(input.page_title);
-    let page_summary = normalize_optional(input.page_summary);
-
-    let updated_blocks = ContentBlock::query()
-        .filter(ContentBlock::concept_page_id.eq(page_id))
-        .order_by(ContentBlock::position.asc())
-        .get()
-        .await?;
-
-    let mut page = editable.page;
-    if input.publish {
-        // Also promote any untouched blocks that still had pending drafts.
-        for mut block in updated_blocks {
-            if block.has_draft {
-                let label = block.draft_label.clone().unwrap_or_else(|| block.label.clone());
-                let title = block.draft_title.clone().unwrap_or_else(|| block.title.clone());
-                let body = block.draft_body.clone().unwrap_or_else(|| block.body.clone());
-                update!(block {
-                    label: label,
-                    title: title,
-                    body: body,
-                    draft_label: None::<String>,
-                    draft_title: None::<String>,
-                    draft_body: None::<String>,
-                    has_draft: false,
-                })
-                .await?;
+                if publish {
+                    create!(ContentBlock {
+                        concept_page_id: page_id,
+                        block_key: key,
+                        position: position,
+                        label: label,
+                        title: title,
+                        body: body,
+                        draft_label: None::<String>,
+                        draft_title: None::<String>,
+                        draft_body: None::<String>,
+                        slots: Json(slots),
+                        has_draft: false,
+                    })
+                    .await?;
+                } else {
+                    create!(ContentBlock {
+                        concept_page_id: page_id,
+                        block_key: key,
+                        position: position,
+                        label: label.clone(),
+                        title: title.clone(),
+                        body: String::new(),
+                        draft_label: Some(label),
+                        draft_title: Some(title),
+                        draft_body: Some(body),
+                        slots: Json(slots),
+                        has_draft: true,
+                    })
+                    .await?;
+                }
             }
         }
 
-        let live_title = page_title.or_else(|| page.draft_title.clone()).or(page.title.clone());
-        let live_summary = page_summary
-            .or_else(|| page.draft_summary.clone())
-            .or(page.summary.clone());
+        let updated_blocks = ContentBlock::query()
+            .filter(ContentBlock::concept_page_id.eq(page_id))
+            .order_by(ContentBlock::position.asc())
+            .get()
+            .await?;
 
-        update!(page {
-            title: live_title,
-            summary: live_summary,
-            draft_title: None::<String>,
-            draft_summary: None::<String>,
-            has_draft: false,
-            published_at: Some(laravel::now()),
-        })
-        .await?;
-    } else {
-        let title_changed = page_title.is_some() && page_title != page.title;
-        let summary_changed = page_summary.is_some() && page_summary != page.summary;
-        let any_block_draft = updated_blocks.iter().any(|block| block.has_draft);
-        let next_draft_title = if title_changed {
-            page_title
+        let mut page = page.clone();
+        if publish {
+            // Also promote any untouched blocks that still had pending drafts.
+            for block in updated_blocks {
+                promote_block_draft(block).await?;
+            }
+
+            let live_title = requested_title
+                .clone()
+                .unwrap_or_else(|| resolve_override(page.draft_title.as_deref(), page.title.as_deref()));
+            let live_summary = requested_summary
+                .clone()
+                .unwrap_or_else(|| resolve_override(page.draft_summary.as_deref(), page.summary.as_deref()));
+
+            update!(page {
+                title: live_title,
+                summary: live_summary,
+                draft_title: None::<String>,
+                draft_summary: None::<String>,
+                has_draft: false,
+                published_at: Some(laravel::now()),
+            })
+            .await?;
         } else {
-            page.draft_title.clone()
-        };
-        let next_draft_summary = if summary_changed {
-            page_summary
-        } else {
-            page.draft_summary.clone()
-        };
-        let has_draft = any_block_draft || next_draft_title.is_some() || next_draft_summary.is_some();
+            let draft_title =
+                next_override_draft(requested_title.clone(), page.draft_title.clone(), page.title.as_ref());
+            let draft_summary = next_override_draft(
+                requested_summary.clone(),
+                page.draft_summary.clone(),
+                page.summary.as_ref(),
+            );
+            let has_draft =
+                updated_blocks.iter().any(|block| block.has_draft) || draft_title.is_some() || draft_summary.is_some();
 
-        update!(page {
-            draft_title: next_draft_title,
-            draft_summary: next_draft_summary,
-            has_draft: has_draft,
-        })
-        .await?;
-    }
+            update!(page {
+                draft_title: draft_title,
+                draft_summary: draft_summary,
+                has_draft: has_draft,
+            })
+            .await?;
+        }
 
-    let action = if input.publish { "publish" } else { "save_draft" };
-    record_revision(page_id, action, source, normalize_optional(input.note), !input.publish).await?;
+        record_revision(page_id, action, source, note.clone(), !publish).await?;
+
+        Ok(())
+    })
+    .await?;
 
     Ok(load_editable_page(concept_slug, page_slug).await?)
 }
@@ -546,40 +578,32 @@ pub async fn publish_page(
     };
 
     let page_id = editable.page.id;
+    let note = normalize_optional(note);
 
-    for mut block in editable.blocks {
-        if block.has_draft {
-            let label = block.draft_label.clone().unwrap_or_else(|| block.label.clone());
-            let title = block.draft_title.clone().unwrap_or_else(|| block.title.clone());
-            let body = block.draft_body.clone().unwrap_or_else(|| block.body.clone());
-            update!(block {
-                label: label,
-                title: title,
-                body: body,
-                draft_label: None::<String>,
-                draft_title: None::<String>,
-                draft_body: None::<String>,
-                has_draft: false,
-            })
-            .await?;
+    db::transaction(async |_| {
+        for block in editable.blocks.iter().cloned() {
+            promote_block_draft(block).await?;
         }
-    }
 
-    let mut page = editable.page;
-    let next_title = page.draft_title.clone().or(page.title.clone());
-    let next_summary = page.draft_summary.clone().or(page.summary.clone());
+        let mut page = editable.page.clone();
+        let next_title = resolve_override(page.draft_title.as_deref(), page.title.as_deref());
+        let next_summary = resolve_override(page.draft_summary.as_deref(), page.summary.as_deref());
 
-    update!(page {
-        title: next_title,
-        summary: next_summary,
-        draft_title: None::<String>,
-        draft_summary: None::<String>,
-        has_draft: false,
-        published_at: Some(laravel::now()),
+        update!(page {
+            title: next_title,
+            summary: next_summary,
+            draft_title: None::<String>,
+            draft_summary: None::<String>,
+            has_draft: false,
+            published_at: Some(laravel::now()),
+        })
+        .await?;
+
+        record_revision(page_id, "publish", source, note.clone(), false).await?;
+
+        Ok(())
     })
     .await?;
-
-    record_revision(page_id, "publish", source, normalize_optional(note), false).await?;
 
     load_editable_page(concept_slug, page_slug).await
 }
@@ -596,28 +620,34 @@ pub async fn discard_draft(
     };
 
     let page_id = editable.page.id;
+    let note = normalize_optional(note);
 
-    for mut block in editable.blocks {
-        if block.has_draft {
-            update!(block {
-                draft_label: None::<String>,
-                draft_title: None::<String>,
-                draft_body: None::<String>,
-                has_draft: false,
-            })
-            .await?;
+    db::transaction(async |_| {
+        for mut block in editable.blocks.iter().cloned() {
+            if block.has_draft {
+                update!(block {
+                    draft_label: None::<String>,
+                    draft_title: None::<String>,
+                    draft_body: None::<String>,
+                    has_draft: false,
+                })
+                .await?;
+            }
         }
-    }
 
-    let mut page = editable.page;
-    update!(page {
-        draft_title: None::<String>,
-        draft_summary: None::<String>,
-        has_draft: false,
+        let mut page = editable.page.clone();
+        update!(page {
+            draft_title: None::<String>,
+            draft_summary: None::<String>,
+            has_draft: false,
+        })
+        .await?;
+
+        record_revision(page_id, "discard_draft", source, note.clone(), false).await?;
+
+        Ok(())
     })
     .await?;
-
-    record_revision(page_id, "discard_draft", source, normalize_optional(note), false).await?;
 
     load_editable_page(concept_slug, page_slug).await
 }
@@ -650,39 +680,30 @@ pub async fn restore_revision(
         .map(|block| BlockInput {
             block_key: block.block_key,
             position: Some(block.position),
-            label: block.label,
-            title: block.title,
-            body: block.body,
+            label: Some(block.label),
+            title: Some(block.title),
+            body: Some(block.body),
             slots: None,
         })
         .collect();
 
     let restore_note = normalize_optional(note).or_else(|| Some(format!("Restored revision #{revision_id}")));
-    let saved = save_page(
+
+    // The snapshot is the page's whole state, so an override it lacks is cleared rather than kept.
+    write_page(
         concept_slug,
         page_slug,
         PageUpdateInput {
-            page_title: snapshot.page_title,
-            page_summary: snapshot.page_summary,
+            page_title: Some(snapshot.page_title.unwrap_or_default()),
+            page_summary: Some(snapshot.page_summary.unwrap_or_default()),
             blocks,
-            note: restore_note.clone(),
+            note: restore_note,
             publish,
         },
         source,
+        "restore",
     )
-    .await?;
-
-    if let Some(ref updated) = saved {
-        // Re-tag the just-recorded revision action as `restore` for clarity in the timeline.
-        if let Some(mut latest) = updated.revisions.first().cloned() {
-            update!(latest {
-                action: "restore".to_string(),
-            })
-            .await?;
-        }
-    }
-
-    Ok(load_editable_page(concept_slug, page_slug).await?)
+    .await
 }
 
 /// Searches across series titles/summaries and all published + draft content blocks.
@@ -781,12 +802,12 @@ async fn record_revision(
         concept_summary: concept.summary,
         concept_tags: concept.tags.0,
         page_title: if include_draft {
-            page.draft_title.or(page.title)
+            resolve_override(page.draft_title.as_deref(), page.title.as_deref())
         } else {
             page.title
         },
         page_summary: if include_draft {
-            page.draft_summary.or(page.summary)
+            resolve_override(page.draft_summary.as_deref(), page.summary.as_deref())
         } else {
             page.summary
         },
@@ -810,6 +831,56 @@ async fn record_revision(
         snapshot: snapshot,
     })
     .await
+}
+
+/// Copies a block's pending draft into its published fields.
+async fn promote_block_draft(mut block: ContentBlock) -> laravel::Result<()> {
+    if !block.has_draft {
+        return Ok(());
+    }
+
+    let label = block.draft_label.clone().unwrap_or_else(|| block.label.clone());
+    let title = block.draft_title.clone().unwrap_or_else(|| block.title.clone());
+    let body = block.draft_body.clone().unwrap_or_else(|| block.body.clone());
+    update!(block {
+        label: label,
+        title: title,
+        body: body,
+        draft_label: None::<String>,
+        draft_title: None::<String>,
+        draft_body: None::<String>,
+        has_draft: false,
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// The value a page override field shows once its draft applies. A draft of `""` clears the published override.
+fn resolve_override(draft: Option<&str>, published: Option<&str>) -> Option<String> {
+    match draft {
+        Some("") => None,
+        Some(text) => Some(text.to_string()),
+        None => published.map(str::to_string),
+    }
+}
+
+/// Reads an override field from an edit request: `None` leaves it unchanged, `Some(None)` clears it.
+fn requested_override(value: Option<String>) -> Option<Option<String>> {
+    value.map(|text| normalize_optional(Some(text)))
+}
+
+/// The draft to store for an override field. It is `None` when the request matches what is published.
+fn next_override_draft(
+    requested: Option<Option<String>>,
+    current_draft: Option<String>,
+    published: Option<&String>,
+) -> Option<String> {
+    match requested {
+        None => current_draft,
+        Some(desired) if desired.as_ref() == published => None,
+        Some(desired) => Some(desired.unwrap_or_default()),
+    }
 }
 
 fn normalize_optional(value: Option<String>) -> Option<String> {

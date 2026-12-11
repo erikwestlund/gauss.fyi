@@ -1,4 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
+import { useState } from 'react';
 
 import { formatSlugLabel } from '@/components/site/ConceptCard';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -33,8 +34,15 @@ interface FlashProps {
 export default function AdminIndex({ series }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
+    const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+
     const toggleVisibility = (slug: string, visible: boolean) => {
-        router.post(`/admin/concepts/${slug}/visibility`, { visible }, { preserveScroll: true });
+        setPendingSlug(slug);
+        router.post(
+            `/admin/concepts/${slug}/visibility`,
+            { visible },
+            { preserveScroll: true, onFinish: () => setPendingSlug(null) },
+        );
     };
 
     const signOut = () => {
@@ -60,7 +68,10 @@ export default function AdminIndex({ series }: Props) {
                 </div>
 
                 {status && (
-                    <p className="rounded-2xl border border-series-2/40 bg-series-2/10 px-4 py-2.5 text-sm text-ink">
+                    <p
+                        role="status"
+                        className="rounded-2xl border border-series-2/40 bg-series-2/10 px-4 py-2.5 text-sm text-ink"
+                    >
                         {status}
                     </p>
                 )}
@@ -113,9 +124,14 @@ export default function AdminIndex({ series }: Props) {
                                 <button
                                     type="button"
                                     onClick={() => toggleVisibility(concept.slug, !visible_in_production)}
+                                    disabled={pendingSlug !== null}
                                     className="btn text-xs"
                                 >
-                                    {visible_in_production ? 'Hide series' : 'Show series'}
+                                    {pendingSlug === concept.slug
+                                        ? 'Updating…'
+                                        : visible_in_production
+                                          ? 'Hide series'
+                                          : 'Show series'}
                                 </button>
                             </div>
 

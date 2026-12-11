@@ -2,6 +2,7 @@ use laravel::feature;
 use laravel::head::{self, Head, Robots};
 use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
+use laravel::validation::Sometimes;
 use serde::Deserialize;
 
 use crate::cms::{self, BlockInput, CmsError, PageUpdateInput, SeriesUpdateInput};
@@ -28,8 +29,9 @@ pub struct ConceptRouteParams {
 #[laravel::input]
 #[validate(anyone)]
 pub struct UpdatePageForm {
-    pub page_title: Option<String>,
-    pub page_summary: Option<String>,
+    /// Left out keeps the override; sent blank clears it.
+    pub page_title: Sometimes<Option<String>>,
+    pub page_summary: Sometimes<Option<String>>,
     pub blocks: Vec<BlockInput>,
     pub note: Option<String>,
     #[serde(default)]
@@ -111,8 +113,8 @@ pub async fn update(
     let url = format!("/admin/concepts/{}/{}", params.concept, params.page);
     let publish = form.publish;
     let input = PageUpdateInput {
-        page_title: form.page_title,
-        page_summary: form.page_summary,
+        page_title: override_request(form.page_title),
+        page_summary: override_request(form.page_summary),
         blocks: form.blocks,
         note: form.note,
         publish,
@@ -127,6 +129,11 @@ pub async fn update(
         Err(CmsError::Validation(message)) => Ok(Redirect::to(url).with("error", message)),
         Err(CmsError::Framework(error)) => Err(error),
     }
+}
+
+// The CMS reads an empty string as "clear the override", the meaning of a field sent blank.
+fn override_request(field: Sometimes<Option<String>>) -> Option<String> {
+    field.present().map(|value| value.clone().unwrap_or_default())
 }
 
 /// Promotes pending drafts on a page to live published prose.

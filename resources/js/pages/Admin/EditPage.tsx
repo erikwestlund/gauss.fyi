@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { type CSSProperties, useRef, useState } from 'react';
+import { type CSSProperties, useEffect, useRef, useState } from 'react';
 
 import { InlineProse, Prose } from '@/components/concept/Prose';
 import { SiteLayout } from '@/layouts/SiteLayout';
@@ -75,18 +75,27 @@ interface FlashProps {
 
 interface EditableBlock {
     block_key: string;
-    position: number;
     label: string;
     title: string;
     body: string;
     slots: string[];
-    has_draft: boolean;
+    saved_label: string;
+    saved_title: string;
+    saved_body: string;
     published_label: string;
     published_title: string;
     published_body: string;
 }
 
 type ViewMode = 'write' | 'split' | 'preview';
+type Pending = 'draft' | 'publish' | 'discard' | 'series' | 'restore' | 'visibility' | null;
+
+const ACTION_LABELS: Record<string, string> = {
+    save_draft: 'Draft saved',
+    publish: 'Published',
+    discard_draft: 'Draft discarded',
+    restore: 'Restored',
+};
 
 const estimateRows = (text: string, charsPerLine = 54) =>
     Math.max(
@@ -96,6 +105,37 @@ const estimateRows = (text: string, charsPerLine = 54) =>
 
 const AUTO_GROW_STYLE = { fieldSizing: 'content' } as CSSProperties;
 
+// A page override's draft of "" means the draft clears the published override.
+const overrideText = (draft: string | null, published: string | null) => draft ?? published ?? '';
+
+const toEditableBlocks = (records: ContentBlockRecord[]): EditableBlock[] =>
+    records.map((block) => {
+        const label = block.draft_label ?? block.label;
+        const title = block.draft_title ?? block.title;
+        const body = block.draft_body ?? block.body;
+        return {
+            block_key: block.block_key,
+            label,
+            title,
+            body,
+            slots: block.slots,
+            saved_label: label,
+            saved_title: title,
+            saved_body: body,
+            published_label: block.label,
+            published_title: block.title,
+            published_body: block.body,
+        };
+    });
+
+const isUnsaved = (block: EditableBlock) =>
+    block.label !== block.saved_label || block.title !== block.saved_title || block.body !== block.saved_body;
+
+const differsFromPublished = (block: EditableBlock) =>
+    block.label !== block.published_label ||
+    block.title !== block.published_title ||
+    block.body !== block.published_body;
+
 export default function AdminEditPage({ concept, visibleInProduction, page, blocks: initialBlocks, revisions }: Props) {
     const { status, error } = usePage().props as FlashProps;
 
@@ -103,33 +143,70 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
     const [showMetadata, setShowMetadata] = useState(false);
     const [showRevisions, setShowRevisions] = useState(false);
     const [expandedRevision, setExpandedRevision] = useState<number | null>(null);
-    const [saving, setSaving] = useState(false);
+    const [pending, setPending] = useState<Pending>(null);
+    const [requestError, setRequestError] = useState<string | null>(null);
 
-    // Series-level metadata state.
     const [seriesTitle, setSeriesTitle] = useState(concept.title);
     const [seriesSummary, setSeriesSummary] = useState(concept.summary);
     const [seriesTags, setSeriesTags] = useState(concept.tags.join(', '));
 
-    // Page-level overrides & blocks state (initialized from draft when present, otherwise published).
-    const [pageTitle, setPageTitle] = useState(page.draft_title ?? page.title ?? '');
-    const [pageSummary, setPageSummary] = useState(page.draft_summary ?? page.summary ?? '');
+    const savedPageTitle = overrideText(page.draft_title, page.title);
+    const savedPageSummary = overrideText(page.draft_summary, page.summary);
+    const [pageTitle, setPageTitle] = useState(savedPageTitle);
+    const [pageSummary, setPageSummary] = useState(savedPageSummary);
     const [note, setNote] = useState('');
-    const [blocks, setBlocks] = useState<EditableBlock[]>(() =>
-        initialBlocks.map((block) => ({
-            block_key: block.block_key,
-            position: block.position,
-            label: block.draft_label ?? block.label,
-            title: block.draft_title ?? block.title,
-            body: block.draft_body ?? block.body,
-            slots: block.slots,
-            has_draft: block.has_draft,
-            published_label: block.label,
-            published_title: block.title,
-            published_body: block.body,
-        })),
-    );
+    const [blocks, setBlocks] = useState<EditableBlock[]>(() => toEditableBlocks(initialBlocks));
+
+    // Inertia keeps this component mounted across saves, discards, and restores, so the
+    // form is reset whenever the server sends different content rather than only on mount.
+    const pageSnapshot = JSON.stringify([
+        page.id,
+        page.title,
+        page.summary,
+        page.draft_title,
+        page.draft_summary,
+        initialBlocks,
+    ]);
+    const [syncedPage, setSyncedPage] = useState(pageSnapshot);
+    if (syncedPage !== pageSnapshot) {
+        setSyncedPage(pageSnapshot);
+        setBlocks(toEditableBlocks(initialBlocks));
+        setPageTitle(savedPageTitle);
+        setPageSummary(savedPageSummary);
+    }
+
+    const seriesSnapshot = JSON.stringify([concept.title, concept.summary, concept.tags]);
+    const [syncedSeries, setSyncedSeries] = useState(seriesSnapshot);
+    if (syncedSeries !== seriesSnapshot) {
+        setSyncedSeries(seriesSnapshot);
+        setSeriesTitle(concept.title);
+        setSeriesSummary(concept.summary);
+        setSeriesTags(concept.tags.join(', '));
+    }
 
     const textareaRefs = useRef<Record<string, HTMLTextAreaElement | null>>({});
+
+    const pageDirty = pageTitle !== savedPageTitle || pageSummary !== savedPageSummary || blocks.some(isUnsaved);
+    const seriesDirty =
+        seriesTitle !== concept.title || seriesSummary !== concept.summary || seriesTags !== concept.tags.join(', ');
+    const dirty = pageDirty || seriesDirty;
+    const busy = pending !== null;
+
+    useEffect(() => {
+        if (!dirty) return;
+
+        const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+        window.addEventListener('beforeunload', warnBeforeUnload);
+        const stopGuard = router.on('before', (event) => {
+            if (event.detail.visit.method !== 'get') return;
+            return window.confirm('You have unsaved edits. Leave this page and lose them?');
+        });
+
+        return () => {
+            window.removeEventListener('beforeunload', warnBeforeUnload);
+            stopGuard();
+        };
+    }, [dirty]);
 
     const updateBlock = (key: string, patch: Partial<EditableBlock>) => {
         setBlocks((current) => current.map((item) => (item.block_key === key ? { ...item, ...patch } : item)));
@@ -157,33 +234,25 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         });
     };
 
-    const addBlock = () => {
-        const nextIndex = blocks.length + 1;
-        const blockKey = `step-${nextIndex}`;
-        setBlocks((current) => [
-            ...current,
-            {
-                block_key: blockKey,
-                position: current.length,
-                label: `Step ${nextIndex}`,
-                title: `Step ${nextIndex} heading`,
-                body: '',
-                slots: [],
-                has_draft: true,
-                published_label: '',
-                published_title: '',
-                published_body: '',
-            },
-        ]);
+    // Shared by every save: shows validation errors here, since a failed request
+    // otherwise leaves the form looking as though nothing happened.
+    const visit = (action: Exclude<Pending, null>) => {
+        setPending(action);
+        setRequestError(null);
+        return {
+            preserveScroll: true,
+            onError: (errors: Record<string, string>) =>
+                setRequestError(Object.values(errors).join(' ') || 'The server rejected the change.'),
+            onFinish: () => setPending(null),
+        };
     };
 
     const submitPage = (publish: boolean) => {
-        setSaving(true);
         router.put(
             `/admin/concepts/${concept.slug}/${page.slug}`,
             {
-                page_title: pageTitle || null,
-                page_summary: pageSummary || null,
+                page_title: pageTitle,
+                page_summary: pageSummary,
                 note: note || null,
                 publish,
                 blocks: blocks.map((block, index) => ({
@@ -195,31 +264,28 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     slots: block.slots,
                 })),
             },
-            {
-                preserveScroll: true,
-                onFinish: () => {
-                    setSaving(false);
-                    setNote('');
-                },
-            },
+            { ...visit(publish ? 'publish' : 'draft'), onSuccess: () => setNote('') },
         );
     };
 
     const discardDraft = () => {
-        if (!window.confirm('Discard all unpublished draft edits on this page?')) return;
-        setSaving(true);
+        if (!page.has_draft) {
+            if (!window.confirm('Discard your unsaved edits on this page?')) return;
+            setBlocks(toEditableBlocks(initialBlocks));
+            setPageTitle(savedPageTitle);
+            setPageSummary(savedPageSummary);
+            return;
+        }
+
+        if (!window.confirm('Discard the saved draft and any unsaved edits on this page?')) return;
         router.post(
             `/admin/concepts/${concept.slug}/${page.slug}/discard`,
             { note: note || null },
-            {
-                preserveScroll: true,
-                onFinish: () => setSaving(false),
-            },
+            { ...visit('discard'), onSuccess: () => setNote('') },
         );
     };
 
     const saveSeriesMetadata = () => {
-        setSaving(true);
         router.put(
             `/admin/concepts/${concept.slug}`,
             {
@@ -230,22 +296,16 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     .map((tag) => tag.trim())
                     .filter(Boolean),
             },
-            {
-                preserveScroll: true,
-                onFinish: () => setSaving(false),
-            },
+            visit('series'),
         );
     };
 
-    const restoreRevision = (revisionId: number, publish: boolean) => {
-        setSaving(true);
+    const restoreRevision = (revisionId: number) => {
+        if (pageDirty && !window.confirm('Restoring replaces your unsaved edits on this page. Continue?')) return;
         router.post(
             `/admin/concepts/${concept.slug}/${page.slug}/revisions/${revisionId}/restore`,
-            { publish, note: null },
-            {
-                preserveScroll: true,
-                onFinish: () => setSaving(false),
-            },
+            { publish: false, note: null },
+            visit('restore'),
         );
     };
 
@@ -253,13 +313,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
         router.post(
             `/admin/concepts/${concept.slug}/visibility`,
             { visible: !visibleInProduction },
-            { preserveScroll: true },
+            visit('visibility'),
         );
     };
 
-    const anyUnsavedChanges = blocks.some(
-        (b) => b.label !== b.published_label || b.title !== b.published_title || b.body !== b.published_body,
-    );
+    const anyDraftOrUnsaved = page.has_draft || pageDirty;
 
     return (
         <SiteLayout>
@@ -271,10 +329,14 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             Admin
                         </Link>
                         <span className="text-ink-3">/</span>
-                        <span className="font-semibold text-ink">{concept.title}</span>
+                        <h1 className="text-sm font-semibold text-ink">{concept.title}</h1>
                         <span className="text-ink-3">/</span>
                         <span className="font-mono text-xs text-ink-2">{page.label}</span>
-                        {page.has_draft ? (
+                        {pageDirty ? (
+                            <span className="rounded-full bg-series-3/15 px-2.5 py-0.5 font-mono text-[11px] text-ink">
+                                Unsaved edits
+                            </span>
+                        ) : page.has_draft ? (
                             <span className="rounded-full bg-series-4/20 px-2.5 py-0.5 font-mono text-[11px] text-ink">
                                 Unpublished draft
                             </span>
@@ -283,14 +345,24 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 Published
                             </span>
                         )}
+                        {!visibleInProduction && (
+                            <span className="rounded-full bg-paper-2 px-2.5 py-0.5 font-mono text-[11px] text-ink-3">
+                                Series hidden
+                            </span>
+                        )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
-                        <div className="flex rounded-xl border border-rule bg-paper-2 p-0.5 font-mono text-xs">
+                        <div
+                            role="group"
+                            aria-label="Editor layout"
+                            className="flex rounded-xl border border-rule bg-paper-2 p-0.5 font-mono text-xs"
+                        >
                             {(['write', 'split', 'preview'] as ViewMode[]).map((mode) => (
                                 <button
                                     key={mode}
                                     type="button"
+                                    aria-pressed={viewMode === mode}
                                     onClick={() => setViewMode(mode)}
                                     className={`rounded-lg px-2.5 py-1 capitalize ${
                                         viewMode === mode
@@ -307,44 +379,63 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             href={`/concepts/${concept.slug}/${page.slug}?draft=1`}
                             target="_blank"
                             rel="noreferrer"
+                            title={
+                                pageDirty ? 'Opens the last saved draft. Save to include your latest edits.' : undefined
+                            }
                             className="btn text-xs"
                         >
                             Preview draft
                         </a>
 
-                        <button type="button" onClick={() => setShowRevisions((open) => !open)} className="btn text-xs">
+                        <button
+                            type="button"
+                            aria-expanded={showRevisions}
+                            onClick={() => setShowRevisions((open) => !open)}
+                            className="btn text-xs"
+                        >
                             Revisions ({revisions.length})
                         </button>
 
-                        {page.has_draft && (
-                            <button type="button" onClick={discardDraft} disabled={saving} className="btn text-xs">
-                                Discard draft
+                        {anyDraftOrUnsaved && (
+                            <button type="button" onClick={discardDraft} disabled={busy} className="btn text-xs">
+                                {pending === 'discard'
+                                    ? 'Discarding…'
+                                    : page.has_draft
+                                      ? 'Discard draft'
+                                      : 'Discard edits'}
                             </button>
                         )}
 
-                        <button
-                            type="button"
-                            onClick={() => submitPage(false)}
-                            disabled={saving}
-                            className="btn text-xs"
-                        >
-                            {saving ? 'Saving…' : 'Save draft'}
+                        <button type="button" onClick={() => submitPage(false)} disabled={busy} className="btn text-xs">
+                            {pending === 'draft' ? 'Saving…' : 'Save draft'}
                         </button>
 
                         <button
                             type="button"
                             onClick={() => submitPage(true)}
-                            disabled={saving}
+                            disabled={busy}
                             className="btn btn-primary text-xs"
                         >
-                            {saving ? 'Publishing…' : 'Publish'}
+                            {pending === 'publish' ? 'Publishing…' : 'Publish'}
                         </button>
                     </div>
                 </div>
 
                 {status && (
-                    <p className="rounded-2xl border border-series-2/40 bg-series-2/10 px-4 py-2.5 text-sm text-ink">
+                    <p
+                        role="status"
+                        className="rounded-2xl border border-series-2/40 bg-series-2/10 px-4 py-2.5 text-sm text-ink"
+                    >
                         {status}
+                    </p>
+                )}
+
+                {requestError && (
+                    <p
+                        role="alert"
+                        className="rounded-2xl border border-series-3/50 bg-series-3/10 px-4 py-2.5 text-sm text-ink"
+                    >
+                        {requestError}
                     </p>
                 )}
 
@@ -369,21 +460,54 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             className="w-full rounded-lg border border-rule bg-paper-2 px-3 py-1.5 text-sm text-ink outline-none focus:border-ink"
                         />
                     </label>
-                    <button type="button" onClick={() => setShowMetadata((open) => !open)} className="btn text-xs">
-                        {showMetadata ? 'Hide series & page settings' : 'Series & page settings'}
+                    <button
+                        type="button"
+                        aria-expanded={showMetadata}
+                        aria-controls="series-settings"
+                        onClick={() => setShowMetadata((open) => !open)}
+                        className="btn text-xs"
+                    >
+                        {showMetadata ? 'Close series & page settings' : 'Series & page settings'}
                     </button>
                 </div>
 
                 {/* Collapsible Series + Page Metadata */}
                 {showMetadata && (
-                    <section className="grid gap-6 rounded-3xl border border-rule bg-card p-6 lg:grid-cols-2">
+                    <section
+                        id="series-settings"
+                        className="grid gap-6 rounded-3xl border border-rule bg-card p-6 lg:grid-cols-2"
+                    >
                         <div className="flex flex-col gap-4">
-                            <div className="flex items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
                                 <h2 className="text-base font-bold text-ink">Series metadata</h2>
-                                <button type="button" onClick={toggleVisibility} className="btn text-xs">
-                                    {visibleInProduction ? 'Visible (click to hide)' : 'Hidden (click to show)'}
-                                </button>
+                                <div className="flex items-center gap-2">
+                                    <span
+                                        className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] ${
+                                            visibleInProduction
+                                                ? 'bg-series-2/15 text-series-2'
+                                                : 'bg-paper-2 text-ink-3'
+                                        }`}
+                                    >
+                                        {visibleInProduction ? 'Visible' : 'Hidden'}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={toggleVisibility}
+                                        disabled={busy}
+                                        className="btn text-xs"
+                                    >
+                                        {pending === 'visibility'
+                                            ? 'Updating…'
+                                            : visibleInProduction
+                                              ? 'Hide series'
+                                              : 'Show series'}
+                                    </button>
+                                </div>
                             </div>
+                            <p className="-mt-2 text-xs text-ink-3">
+                                Hidden series return 404 to readers and drop out of the menu, home page, tags, and
+                                sitemap. Editors can still preview them.
+                            </p>
 
                             <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
                                 Series title
@@ -399,9 +523,10 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 Series summary
                                 <textarea
                                     rows={3}
+                                    style={AUTO_GROW_STYLE}
                                     value={seriesSummary}
                                     onChange={(e) => setSeriesSummary(e.target.value)}
-                                    className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+                                    className="min-h-20 rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
                                 />
                             </label>
 
@@ -415,15 +540,18 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 />
                             </label>
 
-                            <div>
+                            <div className="flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
                                     onClick={saveSeriesMetadata}
-                                    disabled={saving}
+                                    disabled={busy || !seriesDirty}
                                     className="btn text-xs"
                                 >
-                                    Save series metadata
+                                    {pending === 'series' ? 'Saving…' : 'Save series metadata'}
                                 </button>
+                                <span className="text-xs text-ink-3">
+                                    {seriesDirty ? 'Unsaved series edits.' : 'Series metadata goes live on save.'}
+                                </span>
                             </div>
                         </div>
 
@@ -431,8 +559,9 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             <div className="flex flex-col gap-0.5">
                                 <h2 className="text-base font-bold text-ink">Sub-page overrides</h2>
                                 <p className="text-xs text-ink-3">
-                                    Optional heading or intro specific to /{concept.slug}/{page.slug}. Leave blank to
-                                    use the series title and summary. Saved with draft/publish above.
+                                    Optional heading or intro for /concepts/{concept.slug}/{page.slug}, also used for
+                                    its search and sharing title and description. Leave blank to use the series title
+                                    and summary. Saved with Save draft and Publish above.
                                 </p>
                             </div>
 
@@ -451,10 +580,11 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                 Page intro override
                                 <textarea
                                     rows={3}
+                                    style={AUTO_GROW_STYLE}
                                     value={pageSummary}
                                     onChange={(e) => setPageSummary(e.target.value)}
                                     placeholder={concept.summary}
-                                    className="rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
+                                    className="min-h-20 rounded-xl border border-rule bg-paper-2 px-3 py-2 text-sm text-ink outline-none focus:border-ink"
                                 />
                             </label>
                         </div>
@@ -477,8 +607,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
                         {revisions.length === 0 ? (
                             <p className="text-sm text-ink-3">
-                                No revisions recorded yet. Saving a draft or publishing creates a snapshot
-                                automatically.
+                                No revisions yet. Saving a draft or publishing records a snapshot automatically.
                             </p>
                         ) : (
                             <ol className="flex flex-col gap-2">
@@ -493,7 +622,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                                 <div className="flex flex-wrap items-center gap-2 text-xs">
                                                     <span className="font-mono font-semibold text-ink">#{rev.id}</span>
                                                     <span className="rounded-full bg-card px-2 py-0.5 font-mono text-[11px] text-ink-2">
-                                                        {rev.action}
+                                                        {ACTION_LABELS[rev.action] ?? rev.action}
                                                     </span>
                                                     <span className="rounded-full border border-rule px-2 py-0.5 font-mono text-[11px] text-ink-3">
                                                         {rev.source}
@@ -507,6 +636,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                                 <div className="flex items-center gap-2">
                                                     <button
                                                         type="button"
+                                                        aria-expanded={open}
                                                         onClick={() => setExpandedRevision(open ? null : rev.id)}
                                                         className="text-xs text-ink-2 underline underline-offset-4 hover:text-ink"
                                                     >
@@ -514,8 +644,8 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                                     </button>
                                                     <button
                                                         type="button"
-                                                        disabled={saving}
-                                                        onClick={() => restoreRevision(rev.id, false)}
+                                                        disabled={busy}
+                                                        onClick={() => restoreRevision(rev.id)}
                                                         className="btn text-xs"
                                                     >
                                                         Restore to draft
@@ -525,6 +655,23 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
 
                                             {open && (
                                                 <div className="mt-1 flex flex-col gap-2 border-t border-rule pt-2 text-xs text-ink-2">
+                                                    {(rev.snapshot.page_title || rev.snapshot.page_summary) && (
+                                                        <div className="rounded-xl bg-card p-2.5">
+                                                            <div className="font-mono text-[11px] text-ink-3">
+                                                                Page overrides
+                                                            </div>
+                                                            {rev.snapshot.page_title && (
+                                                                <div className="font-semibold text-ink">
+                                                                    {rev.snapshot.page_title}
+                                                                </div>
+                                                            )}
+                                                            {rev.snapshot.page_summary && (
+                                                                <p className="mt-1 text-ink-2">
+                                                                    {rev.snapshot.page_summary}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                     {rev.snapshot.blocks.map((block) => (
                                                         <div key={block.block_key} className="rounded-xl bg-card p-2.5">
                                                             <div className="font-mono text-[11px] text-ink-3">
@@ -571,19 +718,14 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                     {blocks.length === 0 && (
                         <div className="rounded-3xl border border-dashed border-rule bg-card p-8 text-center">
                             <p className="text-sm text-ink-2">
-                                No database text blocks are seeded for this sub-page yet. Add blocks below (using keys
-                                like <code className="font-mono text-xs text-ink">step-1</code>,{' '}
-                                <code className="font-mono text-xs text-ink">step-2</code>) to override the page's copy
-                                live from Postgres.
+                                This sub-page has no editable text blocks yet. Its steps use the text written in code.
                             </p>
                         </div>
                     )}
 
                     {blocks.map((block, index) => {
-                        const modified =
-                            block.label !== block.published_label ||
-                            block.title !== block.published_title ||
-                            block.body !== block.published_body;
+                        const unsaved = isUnsaved(block);
+                        const draft = !unsaved && differsFromPublished(block);
 
                         return (
                             <article
@@ -596,9 +738,14 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                                             {index + 1}
                                         </span>
                                         <code className="font-mono text-xs text-ink-3">{block.block_key}</code>
-                                        {modified && (
+                                        {unsaved && (
+                                            <span className="rounded-full bg-series-3/15 px-2 py-0.5 font-mono text-[11px] text-ink">
+                                                Unsaved
+                                            </span>
+                                        )}
+                                        {draft && (
                                             <span className="rounded-full bg-series-4/20 px-2 py-0.5 font-mono text-[11px] text-ink">
-                                                Modified
+                                                Draft
                                             </span>
                                         )}
                                     </div>
@@ -683,32 +830,25 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                 </div>
 
                 {/* Bottom action bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rule bg-card px-4 py-3">
-                    <button type="button" onClick={addBlock} className="btn text-xs">
-                        + Add text block
+                <div className="flex flex-wrap items-center justify-end gap-3 rounded-2xl border border-rule bg-card px-4 py-3">
+                    <span className="font-mono text-xs text-ink-3">
+                        {pageDirty
+                            ? 'Unsaved edits on this page.'
+                            : page.has_draft
+                              ? 'Saved draft not yet published.'
+                              : 'Everything on this page is published.'}
+                    </span>
+                    <button type="button" onClick={() => submitPage(false)} disabled={busy} className="btn text-xs">
+                        {pending === 'draft' ? 'Saving…' : 'Save draft'}
                     </button>
-
-                    <div className="flex items-center gap-2">
-                        {anyUnsavedChanges && (
-                            <span className="font-mono text-xs text-ink-3">Unsaved or draft edits present</span>
-                        )}
-                        <button
-                            type="button"
-                            onClick={() => submitPage(false)}
-                            disabled={saving}
-                            className="btn text-xs"
-                        >
-                            Save draft
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => submitPage(true)}
-                            disabled={saving}
-                            className="btn btn-primary text-xs"
-                        >
-                            Publish all
-                        </button>
-                    </div>
+                    <button
+                        type="button"
+                        onClick={() => submitPage(true)}
+                        disabled={busy}
+                        className="btn btn-primary text-xs"
+                    >
+                        {pending === 'publish' ? 'Publishing…' : 'Publish all'}
+                    </button>
                 </div>
             </div>
         </SiteLayout>

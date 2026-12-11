@@ -364,8 +364,8 @@ fn tool_definitions() -> Value {
                 "properties": {
                     "concept_slug": { "type": "string" },
                     "page_slug": { "type": "string" },
-                    "page_title": { "type": "string" },
-                    "page_summary": { "type": "string" },
+                    "page_title": { "type": "string", "description": "Heading override for this sub-page. Omit to keep it; pass an empty string to clear it and fall back to the series title." },
+                    "page_summary": { "type": "string", "description": "Intro override for this sub-page. Omit to keep it; pass an empty string to clear it and fall back to the series summary." },
                     "note": { "type": "string", "description": "Short summary of what changed for the revision log." },
                     "publish": { "type": "boolean", "description": "Set true to publish immediately instead of saving a draft." },
                     "blocks": {

@@ -411,3 +411,149 @@ async fn every_concept_page_has_valid_seeded_blocks(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test(app = cms_app)]
+async fn page_overrides_can_be_set_and_cleared_and_feed_the_search_tags(app: Application) {
+    let page = "/concepts/logit/log-odds";
+    let editor = "/admin/concepts/logit/log-odds";
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "page_title": "Odds on a log scale",
+            "page_summary": "Why logistic regression is linear in the log-odds.",
+            "publish": true,
+            "blocks": []
+        }))
+        .await
+        .assert_redirect_to(editor);
+
+    app.get(page)
+        .await
+        .assert_inertia()
+        .equals("content.log-odds.title", "Odds on a log scale");
+    app.get(page)
+        .await
+        .assert_head()
+        .title("Odds on a log scale · gauss.fyi")
+        .meta("description", "Why logistic regression is linear in the log-odds.")
+        .meta("og:title", "Odds on a log scale · gauss.fyi");
+
+    // A draft that blanks the heading clears it in the preview but not on the live page.
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(json!({ "page_title": "", "publish": false, "blocks": [] }))
+        .await
+        .assert_redirect_to(editor);
+
+    app.get(page)
+        .await
+        .assert_inertia()
+        .equals("content.log-odds.title", "Odds on a log scale");
+    app.get(format!("{page}?draft=1"))
+        .with_cookies_from(&signed_in)
+        .await
+        .assert_inertia()
+        .equals("content.log-odds.title", Value::Null)
+        .equals(
+            "content.log-odds.summary",
+            "Why logistic regression is linear in the log-odds.",
+        );
+
+    // Publishing the draft clears the heading live; omitting a field leaves it unchanged.
+    app.post(format!("{editor}/publish"))
+        .with_cookies_from(&signed_in)
+        .json(json!({}))
+        .await
+        .assert_redirect_to(editor);
+
+    app.get(page)
+        .await
+        .assert_inertia()
+        .equals("content.log-odds.title", Value::Null)
+        .equals(
+            "content.log-odds.summary",
+            "Why logistic regression is linear in the log-odds.",
+        );
+    app.get(page)
+        .await
+        .assert_head()
+        .title("Log odds: What is a logit? · gauss.fyi");
+}
+
+#[laravel::test(app = cms_app)]
+async fn duplicate_block_keys_are_rejected_without_saving(app: Application) -> laravel::Result<()> {
+    let editor = "/admin/concepts/logit/log-odds";
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+    let block = json!({ "block_key": "step-1", "label": "One", "title": "Same key", "body": "Text." });
+
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(json!({ "publish": false, "blocks": [block.clone(), block] }))
+        .await
+        .assert_redirect_to(editor)
+        .assert_session_present("error");
+
+    let editable = app::cms::load_editable_page("logit", "log-odds").await?.unwrap();
+    assert!(!editable.page.has_draft);
+    assert!(editable.revisions.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn restoring_a_revision_records_one_restore_entry(app: Application) -> laravel::Result<()> {
+    let editor = "/admin/concepts/logit/log-odds";
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(json!({ "page_title": "First heading", "publish": true, "blocks": [] }))
+        .await
+        .assert_redirect_to(editor);
+    let first = app::cms::load_editable_page("logit", "log-odds")
+        .await?
+        .unwrap()
+        .revisions[0]
+        .id;
+
+    app.post(format!("{editor}/revisions/{first}/restore"))
+        .with_cookies_from(&signed_in)
+        .json(json!({ "publish": false }))
+        .await
+        .assert_redirect_to(editor);
+
+    let editable = app::cms::load_editable_page("logit", "log-odds").await?.unwrap();
+    let actions: Vec<&str> = editable.revisions.iter().map(|rev| rev.action.as_str()).collect();
+    assert_eq!(actions, ["restore", "publish"]);
+
+    Ok(())
+}
+
+#[laravel::test(app = cms_app)]
+async fn a_block_saved_with_an_empty_body_falls_back_to_the_pages_own_text(app: Application) -> laravel::Result<()> {
+    let editor = "/admin/concepts/logit/log-odds";
+    let signed_in = app.post("/admin/login").form([("token", TEST_TOKEN)]).await;
+
+    app.put(editor)
+        .with_cookies_from(&signed_in)
+        .json(json!({
+            "publish": true,
+            "blocks": [{ "block_key": "step-1", "label": "Odds", "title": "Kept heading", "body": "" }]
+        }))
+        .await
+        .assert_redirect_to(editor)
+        .assert_session_missing("error");
+
+    let editable = app::cms::load_editable_page("logit", "log-odds").await?.unwrap();
+    let block = editable
+        .blocks
+        .iter()
+        .find(|block| block.block_key == "step-1")
+        .unwrap();
+    assert_eq!(block.title, "Kept heading");
+    assert_eq!(block.body, "");
+
+    Ok(())
+}
