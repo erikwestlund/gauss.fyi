@@ -5,10 +5,11 @@ import { Field } from '@/components/controls/Field';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { CenterMarker } from '@/components/viz/CenterMarker';
+import { SpreadBand } from '@/components/viz/SpreadBand';
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
-import { DeviationChart } from '@/components/viz/DeviationChart';
+import { DeviationChart, squareUnit } from '@/components/viz/DeviationChart';
 import { ShapePad } from '@/components/viz/ShapePad';
 import { type Critter, type CritterId, SIZES, SUBJECTS, type SpreadState, critterOf, fixed, mean } from '@/lib/spread';
 
@@ -33,6 +34,9 @@ export function SpreadWalkthrough({ state, update }: Props) {
     const chosen = Math.min(selected, n - 1);
     // Whether the deviations chart lists critters from smallest to largest.
     const [sortRows, setSortRows] = useState(false);
+    // The variance and standard deviation, dividing by n.
+    const variance = values.reduce((sum, x) => sum + (x - center) ** 2, 0) / n;
+    const sd = Math.sqrt(variance);
     const lineDescription = `${n} ${name} on a number line of ${critter.measure} in ${critter.unit}`;
 
     const maker = (
@@ -308,6 +312,62 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 </div>
             ),
         },
+        {
+            label: 'Standardize',
+            title: 'Standardize',
+            slots: { unit: critter.unit, sd: fixed(sd, places), variance: fixed(variance, places + 1) },
+            body: (
+                <>
+                    <p>
+                        The sum of squares grows with every value we add, so we divide it by <Tex>n</Tex> to get the
+                        average squared deviation. This is the <strong>variance</strong>.
+                    </p>
+                    <p>
+                        The variance is in squared units ({squareUnit(critter.unit)}). Taking its square root puts it
+                        back in the units of the data. The result is the <strong>standard deviation</strong>: the
+                        typical, or standard, distance of a value from the mean.
+                    </p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\text{SD} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}`}
+                    </Tex>
+                    <p>
+                        Many textbooks and statistical programs divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> when
+                        the data are a sample from a larger population. We will come back to why in a later question.
+                    </p>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-8">
+                    <Field heading="One standard deviation either side of the mean">
+                        <CritterLine
+                            critter={critter}
+                            values={values}
+                            onMove={data.move}
+                            headroom={52}
+                            under={(scale) => (
+                                <SpreadBand
+                                    scale={scale}
+                                    center={center}
+                                    spread={sd}
+                                    label={`1 SD = ${fixed(sd, places)} ${critter.unit}`}
+                                />
+                            )}
+                            over={(scale) => (
+                                <CenterMarker
+                                    scale={scale}
+                                    value={center}
+                                    label={`mean ${fixed(center, places)} ${critter.unit}`}
+                                />
+                            )}
+                            description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} and a band one standard deviation, ${fixed(sd, places)} ${critter.unit}, either side of it. Each can be moved with the arrow keys.`}
+                        />
+                    </Field>
+                    <Field heading="From the sum of squares to the standard deviation">
+                        <Derivation lines={standardLines(critter, values, center, places)} />
+                    </Field>
+                </div>
+            ),
+        },
     ];
 
     return (
@@ -418,6 +478,23 @@ function sumOfSquaresLines(critter: Critter, values: number[], center: number, p
         `\\textstyle\\sum_{i=1}^{${n}} d_i^2 &= ${lines[0]}`,
         ...lines.slice(1).map((line) => `&\\quad + ${line}`),
         `&= ${texNumber(total, places)}${texSquareUnit(critter.unit)}`,
+    ];
+}
+
+// The sum of squares, divided by n for the variance, then its square root.
+function standardLines(critter: Critter, values: number[], center: number, places: number): string[] {
+    const n = values.length;
+    const ss = values.reduce((sum, x) => sum + (x - center) ** 2, 0);
+    const variance = ss / n;
+    const squared = texSquareUnit(critter.unit);
+    const unit = `\\text{ ${critter.unit}}`;
+
+    return [
+        `\\text{SS} &= ${texNumber(ss, places)}${squared}`,
+        `\\text{Variance} &= \\frac{\\text{SS}}{n}`,
+        `&= \\frac{${texNumber(ss, places)}}{${n}} = ${texNumber(variance, places + 1)}${squared}`,
+        `\\text{SD} &= \\sqrt{\\text{Variance}}`,
+        `&= \\sqrt{${texNumber(variance, places + 1)}} = ${texNumber(Math.sqrt(variance), places)}${unit}`,
     ];
 }
 
