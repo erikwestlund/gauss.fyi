@@ -174,13 +174,13 @@ function DataFrame({ critter, values }: { critter: Critter; values: number[] }) 
     const value = columnName(critter.measure, critter.unit);
 
     return (
-        <div className="max-h-80 w-fit overflow-y-auto rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
+        <div className="w-fit overflow-hidden rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
             <table className="font-mono text-xs text-ink tabular-nums">
                 <caption className="sr-only">
                     {values.length} {values.length === 1 ? critter.one : critter.many}, by {critter.measure} in{' '}
                     {critter.unit}
                 </caption>
-                <thead className="sticky top-0 bg-paper-2">
+                <thead className="bg-paper-2">
                     <tr>
                         <th scope="col" className="px-4 py-1.5 text-left font-semibold">
                             {id}
