@@ -234,13 +234,12 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     </p>
                     <p>
                         Two measures move together when a {one} above average on one tends to be above average on the
-                        other. Points in the upper-right and lower-left quadrants agree: their two deviations have the
-                        same sign. Points in the other two quadrants disagree.
+                        other. Points in the upper-right and lower-left quadrants agree, which happens when paired
+                        deviations have the same sign. Points in the opposite quadrants disagree.
                     </p>
                     <p>
                         Here {agreeing} of {n} {many} agree. Counting is a start, but it treats a {one} just off the
-                        center the same as one far out on both measures. The far ones say more about how the measures
-                        relate.
+                        center the same as one far out on both measures.
                     </p>
                 </>
             ),
