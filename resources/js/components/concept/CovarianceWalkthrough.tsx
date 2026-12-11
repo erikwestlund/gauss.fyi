@@ -267,11 +267,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Multiply the deviations',
             body: (
                 <>
+                    <p>We now multiply the two deviations together. Formally, we can write this as:</p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`(x_i - \bar{x})(y_i - \bar{y})`}
+                    </Tex>
                     <p>
-                        We now multiply the two deviations together. The result is the area of the rectangle from the
-                        point to the centroid. The size of the area of this rectangle is proportional to how much
-                        influence any one point has on the ultimate covariance. Like with standard deviations, points
-                        farther from the center have more influence.
+                        The result is the area of the rectangle from the point to the centroid. The size of the area of
+                        this rectangle is proportional to how much influence any one point has on the ultimate
+                        covariance. Like with standard deviations, points farther from the center have more influence.
                     </p>
                     <p>
                         For example, a point with deviations <Tex>(2, 2)</Tex> has an area of 4, while one with{' '}
