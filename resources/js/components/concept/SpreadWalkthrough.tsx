@@ -319,20 +319,26 @@ export function SpreadWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        The sum of squares grows with every value we add, so we divide it by <Tex>n</Tex> to get the
-                        average squared deviation. This is the <strong>variance</strong>.
+                        Dividing the sum of the squares (SS) by the total number of values (<Tex>n</Tex>) gives us the
+                        average squared deviation. This has a technical name: the <strong>variance</strong>:
                     </p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`\text{Variance} = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2`}
+                    </Tex>
+                    <p>The variance is in squared units (here, {squareUnit(critter.unit)}).</p>
                     <p>
-                        The variance is in squared units ({squareUnit(critter.unit)}). Taking its square root puts it
-                        back in the units of the data. The result is the <strong>standard deviation</strong>: the
-                        typical, or standard, distance of a value from the mean.
+                        Taking its square root transforms it back into the natural units of the data. The result is the{' '}
+                        <strong>standard deviation</strong>: the typical, or standard, distance of a value from the
+                        mean.
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
                         {String.raw`\text{SD} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}`}
                     </Tex>
                     <p>
                         Many textbooks and statistical programs divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> when
-                        the data are a sample from a larger population. We will come back to why in a later question.
+                        the data are a <strong>sample</strong> of a larger population. <Tex>n - 1</Tex> is the “degrees
+                        of freedom” or <em>df</em>. By convention, a population standard deviation is often called{' '}
+                        <Tex>\sigma</Tex>, while a sample standard deviation is referred to by its abbreviation, SD.
                     </p>
                 </>
             ),
