@@ -24,13 +24,7 @@ export function SpreadDataStrip({ data, onEdit }: Props) {
             aria-label="Your data"
             className="sticky top-0 z-10 -mx-1 flex flex-col gap-1 rounded-2xl border-2 border-ink bg-card/95 px-3 pt-1 pb-2.5 shadow-[2px_2px_0_var(--color-ink)] backdrop-blur-sm max-lg:top-12"
         >
-            <ShapePad
-                axis={critter}
-                shape={data.shape}
-                onChange={data.reshape}
-                data={data.even ? undefined : data.values}
-                height={64}
-            />
+            <ShapePad axis={critter} shape={data.shape} onChange={data.reshape} height={64} />
             <div className="flex items-center gap-2 sm:flex-wrap">
                 <CritterIcon id={critter.id} size={28} />
                 <p className="min-w-0 flex-1 truncate font-mono text-xs text-ink-2 sm:hidden">

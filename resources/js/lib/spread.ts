@@ -109,6 +109,10 @@ export interface SpreadState {
     // True while the values sit evenly through the drawn shape, rather than
     // drawn at random or dragged by hand.
     even: boolean;
+    // The shape random draws come from. Once values are drawn or dragged, the
+    // drawing shows their histogram instead, and this keeps the shape they
+    // came from, so repeated draws don't drift.
+    source?: number[];
 }
 
 export const SPREAD_STEPS = 3;
@@ -142,6 +146,18 @@ function quantile(critter: Critter, shape: number[], p: number): number {
 // the shape's area lies to its left. A flat shape gives evenly spaced values.
 export function evenValues(critter: Critter, shape: number[], n: number): number[] {
     return Array.from({ length: n }, (_, i) => snap(critter, quantile(critter, shape, (i + 0.5) / n)));
+}
+
+// The values' histogram as a drawn shape: the fullest bin is 0.9 tall.
+export function histogramShape(critter: Critter, values: number[]): number[] {
+    const [lo, hi] = critter.domain;
+    const counts = Array.from({ length: BINS }, () => 0);
+    for (const value of values) {
+        counts[Math.min(BINS - 1, Math.max(0, Math.floor(((value - lo) / (hi - lo)) * BINS)))] += 1;
+    }
+    const most = Math.max(1, ...counts);
+
+    return counts.map((count) => cleanHeight((0.9 * count) / most));
 }
 
 // `n` values drawn at random from the shape.
@@ -183,6 +199,7 @@ export function parseSpreadState(saved: unknown): SpreadState {
             ? value.filter((entry): entry is number => typeof entry === 'number' && Number.isFinite(entry))
             : [];
     const savedShape = numbers(record.shape).map(cleanHeight);
+    const savedSource = numbers(record.source).map(cleanHeight);
     const shape = savedShape.length === BINS && savedShape.some((height) => height > 0) ? savedShape : flatShape();
     const values = numbers(record.values);
     const usable = values.length >= 1 && values.length <= MAX_SIZE;
@@ -195,6 +212,8 @@ export function parseSpreadState(saved: unknown): SpreadState {
         shape,
         values: usable ? values.map((value) => snap(critter, value)) : evenValues(critter, shape, DEFAULT_SIZE),
         even: usable ? record.even === 1 || record.even === true : true,
+        source:
+            usable && savedSource.length === BINS && savedSource.some((height) => height > 0) ? savedSource : undefined,
     };
 }
 
@@ -205,6 +224,7 @@ export function serializeSpreadState(state: SpreadState): Record<string, string 
         critter: state.critter,
         measure: state.measure,
         shape: state.shape,
+        ...(state.source ? { source: state.source } : {}),
         values: state.values,
         even: state.even ? 1 : 0,
     };

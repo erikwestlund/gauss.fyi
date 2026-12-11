@@ -5,6 +5,7 @@ import {
     critterOf,
     evenValues,
     flatShape,
+    histogramShape,
     isFlat,
     normalShape,
     randomValues,
@@ -21,7 +22,13 @@ export function useSpreadData(state: SpreadState, update: (change: Partial<Sprea
     const uniform = isFlat(shape) && even;
     const normal = even && sameShape(shape, normalShape());
 
-    const placeThrough = (next: number[]) => update({ shape: next, values: evenValues(critter, next, n), even: true });
+    // Where random draws come from: the shape last drawn or picked.
+    const source = state.source ?? shape;
+    const placeThrough = (next: number[]) =>
+        update({ shape: next, values: evenValues(critter, next, n), even: true, source: undefined });
+    // Drawn or dragged values redraw the shape as their histogram.
+    const scatter = (next: number[]) =>
+        update({ values: next, even: false, source, shape: histogramShape(critter, next) });
 
     return {
         critter,
@@ -44,16 +51,14 @@ export function useSpreadData(state: SpreadState, update: (change: Partial<Sprea
         },
         resize: (size: number) => {
             if (even) return update({ values: evenValues(critter, shape, size) });
-            update({
-                values: size > n ? [...values, ...randomValues(critter, shape, size - n)] : values.slice(0, size),
-            });
+            scatter(size > n ? [...values, ...randomValues(critter, source, size - n)] : values.slice(0, size));
         },
         move: (index: number, value: number) => {
             if (value === values[index]) return;
-            update({ values: values.map((current, i) => (i === index ? value : current)), even: false });
+            scatter(values.map((current, i) => (i === index ? value : current)));
         },
         reshape: placeThrough,
-        drawAtRandom: () => update({ values: randomValues(critter, shape, n), even: false }),
+        drawAtRandom: () => scatter(randomValues(critter, source, n)),
         spaceEvenly: () => placeThrough(flatShape()),
         normalify: () => placeThrough(normalShape()),
     };

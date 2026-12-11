@@ -24,7 +24,7 @@ interface Props {
 // What a standard deviation is, built up from a small data set the reader makes.
 export function SpreadWalkthrough({ state, update }: Props) {
     const data = useSpreadData(state, update);
-    const { critter, subject, shape, values, even, n, uniform, normal, name } = data;
+    const { critter, subject, shape, values, n, uniform, normal, name } = data;
     const center = mean(values);
     // A mean gets one more decimal place than the values it averages.
     const places = critter.digits + 1;
@@ -76,7 +76,6 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         shape={shape}
                         onChange={data.reshape}
                         note={uniform ? 'Flat: a uniform distribution' : undefined}
-                        data={even ? undefined : values}
                     />
                     <CritterLine
                         critter={critter}
@@ -232,7 +231,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             ]}
                         />
                     </Field>
-                    <Derivation lines={deviationSumLines(values, center, places)} className="w-fit" />
+                    <Derivation lines={deviationSumLines(values, center, places)} />
                 </div>
             ),
         },
@@ -299,10 +298,23 @@ function deviationSumLines(values: number[], center: number, places: number): st
     const n = values.length;
     const term = (d: number) => (d < 0 ? `(${texNumber(d, places)})` : texNumber(d, places));
     const deviations = values.map((x) => x - center);
+    // Up to ten deviations are written out; longer sets show the first five and the last five.
     const terms =
-        n <= 3 ? deviations.map(term).join(' + ') : `${term(deviations[0])} + \\cdots + ${term(deviations[n - 1])}`;
+        n <= 10
+            ? deviations.map(term).join(' + ')
+            : `${deviations.slice(0, 5).map(term).join(' + ')} + \\cdots + ${deviations.slice(-5).map(term).join(' + ')}`;
 
-    return [`\\textstyle\\sum_{i=1}^{${n}} d_i &= ${terms}`, `&= 0`];
+    // Five terms to a line, so the sum fits beside the chart's width.
+    const parts = terms.split(' + ');
+    const lines = Array.from({ length: Math.ceil(parts.length / 5) }, (_, k) =>
+        parts.slice(k * 5, k * 5 + 5).join(' + '),
+    );
+
+    return [
+        `\\textstyle\\sum_{i=1}^{${n}} d_i &= ${lines[0]}`,
+        ...lines.slice(1).map((line) => `&\\quad + ${line}`),
+        `&= 0`,
+    ];
 }
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);

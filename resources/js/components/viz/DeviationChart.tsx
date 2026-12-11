@@ -19,7 +19,7 @@ interface Props {
     onSelect: (index: number) => void;
 }
 
-// Past this many values, the bars drop their labels and pictures.
+// Past this many values, the critters are drawn as dots.
 const LABELED = 25;
 const TOP = 26;
 const BOTTOM = 44;
@@ -33,13 +33,15 @@ const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, 
 export function DeviationChart({ critter, values, mean, places, selected, onSelect }: Props) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const n = values.length;
-    const row = n <= 10 ? 40 : n <= 25 ? 28 : n <= 50 ? 14 : 8;
+    const row = n <= 10 ? 40 : n <= 25 ? 28 : n <= 50 ? 20 : 16;
     const height = TOP + n * row + BOTTOM;
     const f = frame(width, height, critter.domain, [0, n], { left: 52, right: 24, top: TOP, bottom: BOTTOM });
     const middle = (i: number) => TOP + (i + 0.5) * row;
     const barHeight = Math.max(2, Math.min(18, row * 0.45));
     const labeled = n <= LABELED;
     const icon = Math.min(0.8, row / 42);
+    // Room between a value's mark and its label.
+    const gap = labeled ? 16 : 7;
     const idStep = n <= 25 ? 1 : n <= 50 ? 5 : 10;
     const yTicks = Array.from({ length: n }, (_, i) => i).filter((i) => (i + 1) % idStep === 0 || i === 0);
     const unit = (value: number) => `${signed(value, places)} ${critter.unit}`;
@@ -48,8 +50,8 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
     const labelWidth = (deviation: number) => signed(deviation, places).length * 6.7;
     const outward = (deviation: number) =>
         deviation >= 0
-            ? f.x(mean + deviation) + 16 + labelWidth(deviation) <= width
-            : f.x(mean + deviation) - 16 - labelWidth(deviation) < f.left + 4;
+            ? f.x(mean + deviation) + gap + labelWidth(deviation) <= width
+            : f.x(mean + deviation) - gap - labelWidth(deviation) < f.left + 4;
 
     const onKeyDown = (event: KeyboardEvent) => {
         const offset = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
@@ -109,19 +111,17 @@ export function DeviationChart({ critter, values, mean, places, selected, onSele
                             ) : (
                                 <circle cx={f.x(value)} cy={y} r={2.5} className="fill-ink" />
                             )}
-                            {labeled && (
-                                <text
-                                    x={outward(deviation) ? f.x(value) + 16 : f.x(value) - 16}
-                                    y={y + 4}
-                                    textAnchor={outward(deviation) ? 'start' : 'end'}
-                                    paintOrder="stroke"
-                                    strokeWidth={4}
-                                    strokeLinejoin="round"
-                                    className={`stroke-card font-mono text-[11px] ${isSelected ? 'fill-ink font-bold' : 'fill-ink-2'}`}
-                                >
-                                    {signed(deviation, places)}
-                                </text>
-                            )}
+                            <text
+                                x={outward(deviation) ? f.x(value) + gap : f.x(value) - gap}
+                                y={y + 4}
+                                textAnchor={outward(deviation) ? 'start' : 'end'}
+                                paintOrder="stroke"
+                                strokeWidth={4}
+                                strokeLinejoin="round"
+                                className={`stroke-card font-mono ${labeled ? 'text-[11px]' : 'text-[10px]'} ${isSelected ? 'fill-ink font-bold' : 'fill-ink-2'}`}
+                            >
+                                {signed(deviation, places)}
+                            </text>
                         </g>
                     );
                 })}
