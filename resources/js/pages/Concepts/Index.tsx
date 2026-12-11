@@ -2,14 +2,14 @@ import { Link } from '@inertiajs/react';
 
 import { ConceptCard } from '@/components/site/ConceptCard';
 import { SiteLayout } from '@/layouts/SiteLayout';
-import type { Concept, TagSummary } from '@/types/concept';
+import type { SectionGroup, TagSummary } from '@/types/concept';
 
 interface Props {
-    concepts: Concept[];
+    sections: SectionGroup[];
     tags: TagSummary[];
 }
 
-export default function Index({ concepts, tags }: Props) {
+export default function Index({ sections, tags }: Props) {
     return (
         <SiteLayout>
             <div className="flex flex-col gap-4">
@@ -29,11 +29,18 @@ export default function Index({ concepts, tags }: Props) {
                     </nav>
                 )}
             </div>
-            <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-                {concepts.map((concept) => (
-                    <ConceptCard key={concept.slug} concept={concept} />
-                ))}
-            </ol>
+            {sections.map((section) => (
+                <section key={section.slug} aria-labelledby={`section-${section.slug}`} className="flex flex-col gap-5">
+                    <h2 id={`section-${section.slug}`} className="text-2xl font-bold tracking-tight text-ink">
+                        {section.title}
+                    </h2>
+                    <ol className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+                        {section.concepts.map((concept) => (
+                            <ConceptCard key={concept.slug} concept={concept} />
+                        ))}
+                    </ol>
+                </section>
+            ))}
         </SiteLayout>
     );
 }

@@ -25,9 +25,9 @@ async fn a_tag_page_lists_matching_concepts(app: Application) {
         .has_count("concepts", 5)
         .equals("concepts.0.slug", "linear-regression")
         .equals("concepts.1.slug", "interaction-effects")
-        .equals("concepts.2.slug", "odds-ratio-collapsibility")
-        .equals("concepts.3.slug", "marginalization")
-        .equals("concepts.4.slug", "logit");
+        .equals("concepts.2.slug", "logit")
+        .equals("concepts.3.slug", "odds-ratio-collapsibility")
+        .equals("concepts.4.slug", "marginalization");
 
     app.get("/tags/bayes")
         .await

@@ -7,8 +7,57 @@ use laravel::url;
 use crate::cms;
 use crate::features;
 use crate::http::middleware::is_editor_session;
-use crate::models::{Concept, summarize_tags};
+use crate::models::{Concept, Section, summarize_tags};
 use crate::seo;
+
+/// A home page section with its visible questions, in order.
+#[derive(serde::Serialize)]
+pub struct SectionGroup {
+    pub slug: String,
+    pub title: String,
+    pub concepts: Vec<Concept>,
+}
+
+/// Groups questions under their sections in section order, dropping empty
+/// sections. Questions without a section come last, under "More questions".
+fn group_by_section(sections: Vec<Section>, concepts: &[Concept]) -> Vec<SectionGroup> {
+    let mut groups: Vec<SectionGroup> = sections
+        .into_iter()
+        .map(|section| SectionGroup {
+            concepts: concepts
+                .iter()
+                .filter(|concept| concept.section_id == Some(section.id))
+                .cloned()
+                .collect(),
+            slug: section.slug,
+            title: section.title,
+        })
+        .collect();
+    let placed: Vec<i64> = concepts
+        .iter()
+        .filter(|concept| {
+            groups
+                .iter()
+                .any(|group| group.concepts.iter().any(|c| c.id == concept.id))
+        })
+        .map(|concept| concept.id)
+        .collect();
+    let rest: Vec<Concept> = concepts
+        .iter()
+        .filter(|concept| !placed.contains(&concept.id))
+        .cloned()
+        .collect();
+    if !rest.is_empty() {
+        groups.push(SectionGroup {
+            slug: "more".to_string(),
+            title: "More questions".to_string(),
+            concepts: rest,
+        });
+    }
+    groups.retain(|group| !group.concepts.is_empty());
+
+    groups
+}
 
 #[laravel::query]
 pub struct DraftQuery {
@@ -18,6 +67,10 @@ pub struct DraftQuery {
 pub async fn index() -> laravel::Result<Page> {
     let concepts = features::visible_concepts().await?;
     let tags = summarize_tags(&concepts);
+    let sections = group_by_section(
+        Section::query().order_by(Section::position.asc()).get().await?,
+        &concepts,
+    );
     head::merge(
         Head::new()
             .canonical_url("/")
@@ -48,7 +101,7 @@ pub async fn index() -> laravel::Result<Page> {
             ),
     );
 
-    Ok(inertia::render("Concepts/Index", props! { concepts, tags }))
+    Ok(inertia::render("Concepts/Index", props! { concepts, sections, tags }))
 }
 
 // The page settles on its first simulation's URL, so that URL is canonical.

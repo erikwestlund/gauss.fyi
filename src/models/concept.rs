@@ -18,6 +18,8 @@ pub struct Concept {
     pub title: String,
     pub summary: String,
     pub position: i32,
+    /// The home page section the question is listed under.
+    pub section_id: Option<i64>,
     /// Slugs of the concepts a reader should see first.
     #[default]
     pub prerequisites: Json<Vec<String>>,

@@ -5,12 +5,21 @@ export interface Concept {
     title: string;
     summary: string;
     position: number;
+    // The home page section the question is listed under.
+    section_id: number | null;
     prerequisites: string[];
     // Slugs of the page's simulations; each has its own URL.
     simulations: string[];
     // Topic tags as kebab-case slugs, such as `regression` or `interaction-effects`.
     tags: string[];
     component: string;
+}
+
+// A home page section with its questions, in order.
+export interface SectionGroup {
+    slug: string;
+    title: string;
+    concepts: Concept[];
 }
 
 export interface TagSummary {
