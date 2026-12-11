@@ -183,7 +183,7 @@ export function DeviationChart(props: Props) {
                                 roughness: 0.4,
                                 disableMultiStroke: true,
                             })}
-                            stroke="series-2"
+                            stroke="series-3"
                             dashed
                         />
                         <text
@@ -193,9 +193,9 @@ export function DeviationChart(props: Props) {
                             paintOrder="stroke"
                             strokeWidth={5}
                             strokeLinejoin="round"
-                            className="fill-series-2 stroke-card text-[12px] font-semibold"
+                            className="fill-series-3 stroke-card text-[12px] font-semibold"
                         >
-                            mean {fixed(mean, places)}
+                            mean = {fixed(mean, places)}
                         </text>
                     </>
                 )}

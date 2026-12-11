@@ -218,7 +218,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             <CenterMarker
                                 scale={scale}
                                 value={center}
-                                label={`mean ${fixed(center, places)} ${critter.unit}`}
+                                label={`mean = ${fixed(center, places)} ${critter.unit}`}
                             />
                         )}
                         description={`${lineDescription}, with their mean of ${fixed(center, places)} ${critter.unit} marked. Each can be moved with the arrow keys.`}
@@ -338,7 +338,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                         mean.
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{SD} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}`}
+                        {String.raw`\text{SD} = \sqrt{\text{Variance}} = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}`}
                     </Tex>
                     <p>
                         Many textbooks and statistical programs divide by <Tex>n - 1</Tex> instead of <Tex>n</Tex> when

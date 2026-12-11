@@ -23,10 +23,10 @@ export function CenterMarker({ scale, value, label, fulcrum = false }: Props) {
                     roughness: 0.4,
                     disableMultiStroke: true,
                 })}
-                stroke="series-2"
+                stroke="series-3"
                 dashed
             />
-            <text x={x} y={scale.top} textAnchor={anchor} className="fill-series-2 text-[13px] font-semibold">
+            <text x={x} y={scale.top} textAnchor={anchor} className="fill-series-3 text-[13px] font-semibold">
                 {label}
             </text>
             {fulcrum && (
@@ -39,8 +39,8 @@ export function CenterMarker({ scale, value, label, fulcrum = false }: Props) {
                         ],
                         { fill: 'fill', fillStyle: 'solid', strokeWidth: 1.2, roughness: 0.4 },
                     )}
-                    stroke="series-2"
-                    fill="series-2"
+                    stroke="series-3"
+                    fill="series-3"
                 />
             )}
         </g>
