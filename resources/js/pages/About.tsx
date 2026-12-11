@@ -30,10 +30,7 @@ export default function About() {
                 <h2 id="ai-statement" className="mt-4 scroll-mt-6 text-2xl font-bold tracking-tight text-ink">
                     AI statement
                 </h2>
-                <p>
-                    Large language models were used to write the code. Much of the code was drafted with LLMs and then
-                    edited by me.
-                </p>
+                <p>Large language models were used to write the code.</p>
                 <p>
                     I try to have every factual claim outside statistical methodology cite a source. If I have made
                     mistakes, please{' '}
