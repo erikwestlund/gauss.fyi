@@ -259,11 +259,11 @@ export function SpreadWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        To keep positive and negative deviations from cancelling, we remove their sign by squaring each
-                        one: <Tex>{String.raw`d_i^2 = (x_i - \bar{x})^2`}</Tex>. Squaring a negative number turns it
-                        positive.
+                        To keep positive and negative deviations from cancelling out to zero when added, we remove their
+                        sign by squaring each one: <Tex>{String.raw`d_i^2 = (x_i - \bar{x})^2`}</Tex>. Squaring a
+                        negative number turns it positive.
                     </p>
-                    <p>The total of the squared deviations is the sum of squares.</p>
+                    <p>The total of the squared deviations is called the sum of squares.</p>
                     <p>
                         Squaring gives more weight to larger deviations than smaller ones. For example,{' '}
                         <Tex>{String.raw`2^2 = 4`}</Tex>, while <Tex>{String.raw`4^2 = 16`}</Tex>. A deviation that is
