@@ -186,50 +186,50 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 </>
             ),
             figure: (
-                <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start">
-                    <Field
-                        heading={`Deviation of ${critter.one} ${chosen + 1}`}
-                        hint={`Select any ${critter.one} to work it out.`}
-                    >
-                        <DeviationChart
-                            critter={critter}
-                            values={values}
-                            mean={center}
-                            places={places}
-                            selected={chosen}
-                            onSelect={setSelected}
-                            height={460}
-                        />
-                    </Field>
-                    <div className="flex flex-col gap-5">
-                        <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
-                        <Field heading="Every deviation">
-                            <DataFrame
-                                caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the mean`}
-                                rows={values}
-                                columns={[
-                                    {
-                                        name: columnName(critter.one, 'id'),
-                                        value: (_, i) => i + 1,
-                                        muted: true,
-                                        sortBy: (_, i) => i,
-                                    },
-                                    {
-                                        name: columnName(critter.measure, critter.unit),
-                                        value: (value) => fixed(value, critter.digits),
-                                        align: 'right',
-                                        sortBy: (value) => value,
-                                    },
-                                    {
-                                        name: 'deviation',
-                                        value: (value) => signed(value - center, places),
-                                        align: 'right',
-                                        sortBy: (value) => value - center,
-                                    },
-                                ]}
+                <div className="flex flex-col gap-8">
+                    <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
+                        <Field
+                            heading={`Deviation of ${critter.one} ${chosen + 1}`}
+                            hint={`Select any ${critter.one} to work it out.`}
+                        >
+                            <DeviationChart
+                                critter={critter}
+                                values={values}
+                                mean={center}
+                                places={places}
+                                selected={chosen}
+                                onSelect={setSelected}
                             />
                         </Field>
+                        <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
                     </div>
+                    <Field heading="Every deviation">
+                        <DataFrame
+                            caption={`Each ${critter.one}'s ${critter.measure} and its deviation from the mean`}
+                            rows={values}
+                            columns={[
+                                {
+                                    name: columnName(critter.one, 'id'),
+                                    value: (_, i) => i + 1,
+                                    muted: true,
+                                    sortBy: (_, i) => i,
+                                },
+                                {
+                                    name: columnName(critter.measure, critter.unit),
+                                    value: (value) => fixed(value, critter.digits),
+                                    align: 'right',
+                                    sortBy: (value) => value,
+                                },
+                                {
+                                    name: 'deviation',
+                                    value: (value) => signed(value - center, places),
+                                    align: 'right',
+                                    sortBy: (value) => value - center,
+                                },
+                            ]}
+                        />
+                    </Field>
+                    <Derivation lines={deviationSumLines(values, center, places)} className="w-fit" />
                 </div>
             ),
         },
@@ -277,24 +277,28 @@ const texNumber = (value: number, places: number) => {
     return Number(text) === 0 ? text.replace('-', '') : text;
 };
 
-// One critter's deviation worked out, then the sum of every deviation, which is always zero.
+// One critter's deviation worked out.
 function deviationLines(critter: Critter, values: number[], center: number, index: number, places: number): string[] {
-    const n = values.length;
     const i = index + 1;
     const value = values[index];
     const unit = `\\text{ ${critter.unit}}`;
-    const term = (d: number) => (d < 0 ? `(${texNumber(d, places)})` : texNumber(d, places));
-    const deviations = values.map((x) => x - center);
-    const terms =
-        n <= 3 ? deviations.map(term).join(' + ') : `${term(deviations[0])} + \\cdots + ${term(deviations[n - 1])}`;
 
     return [
         `d_{${i}} &= x_{${i}} - \\bar{x}`,
         `&= ${texNumber(value, critter.digits)} - ${texNumber(center, places)}`,
         `&= ${texNumber(value - center, places)}${unit}`,
-        `\\textstyle\\sum_{i=1}^{${n}} d_i &= ${terms}`,
-        `&= 0`,
     ];
+}
+
+// Every deviation added up, which always comes to zero.
+function deviationSumLines(values: number[], center: number, places: number): string[] {
+    const n = values.length;
+    const term = (d: number) => (d < 0 ? `(${texNumber(d, places)})` : texNumber(d, places));
+    const deviations = values.map((x) => x - center);
+    const terms =
+        n <= 3 ? deviations.map(term).join(' + ') : `${term(deviations[0])} + \\cdots + ${term(deviations[n - 1])}`;
+
+    return [`\\textstyle\\sum_{i=1}^{${n}} d_i &= ${terms}`, `&= 0`];
 }
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
