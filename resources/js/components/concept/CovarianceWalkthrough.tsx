@@ -138,9 +138,11 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             {axes.map(([axis, measure]) => (
                                 <div
                                     key={axis}
-                                    className="flex items-center gap-2 rounded-full border-2 border-rule bg-card py-1 pr-4 pl-3"
+                                    className="flex items-center gap-2 rounded-full border-2 border-rule bg-card py-1 pr-4 pl-1.5"
                                 >
-                                    <dt className="font-mono text-xs text-ink-3">{axis}</dt>
+                                    <dt className="grid size-6 place-items-center rounded-full border-[1.5px] border-ink-2 font-mono text-xs leading-none text-ink">
+                                        {axis}
+                                    </dt>
                                     <dd className="font-semibold text-ink">
                                         {capitalize(measure.measure)} ({measure.unit})
                                     </dd>
