@@ -17,6 +17,9 @@ export const DEFAULT_PAIRS = 10;
 // The standard deviation of points around the drawn line, as a share of the
 // vertical range. The page shows it in the vertical measure's units.
 export const SCATTER = { min: 0, max: 1, step: 0.01, default: 0.12 };
+// The spreads offered, as shares of the vertical range: from points exactly on
+// the line to a loose cloud.
+export const SCATTER_CHOICES = [0, 0.05, 0.12, 0.25, 0.5, 1];
 
 export interface CovarianceState {
     step: number;

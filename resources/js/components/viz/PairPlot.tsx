@@ -87,10 +87,10 @@ export function PairPlot(props: Props) {
     const [y0, y1] = yAxis.domain;
     // The fit label sits just past the end of the line, below it when the line
     // rises and above it when it falls, clear of the line across its width.
-    const labelStart = x0 + ((f.right - 110 - f.left) / (f.right - f.left)) * (x1 - x0);
+    const labelStart = x0 + ((f.right - 70 - f.left) / (f.right - f.left)) * (x1 - x0);
     const fitLabelY = Math.min(
         f.bottom - 10,
-        Math.max(f.top + 24, slope >= 0 ? f.y(fitAt(labelStart)) + 28 : f.y(fitAt(labelStart)) - 10),
+        Math.max(f.top + 24, slope >= 0 ? f.y(fitAt(labelStart)) + 18 : f.y(fitAt(labelStart)) - 8),
     );
     const atX = (u: number) => f.x(x0 + u * (x1 - x0));
     const atY = (v: number) => f.y(y0 + v * (y1 - y0));
@@ -251,19 +251,7 @@ export function PairPlot(props: Props) {
                                 stroke="ink"
                             />
                         </g>
-                        {fitLabel && (
-                            <text
-                                x={f.right - 6}
-                                y={fitLabelY}
-                                textAnchor="end"
-                                paintOrder="stroke"
-                                strokeWidth={5}
-                                strokeLinejoin="round"
-                                className="fill-series-2 stroke-card text-[22px] font-bold"
-                            >
-                                {fitLabel}
-                            </text>
-                        )}
+                        {fitLabel && label(fitLabel, f.right - 6, fitLabelY, 'end', 'fill-ink')}
                     </g>
                 )}
 

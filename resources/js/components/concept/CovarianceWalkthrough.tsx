@@ -2,14 +2,21 @@ import { useMemo, useState } from 'react';
 
 import { Choices } from '@/components/controls/Choices';
 import { Field } from '@/components/controls/Field';
-import { NumberControl } from '@/components/controls/NumberControl';
 import { Select } from '@/components/controls/Select';
 import { Derivation } from '@/components/math/Derivation';
 import { Tex } from '@/components/math/Tex';
 import { CritterIcon } from '@/components/viz/Critters';
 import { type Column, DataFrame, columnName } from '@/components/viz/DataFrame';
 import { PairPlot } from '@/components/viz/PairPlot';
-import { type CovarianceState, PAIR_SIZES, SCATTER, axesOf, covarianceOf, meanOf, pairsOf } from '@/lib/covariance';
+import {
+    type CovarianceState,
+    PAIR_SIZES,
+    SCATTER_CHOICES,
+    axesOf,
+    covarianceOf,
+    meanOf,
+    pairsOf,
+} from '@/lib/covariance';
 import { type Critter, type CritterId, SUBJECTS, fixed } from '@/lib/spread';
 
 import { type Step, Walkthrough } from './Walkthrough';
@@ -160,17 +167,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         {plot({ line, onDraw: (next) => update(next) }, 'scattered around a drawn line')}
                     </Field>
                     <div className="flex flex-wrap items-center justify-center gap-3">
-                        <NumberControl
-                            label="Spread around the line"
-                            value={state.scatter}
-                            min={SCATTER.min}
-                            max={SCATTER.max}
-                            step={SCATTER.step}
-                            format={(value) =>
-                                `SD ${fixed(value * (yAxis.domain[1] - yAxis.domain[0]), yAxis.digits + 1)} ${yAxis.unit}`
-                            }
-                            onChange={(scatter) => update({ scatter })}
-                        />
+                        <SpreadSelect yAxis={yAxis} value={state.scatter} onChange={(scatter) => update({ scatter })} />
                         <button type="button" className="btn" onClick={drawAgain}>
                             Draw again
                         </button>
@@ -395,25 +392,18 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Covariance to variance',
-            title: 'Covariance to variance',
+            label: 'Covariance & Variance',
+            title: 'Covariance & Variance',
             body: (
                 <>
                     <p>
-                        Pair {xAxis.measure} with itself. Every point lands on the diagonal, its two deviations are the
-                        same number, and each rectangle becomes a square.
-                    </p>
-                    <p>
-                        The products are now squared deviations, so their average is the variance from the standard
-                        deviation question:
+                        When we calculate the covariance, we multiply two deviations from a mean together. If those
+                        deviations are the same, their product is a square. Seen this way, the variance is
+                        mathematically identical to the covariance of one series of numbers with itself:
                     </p>
                     <Tex display className="overflow-x-auto text-ink">
-                        {String.raw`\text{Cov}(x, x) = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 = \text{Variance}(x)`}
+                        {String.raw`\begin{aligned} \text{Cov}(x, x) &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(x_i - \bar{x}) \\[6pt] &= \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2 \\[6pt] &= \text{Variance}(x) \end{aligned}`}
                     </Tex>
-                    <p>
-                        Covariance extends variance from one measure to two: instead of squaring one deviation, it
-                        multiplies two.
-                    </p>
                 </>
             ),
             figure: (
@@ -558,17 +548,7 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                     options={PAIR_SIZES.map((size) => ({ value: String(size), label: `n = ${size}` }))}
                     onChange={(value) => update({ n: Number(value) })}
                 />
-                <NumberControl
-                    label="Spread (SD)"
-                    value={state.scatter}
-                    min={SCATTER.min}
-                    max={SCATTER.max}
-                    step={SCATTER.step}
-                    format={(value) =>
-                        `${fixed(value * (yAxis.domain[1] - yAxis.domain[0]), yAxis.digits + 1)} ${yAxis.unit}`
-                    }
-                    onChange={(scatter) => update({ scatter })}
-                />
+                <SpreadSelect yAxis={yAxis} value={state.scatter} onChange={(scatter) => update({ scatter })} />
                 <div className="ml-auto flex shrink-0 gap-2">
                     <button type="button" className="btn btn-sm" onClick={drawAgain}>
                         Draw again
@@ -579,5 +559,33 @@ function PairStrip({ state, update, xAxis, yAxis, pairs, drawAgain, onEdit }: St
                 </div>
             </div>
         </div>
+    );
+}
+
+interface SpreadSelectProps {
+    yAxis: Critter;
+    value: number;
+    onChange: (value: number) => void;
+}
+
+// The spread around the drawn line, as a standard deviation in the vertical
+// measure's units, from a handful of choices.
+function SpreadSelect({ yAxis, value, onChange }: SpreadSelectProps) {
+    const range = yAxis.domain[1] - yAxis.domain[0];
+    const choices = SCATTER_CHOICES.includes(value)
+        ? SCATTER_CHOICES
+        : [...SCATTER_CHOICES, value].sort((a, b) => a - b);
+
+    return (
+        <Select
+            label="Spread around the line"
+            mono
+            value={String(value)}
+            options={choices.map((choice) => ({
+                value: String(choice),
+                label: `SD = ${fixed(choice * range, yAxis.digits + 1)} ${yAxis.unit}`,
+            }))}
+            onChange={(next) => onChange(Number(next))}
+        />
     );
 }
