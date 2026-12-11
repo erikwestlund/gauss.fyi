@@ -438,8 +438,67 @@ function Spread() {
     );
 }
 
+// Covariance: points rising together, with dashed lines at both means and a
+// deviation rectangle from one point to where they cross.
+function Covariance() {
+    const points = [
+        [34, 92],
+        [58, 84],
+        [80, 76],
+        [100, 62],
+        [122, 66],
+        [142, 48],
+        [164, 40],
+        [188, 30],
+    ] as const;
+    const mx = 111;
+    const my = 62;
+
+    return (
+        <>
+            <Sketch
+                drawable={sketch.rectangle(mx, 30, 188 - mx, my - 30, {
+                    fill: 'fill',
+                    fillStyle: 'hachure',
+                    hachureGap: 6,
+                    strokeWidth: 0.8,
+                    roughness: 0.6,
+                    seed: 90,
+                })}
+                stroke="series-1"
+                fill="series-1"
+            />
+            <Sketch
+                drawable={sketch.rectangle(34, my, mx - 34, 92 - my, {
+                    fill: 'fill',
+                    fillStyle: 'hachure',
+                    hachureGap: 6,
+                    strokeWidth: 0.8,
+                    roughness: 0.6,
+                    seed: 91,
+                })}
+                stroke="series-1"
+                fill="series-1"
+            />
+            <Sketch
+                drawable={sketch.line(mx, 14, mx, BASE, { strokeWidth: 1.6, seed: 92, disableMultiStroke: true })}
+                stroke="series-3"
+                dashed
+            />
+            <Sketch
+                drawable={sketch.line(14, my, 206, my, { strokeWidth: 1.6, seed: 93, disableMultiStroke: true })}
+                stroke="series-3"
+                dashed
+            />
+            {points.map(([x, y], i) => dot(x, y, 9, 'series-2', 94 + i))}
+            {axis(102)}
+        </>
+    );
+}
+
 const PICTURES: Record<string, () => React.JSX.Element> = {
     'standard-deviation': Spread,
+    covariance: Covariance,
     'normal-distributions-in-nature': Bell,
     'sampling-distributions': Sampling,
     'linear-regression': Regression,

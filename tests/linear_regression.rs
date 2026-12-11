@@ -14,7 +14,7 @@ async fn the_index_lists_linear_regression_first_under_least_squares_regression(
         .component("Concepts/Index")
         .equals("sections.1.title", "Least squares regression")
         .equals("sections.1.concepts.0.slug", "linear-regression")
-        .equals("sections.1.concepts.0.position", 4);
+        .equals("sections.1.concepts.0.position", 5);
 }
 
 #[laravel::test]

@@ -11,8 +11,9 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .first("concepts", |concept| {
             concept.equals("slug", "standard-deviation").equals("position", 0).etc()
         })
-        .equals("concepts.1.slug", "normal-distributions-in-nature")
-        .equals("concepts.1.position", 1);
+        .equals("concepts.1.slug", "covariance")
+        .equals("concepts.2.slug", "normal-distributions-in-nature")
+        .equals("concepts.2.position", 2);
 }
 
 #[laravel::test]
@@ -108,8 +109,8 @@ async fn every_page_shares_the_topics_menu(app: Application) {
         .await
         .assert_inertia()
         .equals("topics.0.slug", "standard-deviation")
-        .equals("topics.1.slug", "normal-distributions-in-nature")
-        .equals("topics.1.simulations.0.label", "Genetics");
+        .equals("topics.2.slug", "normal-distributions-in-nature")
+        .equals("topics.2.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -120,7 +121,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/BayesRule")
         .equals("concept.title", "How does Bayes' rule update a probability?")
-        .equals("concept.position", 3)
+        .equals("concept.position", 4)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -146,7 +147,7 @@ async fn the_marginalization_concept_renders_its_own_page(app: Application) {
         .assert_inertia()
         .component("Concepts/Marginalization")
         .equals("concept.title", "What does it mean to marginalize?")
-        .equals("concept.position", 8)
+        .equals("concept.position", 9)
         .equals("concept.simulations", json!(["treatment-study"]))
         .equals("exploration", serde_json::Value::Null);
 }
@@ -170,7 +171,7 @@ async fn the_interaction_effects_concept_renders_its_own_page(app: Application) 
         .assert_inertia()
         .component("Concepts/InteractionEffects")
         .equals("concept.title", "How do interaction effects work in regression?")
-        .equals("concept.position", 5)
+        .equals("concept.position", 6)
         .equals("concept.simulations", json!(["blood-pressure"]))
         .equals("simulation", serde_json::Value::Null)
         .equals("exploration", serde_json::Value::Null);
@@ -265,9 +266,22 @@ async fn the_index_groups_questions_into_sections(app: Application) {
         .has_count("sections", 3)
         .equals("sections.0.title", "Statistical fundamentals")
         .equals("sections.0.concepts.0.slug", "standard-deviation")
+        .equals("sections.0.concepts.1.slug", "covariance")
         .equals("sections.1.title", "Least squares regression")
         .equals("sections.1.concepts.0.slug", "linear-regression")
         .equals("sections.2.title", "Logistic regression")
         .equals("sections.2.concepts.0.slug", "logit")
         .has_count("sections.2.concepts", 3);
+}
+
+#[laravel::test]
+async fn the_covariance_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/covariance/paired-data")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/Covariance")
+        .equals("concept.title", "What is covariance?")
+        .equals("simulation", "paired-data");
+    app.get("/concepts/covariance/spread").await.assert_not_found();
 }

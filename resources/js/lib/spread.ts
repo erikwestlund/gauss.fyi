@@ -154,7 +154,7 @@ export function evenValues(critter: Critter, shape: number[], n: number): number
 }
 
 // A small seeded generator (mulberry32), for orders that look random but repeat.
-function seeded(seed: number): () => number {
+export function seeded(seed: number): () => number {
     let state = seed * 2654435761;
 
     return () => {
