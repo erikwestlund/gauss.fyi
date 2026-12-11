@@ -180,15 +180,19 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 <>
                     <p>
                         A <strong>deviation</strong> is a value’s distance from the mean of a collection of values:{' '}
-                        <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. Values above the mean have positive deviations,
-                        and values below it have negative ones. The deviations always sum to exactly zero.
+                        <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. (<Tex>{String.raw`\bar{x}`}</Tex> is the mean.)
+                        Values above the mean have positive deviations, and values below it have negative ones. The
+                        deviations always sum to exactly zero.
                     </p>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                        <Field heading="Deviations from the mean" hint={`Select any ${critter.one} to work it out.`}>
+                        <Field
+                            heading="Deviations from the mean"
+                            hint={`Select any ${critter.one} to calculate its deviation.`}
+                        >
                             <DeviationChart
                                 critter={critter}
                                 values={values}
