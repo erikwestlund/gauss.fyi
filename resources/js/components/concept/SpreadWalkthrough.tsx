@@ -188,10 +188,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                        <Field
-                            heading={`Deviation of ${critter.one} ${chosen + 1}`}
-                            hint={`Select any ${critter.one} to work it out.`}
-                        >
+                        <Field heading="Deviations from the mean" hint={`Select any ${critter.one} to work it out.`}>
                             <DeviationChart
                                 critter={critter}
                                 values={values}
@@ -201,7 +198,9 @@ export function SpreadWalkthrough({ state, update }: Props) {
                                 onSelect={setSelected}
                             />
                         </Field>
-                        <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
+                        <Field heading={`Deviation of ${critter.one} ${chosen + 1}`}>
+                            <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
+                        </Field>
                     </div>
                     <Field heading="Every deviation">
                         <DataFrame
