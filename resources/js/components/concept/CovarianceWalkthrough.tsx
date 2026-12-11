@@ -55,6 +55,10 @@ export function CovarianceWalkthrough({ state, update }: Props) {
         <PairPlot xAxis={xAxis} yAxis={yAxis} pairs={pairs} description={`${description}, ${what}.`} {...extra} />
     );
     const pick = { selected: chosen, onSelect: setSelected };
+    const axes: [string, Critter][] = [
+        ['X', xAxis],
+        ['Y', yAxis],
+    ];
 
     const idColumn: Column<Pair> = {
         name: columnName(one, 'id'),
@@ -92,25 +96,25 @@ export function CovarianceWalkthrough({ state, update }: Props) {
     ];
 
     // The chosen critter in words: how far it sits from each mean, and which way.
-    const direction = (value: number, places: number, unit: string, measure: string) =>
-        `${fixed(Math.abs(value), places)} ${unit} ${comparative(measure, value >= 0)}`;
-    const xWords = direction(dx, xPlaces, xAxis.unit, xAxis.measure);
-    const yWords = direction(dy, yPlaces, yAxis.unit, yAxis.measure);
+    const placed = (value: number, places: number, axis: Critter) =>
+        compared(axis.measure, value >= 0, `${fixed(Math.abs(value), places)} ${axis.unit}`);
+    const xWords = placed(dx, xPlaces, xAxis);
+    // "is 4.7 cm shorter and 0.26 kg lighter": a second "is" is dropped.
+    const yWords = placed(dy, yPlaces, yAxis).replace(/^is /, xWords.startsWith('is ') ? '' : 'is ');
 
     const steps: Step[] = [
         {
-            label: 'Make paired data',
-            title: 'Make paired data',
+            label: 'Generate data',
+            title: 'Generate some data',
             body: (
                 <>
                     <p>
-                        The <strong>covariance</strong> describes how two measures of the same things vary together. To
-                        see it, we need two measures on each {one}: here, its {xAxis.measure} and its {yAxis.measure}.
+                        The <strong>covariance</strong> describes how two measures of the same things{' '}
+                        <strong>co-vary</strong>, or move together.
                     </p>
                     <p>
-                        The line we draw sets how the two measures relate. The {many} gather around it, more tightly
-                        when the spread around the line is smaller. That spread is a standard deviation: how far, in{' '}
-                        {yAxis.unit}, a {one} typically sits above or below the line.
+                        Below, you can generate a data set of two measures. You can pick its slope by drawing a line.
+                        You can alter the amount of spread around that line by setting its standard deviation.
                     </p>
                 </>
             ),
@@ -128,7 +132,22 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                             onSelect={(key) => update({ critter: key as CritterId })}
                         />
                     </Field>
-                    <Field heading="How many?">
+                    <Field heading="Two measures">
+                        <dl className="flex flex-wrap gap-2 text-sm">
+                            {axes.map(([axis, measure]) => (
+                                <div
+                                    key={axis}
+                                    className="flex items-center gap-2 rounded-full border-2 border-rule bg-card py-1 pr-4 pl-3"
+                                >
+                                    <dt className="font-mono text-xs text-ink-3">{axis}</dt>
+                                    <dd className="font-semibold text-ink">
+                                        {capitalize(measure.measure)} ({measure.unit})
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </Field>
+                    <Field heading={`How many ${many}?`}>
                         <Choices
                             label="How many"
                             options={PAIR_SIZES.map((size) => ({ key: String(size), label: String(size) }))}
@@ -219,8 +238,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             body: (
                 <p>
                     Each {one} has a deviation on each measure: how far it sits from that measure’s mean, and in which
-                    direction. A {one} right of the vertical line is {comparative(xAxis.measure, true)} than average.
-                    One above the horizontal line is {comparative(yAxis.measure, true)} than average.
+                    direction. A {one} right of the vertical line {compared(xAxis.measure, true)} than average. One
+                    above the horizontal line {compared(yAxis.measure, true)} than average.
                 </p>
             ),
             figure: (
@@ -233,7 +252,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     </Field>
                     <Field heading={`${capitalize(one)} ${chosen + 1}`}>
                         <p className="text-[15px] text-ink-2">
-                            {capitalize(one)} {chosen + 1} is {xWords} and {yWords} than average.
+                            {capitalize(one)} {chosen + 1} {xWords} and {yWords} than average.
                         </p>
                         <Derivation
                             lines={[
@@ -423,21 +442,21 @@ export function CovarianceWalkthrough({ state, update }: Props) {
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-// "longer" and "shorter" for length, "heavier" and "lighter" for weight, and
-// so on, for the sentence that places a critter relative to the means.
-function comparative(measure: string, more: boolean): string {
+// A verb phrase placing a critter above or below average on a measure, with
+// an optional amount: "is heavier", "is 0.3 kg lighter", "sleeps 1.5 hours more".
+function compared(measure: string, more: boolean, amount = ''): string {
+    if (measure === 'sleep') return `sleeps ${amount ? `${amount} ` : ''}${more ? 'more' : 'less'}`;
     const words: Record<string, [string, string]> = {
         height: ['taller', 'shorter'],
         length: ['longer', 'shorter'],
         weight: ['heavier', 'lighter'],
-        sleep: ['more rested', 'less rested'],
         speed: ['faster', 'slower'],
         'shell width': ['wider', 'narrower'],
         age: ['older', 'younger'],
     };
     const [up, down] = words[measure] ?? ['higher', 'lower'];
 
-    return more ? up : down;
+    return `is ${amount ? `${amount} ` : ''}${more ? up : down}`;
 }
 
 // A number for TeX: hyphen-minus is typeset as a minus sign there.

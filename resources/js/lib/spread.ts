@@ -38,14 +38,10 @@ const m = (id: string, unit: string, domain: [number, number], step: number, mea
 // The ranges are made up, but in a believable range for each subject.
 export const SUBJECTS: Subject[] = [
     {
-        id: 'people',
-        one: 'person',
-        many: 'people',
-        measures: [
-            m('height', 'cm', [145, 195], 1),
-            m('weight', 'kg', [45, 115], 1),
-            m('sleep', 'hours', [4, 11], 0.5),
-        ],
+        id: 'cats',
+        one: 'cat',
+        many: 'cats',
+        measures: [m('weight', 'kg', [2.5, 7.5], 0.1), m('sleep', 'hours', [9, 21], 0.5)],
     },
     {
         id: 'lobsters',
@@ -54,10 +50,14 @@ export const SUBJECTS: Subject[] = [
         measures: [m('length', 'cm', [20, 50], 1), m('weight', 'kg', [0.4, 2], 0.1)],
     },
     {
-        id: 'cats',
-        one: 'cat',
-        many: 'cats',
-        measures: [m('weight', 'kg', [2.5, 7.5], 0.1), m('sleep', 'hours', [9, 21], 0.5)],
+        id: 'people',
+        one: 'person',
+        many: 'people',
+        measures: [
+            m('height', 'cm', [145, 195], 1),
+            m('weight', 'kg', [45, 115], 1),
+            m('sleep', 'hours', [4, 11], 0.5),
+        ],
     },
     {
         id: 'snails',
@@ -205,7 +205,7 @@ export function convertValues(values: number[], from: Critter, to: Critter): num
 export function defaultSpreadState(): SpreadState {
     const shape = flatShape();
 
-    const critter = critterOf('lobsters', 'weight');
+    const critter = critterOf('cats', 'weight');
 
     return {
         step: 0,

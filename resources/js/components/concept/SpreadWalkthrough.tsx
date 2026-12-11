@@ -63,7 +63,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                     onSelect={(key) => data.choose(critterOf(critter.id, key))}
                 />
             </Field>
-            <Field heading="How many?">
+            <Field heading={`How many ${critter.many}?`}>
                 <Choices
                     label="How many"
                     options={SIZES.map((size) => ({ key: String(size), label: String(size) }))}

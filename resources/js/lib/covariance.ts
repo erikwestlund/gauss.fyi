@@ -99,7 +99,7 @@ export function covarianceOf(pairs: { x: number; y: number }[]): number {
 export function defaultCovarianceState(): CovarianceState {
     return {
         step: 0,
-        critter: 'lobsters',
+        critter: 'cats',
         n: DEFAULT_PAIRS,
         left: 0.25,
         right: 0.75,
