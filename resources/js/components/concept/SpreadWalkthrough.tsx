@@ -283,7 +283,10 @@ export function SpreadWalkthrough({ state, update }: Props) {
                             <Derivation lines={squareLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>
-                    <Field heading="Add squared deviations to our data">
+                    <Field heading="Sum of squares">
+                        <Derivation lines={sumOfSquaresLines(critter, values, center, places)} />
+                    </Field>
+                    <Field heading="Dataset with squared deviations added">
                         <DataFrame
                             caption={`Each ${critter.one}'s ${critter.measure}, its deviation, and its squared deviation`}
                             rows={values}
@@ -297,9 +300,6 @@ export function SpreadWalkthrough({ state, update }: Props) {
                                 },
                             ]}
                         />
-                    </Field>
-                    <Field heading="Sum of squares">
-                        <Derivation lines={sumOfSquaresLines(critter, values, center, places)} />
                     </Field>
                 </div>
             ),
