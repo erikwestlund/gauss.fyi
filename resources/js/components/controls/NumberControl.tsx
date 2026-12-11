@@ -33,9 +33,11 @@ export function NumberControl(props: Props) {
         'grid size-7 shrink-0 place-items-center rounded-full border-2 border-ink bg-card font-mono text-base leading-none text-ink disabled:cursor-not-allowed disabled:opacity-40';
 
     return (
-        <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2">
-                <label htmlFor={id}>{label}</label>
+        <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2">
+            <div className="flex max-w-full min-w-0 items-center gap-2 rounded-full bg-paper-2 py-1 pr-1.5 pl-3.5 text-sm font-semibold text-ink-2">
+                <label htmlFor={id} className="whitespace-nowrap">
+                    {label}
+                </label>
                 <input
                     id={id}
                     type="range"
@@ -45,7 +47,7 @@ export function NumberControl(props: Props) {
                     value={toPosition(value)}
                     aria-valuetext={format(value)}
                     onChange={(event) => set(fromPosition(Number(event.target.value)))}
-                    className="w-24 sm:w-32"
+                    className="w-24 min-w-12 shrink sm:w-32"
                 />
                 {stepper && (
                     <button
@@ -58,7 +60,10 @@ export function NumberControl(props: Props) {
                         −
                     </button>
                 )}
-                <output htmlFor={id} className="min-w-[3ch] px-1 text-right font-mono text-ink tabular-nums">
+                <output
+                    htmlFor={id}
+                    className="min-w-[3ch] px-1 text-right font-mono whitespace-nowrap text-ink tabular-nums"
+                >
                     {format(value)}
                 </output>
                 {stepper && (

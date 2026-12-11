@@ -109,7 +109,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     </p>
                     <p>
                         The line we draw sets how the two measures relate. The {many} gather around it, more tightly
-                        with less scatter.
+                        when the spread around the line is smaller. That spread is a standard deviation: how far, in{' '}
+                        {yAxis.unit}, a {one} typically sits above or below the line.
                     </p>
                 </>
             ),
@@ -140,12 +141,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                     </Field>
                     <div className="flex flex-wrap items-center justify-center gap-3">
                         <NumberControl
-                            label="Scatter"
+                            label="Spread around the line"
                             value={state.scatter}
                             min={SCATTER.min}
                             max={SCATTER.max}
                             step={SCATTER.step}
-                            format={(value) => `${Math.round(value * 100)}%`}
+                            format={(value) =>
+                                `SD ${fixed(value * (yAxis.domain[1] - yAxis.domain[0]), yAxis.digits + 1)} ${yAxis.unit}`
+                            }
                             onChange={(scatter) => update({ scatter })}
                         />
                         <button type="button" className="btn" onClick={drawAgain}>

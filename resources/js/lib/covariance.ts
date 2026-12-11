@@ -14,7 +14,8 @@ import {
 
 export const PAIR_SIZES = [5, 10, 25, 50];
 export const DEFAULT_PAIRS = 10;
-// How far points fall from the drawn line, as a share of the vertical range.
+// The standard deviation of points around the drawn line, as a share of the
+// vertical range. The page shows it in the vertical measure's units.
 export const SCATTER = { min: 0, max: 1, step: 0.01, default: 0.12 };
 
 export interface CovarianceState {
