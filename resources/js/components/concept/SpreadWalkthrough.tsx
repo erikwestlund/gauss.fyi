@@ -2,6 +2,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 
 import { CritterIcon } from '@/components/viz/Critters';
 import { CritterLine } from '@/components/viz/CritterLine';
+import { DataFrame } from '@/components/viz/DataFrame';
 import { ShapePad } from '@/components/viz/ShapePad';
 import {
     type Critter,
@@ -110,7 +111,7 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     />
                 </div>
             </Row>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center justify-center gap-3">
                 <button
                     type="button"
                     className="btn"
@@ -131,7 +132,18 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                 </button>
             </div>
             <Row heading="Your data">
-                <DataFrame critter={critter} values={values} />
+                <DataFrame
+                    caption={`${n} ${n === 1 ? critter.one : critter.many}, by ${critter.measure} in ${critter.unit}`}
+                    rows={values}
+                    columns={[
+                        { name: columnName(critter.one, 'id'), value: (_, i) => i + 1, muted: true },
+                        {
+                            name: columnName(critter.measure, critter.unit),
+                            value: (value) => fixed(value, critter.digits),
+                            align: 'right',
+                        },
+                    ]}
+                />
             </Row>
         </div>
     );
@@ -167,41 +179,6 @@ const columnName = (...words: string[]) =>
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '_')
         .replace(/^_|_$/g, '');
-
-// The data set as a table, one row per critter, like a data frame printed in R or pandas.
-function DataFrame({ critter, values }: { critter: Critter; values: number[] }) {
-    const id = columnName(critter.one, 'id');
-    const value = columnName(critter.measure, critter.unit);
-
-    return (
-        <div className="w-fit overflow-hidden rounded-xl border-2 border-ink bg-card shadow-[2px_2px_0_var(--color-ink)]">
-            <table className="font-mono text-xs text-ink tabular-nums">
-                <caption className="sr-only">
-                    {values.length} {values.length === 1 ? critter.one : critter.many}, by {critter.measure} in{' '}
-                    {critter.unit}
-                </caption>
-                <thead className="bg-paper-2">
-                    <tr>
-                        <th scope="col" className="px-4 py-1.5 text-left font-semibold">
-                            {id}
-                        </th>
-                        <th scope="col" className="px-4 py-1.5 text-right font-semibold">
-                            {value}
-                        </th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {values.map((entry, i) => (
-                        <tr key={i} className="border-t border-rule">
-                            <td className="px-4 py-1 text-ink-2">{i + 1}</td>
-                            <td className="px-4 py-1 text-right">{fixed(entry, critter.digits)}</td>
-                        </tr>
-                    ))}
-                </tbody>
-            </table>
-        </div>
-    );
-}
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
