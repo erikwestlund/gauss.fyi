@@ -189,10 +189,9 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Find both centers',
             body: (
                 <p>
-                    Each {one} is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>: its {xAxis.measure} and its{' '}
-                    {yAxis.measure}. As with the standard deviation, we start from the center of each measure, its mean.
-                    The two means meet at the <strong>centroid</strong> <Tex>{String.raw`(\bar{x}, \bar{y})`}</Tex> and
-                    split the plot into four quadrants.
+                    Each {one} is a point <Tex>{String.raw`(x_i, y_i)`}</Tex>, its {xAxis.measure} and {yAxis.measure}.
+                    Where the means of both measures intersect is called the “centroid,”{' '}
+                    <Tex>{String.raw`(\bar{x}, \bar{y})`}</Tex>. The two means split the plot into four quadrants.
                 </p>
             ),
             figure: (
