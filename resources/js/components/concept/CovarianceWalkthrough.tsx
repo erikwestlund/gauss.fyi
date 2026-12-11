@@ -228,9 +228,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             title: 'Compare each point to the center',
             body: (
                 <p>
-                    Each {one} has a deviation on each measure: how far it sits from that measure’s mean, and in which
-                    direction. A {one} right of the vertical line {compared(xAxis.measure, true)} than average. One
-                    above the horizontal line {compared(yAxis.measure, true)} than average.
+                    Each point has a distance, or deviation, from the mean on each measure, either positive or negative.
                 </p>
             ),
             figure: (
