@@ -42,10 +42,15 @@ export function SiteLayout({ children }: { children: ReactNode }) {
         <>
             <div className="paper flex min-h-screen flex-col">
                 <div className="mx-auto grid w-full flex-1 grid-cols-1 min-[1380px]:grid-cols-[1fr_minmax(0,72rem)_1fr]">
-                    {/* On wide screens, Topics sits at the left edge of the margin, aligned with gauss.fyi and sticky on scroll. */}
+                    {/* On wide screens, the menu sits at the left edge of the margin, aligned with gauss.fyi and sticky on scroll. */}
                     <div className="hidden py-6 pl-2 lg:py-10 min-[1380px]:block">
                         <div className="sticky top-4 flex min-h-9 items-center justify-start">
-                            <TopicsTrigger open={menuOpen} onOpen={openMenu} className="rounded-lg px-2 py-1.5" />
+                            <TopicsTrigger
+                                open={menuOpen}
+                                onOpen={openMenu}
+                                showLabel={headerScrolled}
+                                className="rounded-lg px-2 py-1.5"
+                            />
                         </div>
                     </div>
 
@@ -55,6 +60,7 @@ export function SiteLayout({ children }: { children: ReactNode }) {
                                 <TopicsTrigger
                                     open={menuOpen}
                                     onOpen={openMenu}
+                                    showLabel={false}
                                     hiddenFromTab={headerScrolled}
                                     className="-ml-2 rounded-lg px-2 py-1.5"
                                 />

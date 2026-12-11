@@ -13,17 +13,25 @@ const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibol
 interface TopicsTriggerProps {
     open: boolean;
     onOpen: (trigger: HTMLButtonElement) => void;
+    showLabel?: boolean;
     className?: string;
     hiddenFromTab?: boolean;
 }
 
-export function TopicsTrigger({ open, onOpen, className = '', hiddenFromTab = false }: TopicsTriggerProps) {
+export function TopicsTrigger({
+    open,
+    onOpen,
+    showLabel = true,
+    className = '',
+    hiddenFromTab = false,
+}: TopicsTriggerProps) {
     return (
         <button
             type="button"
             onClick={(event) => onOpen(event.currentTarget)}
             aria-expanded={open}
             aria-controls="topics-menu"
+            aria-label={showLabel ? undefined : 'Topics'}
             aria-hidden={hiddenFromTab || undefined}
             tabIndex={hiddenFromTab ? -1 : 0}
             className={`flex items-center gap-2 text-sm font-semibold text-ink-2 hover:text-ink ${className}`}
@@ -31,7 +39,7 @@ export function TopicsTrigger({ open, onOpen, className = '', hiddenFromTab = fa
             <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
                 <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
-            <span>Topics</span>
+            {showLabel && <span>Topics</span>}
         </button>
     );
 }
