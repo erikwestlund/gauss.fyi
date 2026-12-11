@@ -1,6 +1,6 @@
-import { type PointerEvent, useId, useRef } from 'react';
+import { type PointerEvent, type ReactNode, useId, useRef, useState } from 'react';
 
-import { lineAt, lineThrough } from '@/lib/covariance';
+import { type DrawnLine, lineAt, lineThrough } from '@/lib/covariance';
 import { type Critter as CritterInfo, fixed } from '@/lib/spread';
 
 import { Axes, frame } from './chart';
@@ -9,55 +9,75 @@ import { niceTicks } from './CritterLine';
 import { Sketch, sketch } from './rough';
 import { useWidth } from './useWidth';
 
+type Pair = { x: number; y: number };
+
 interface Props {
     // The critter drawn at each point, and the measures on each axis.
     xAxis: CritterInfo;
     yAxis: CritterInfo;
-    pairs: { x: number; y: number }[];
-    // Marks both means and the four quadrants they make.
+    pairs: Pair[];
+    // Marks both means with dashed lines.
     means?: boolean;
+    // Shades the quadrants where a point's two deviations agree (blue) or disagree (red) in sign.
+    quadrants?: boolean;
     // Draws each point's rectangle of deviations, shaded by the sign of their product.
     rectangles?: boolean;
+    // Highlights one point: `guides` runs lines from it to both axes, and `arrows` draws its
+    // deviations from both means.
     selected?: number;
     onSelect?: (index: number) => void;
-    // A line the data was drawn around, as its height (0 to 1) at each edge.
-    line?: { left: number; right: number };
-    // Makes the line drawable: press and drag across the plot to set it.
-    onDraw?: (line: { left: number; right: number }) => void;
+    guides?: boolean;
+    arrows?: boolean;
+    // The line the data was drawn around. With `onDraw`, a press and drag draws a new one, and
+    // the data follows once the drag ends.
+    line?: DrawnLine;
+    onDraw?: (line: DrawnLine) => void;
+    // Gives both axes the same pixel scale, so equal deviations draw as squares.
+    square?: boolean;
+    // A smaller plot for the pinned data strip.
+    compact?: boolean;
     description: string;
 }
 
 // Past this many pairs, points are drawn as dots instead of critters.
 const PICTURED = 25;
 
-// Pairs of measures on the same critters as a scatter plot. With `means`, the
-// two means split it into quadrants; with `rectangles`, each point's deviations
-// from the two means form a rectangle, blue where their product is positive and
-// red where it is negative.
+// Pairs of measures on the same critters as a scatter plot, with optional
+// overlays that build up covariance one idea at a time. Points glide to new
+// positions when the data changes.
 export function PairPlot(props: Props) {
-    const {
-        xAxis,
-        yAxis,
-        pairs,
-        means = false,
-        rectangles = false,
-        selected,
-        onSelect,
-        line,
-        onDraw,
-        description,
-    } = props;
+    const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
+    const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
+    const { square = false, compact = false } = props;
     const start = useRef<{ u: number; v: number } | null>(null);
+    const [draft, setDraft] = useState<DrawnLine | null>(null);
     const clip = `clip${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
     const [ref, width] = useWidth<HTMLDivElement>();
-    const height = Math.min(480, Math.max(300, Math.round(width * 0.62)));
-    const f = frame(width, height, xAxis.domain, yAxis.domain, { left: 64, right: 20, top: 24, bottom: 48 });
+
+    const margin = compact
+        ? { left: 40, right: 12, top: 10, bottom: 30 }
+        : { left: 64, right: 20, top: 24, bottom: 48 };
+    let height = compact ? 150 : Math.min(480, Math.max(300, Math.round(width * 0.62)));
+    if (square) {
+        // The plot area is a square as wide as the room allows, up to 420 pixels.
+        const side = Math.min(420, width - margin.left - margin.right);
+        height = side + margin.top + margin.bottom;
+        margin.right = width - margin.left - side;
+    }
+    const f = frame(width, height, xAxis.domain, yAxis.domain, margin);
     const n = pairs.length;
     const mx = pairs.reduce((sum, pair) => sum + pair.x, 0) / n;
     const my = pairs.reduce((sum, pair) => sum + pair.y, 0) / n;
-    const pictured = n <= PICTURED;
+    const pictured = !compact && n <= PICTURED;
     const tick = (critter: CritterInfo) => (value: number) =>
         fixed(value, Number.isInteger(value) ? 0 : critter.digits);
+    const [x0, x1] = xAxis.domain;
+    const [y0, y1] = yAxis.domain;
+    const atX = (u: number) => f.x(x0 + u * (x1 - x0));
+    const atY = (v: number) => f.y(y0 + v * (y1 - y0));
+    const shown = draft ?? line;
+    const focus = selected !== undefined ? pairs[selected] : undefined;
+
     // A pointer position as fractions of the plot: 0 to 1 across and up.
     const fractionAt = (event: PointerEvent<SVGRectElement>) => {
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -67,20 +87,22 @@ export function PairPlot(props: Props) {
             v: Math.min(1, Math.max(0, 1 - (event.clientY - bounds.top) / bounds.height)),
         };
     };
-    const [x0, x1] = xAxis.domain;
-    const [y0, y1] = yAxis.domain;
-    const atX = (u: number) => f.x(x0 + u * (x1 - x0));
-    const atY = (v: number) => f.y(y0 + v * (y1 - y0));
-    const quadrant = (sign: string, x: number, y: number) => (
+
+    const label = (text: ReactNode, x: number, y: number, anchor: 'start' | 'middle' | 'end', tone: string) => (
         <text
             x={x}
             y={y}
-            textAnchor="middle"
-            className={`font-mono text-[20px] font-bold opacity-40 ${sign === '+' ? 'fill-series-1' : 'fill-red'}`}
+            textAnchor={anchor}
+            paintOrder="stroke"
+            strokeWidth={4}
+            strokeLinejoin="round"
+            className={`${tone} stroke-card font-mono text-[11px] font-semibold`}
         >
-            {sign}
+            {text}
         </text>
     );
+    const agree = (pair: Pair) => (pair.x - mx) * (pair.y - my) >= 0;
+    const count = (positive: boolean) => pairs.filter((pair) => agree(pair) === positive).length;
 
     return (
         <figure ref={ref}>
@@ -95,38 +117,59 @@ export function PairPlot(props: Props) {
                     frame={f}
                     xTicks={niceTicks(xAxis.domain)}
                     yTicks={niceTicks(yAxis.domain)}
-                    xLabel={`${xAxis.measure} (${xAxis.unit})`}
-                    yLabel={`${yAxis.measure} (${yAxis.unit})`}
+                    xLabel={compact ? '' : `${xAxis.measure} (${xAxis.unit})`}
+                    yLabel={compact ? '' : `${yAxis.measure} (${yAxis.unit})`}
                     formatX={tick(xAxis)}
                     formatY={tick(yAxis)}
                 />
 
-                {means && (
+                {quadrants && (
                     <g aria-hidden="true">
-                        {quadrant('+', (f.x(mx) + f.right) / 2, (f.top + f.y(my)) / 2)}
-                        {quadrant('+', (f.left + f.x(mx)) / 2, (f.y(my) + f.bottom) / 2)}
-                        {quadrant('−', (f.left + f.x(mx)) / 2, (f.top + f.y(my)) / 2)}
-                        {quadrant('−', (f.x(mx) + f.right) / 2, (f.y(my) + f.bottom) / 2)}
+                        <rect
+                            x={f.x(mx)}
+                            y={f.top}
+                            width={f.right - f.x(mx)}
+                            height={f.y(my) - f.top}
+                            className="fill-series-1 opacity-10"
+                        />
+                        <rect
+                            x={f.left}
+                            y={f.y(my)}
+                            width={f.x(mx) - f.left}
+                            height={f.bottom - f.y(my)}
+                            className="fill-series-1 opacity-10"
+                        />
+                        <rect
+                            x={f.left}
+                            y={f.top}
+                            width={f.x(mx) - f.left}
+                            height={f.y(my) - f.top}
+                            className="fill-red opacity-10"
+                        />
+                        <rect
+                            x={f.x(mx)}
+                            y={f.y(my)}
+                            width={f.right - f.x(mx)}
+                            height={f.bottom - f.y(my)}
+                            className="fill-red opacity-10"
+                        />
+                        {label(`agree: ${count(true)}`, f.right - 6, f.top + 16, 'end', 'fill-series-1')}
+                        {label(`disagree: ${count(false)}`, f.left + 8, f.top + 16, 'start', 'fill-red')}
                     </g>
                 )}
 
                 {rectangles &&
-                    pairs.map((pair, i) => {
-                        const positive = (pair.x - mx) * (pair.y - my) >= 0;
-                        const isSelected = i === selected;
-
-                        return (
-                            <rect
-                                key={`r${i}`}
-                                x={Math.min(f.x(pair.x), f.x(mx))}
-                                y={Math.min(f.y(pair.y), f.y(my))}
-                                width={Math.abs(f.x(pair.x) - f.x(mx))}
-                                height={Math.abs(f.y(pair.y) - f.y(my))}
-                                className={`${positive ? 'fill-series-1 stroke-series-1' : 'fill-red stroke-red'} ${isSelected ? 'opacity-50' : 'opacity-15'}`}
-                                strokeWidth={isSelected ? 2 : 1}
-                            />
-                        );
-                    })}
+                    pairs.map((pair, i) => (
+                        <rect
+                            key={`r${i}`}
+                            x={Math.min(f.x(pair.x), f.x(mx))}
+                            y={Math.min(f.y(pair.y), f.y(my))}
+                            width={Math.abs(f.x(pair.x) - f.x(mx))}
+                            height={Math.abs(f.y(pair.y) - f.y(my))}
+                            className={`${agree(pair) ? 'fill-series-1 stroke-series-1' : 'fill-red stroke-red'} ${i === selected ? 'opacity-50' : 'opacity-15'} transition-all duration-500 motion-reduce:transition-none`}
+                            strokeWidth={i === selected ? 2 : 1}
+                        />
+                    ))}
 
                 {means && (
                     <g aria-hidden="true">
@@ -148,27 +191,72 @@ export function PairPlot(props: Props) {
                             stroke="series-3"
                             dashed
                         />
-                        <text
-                            x={f.x(mx) + 6}
-                            y={f.top + 12}
-                            paintOrder="stroke"
-                            strokeWidth={4}
-                            strokeLinejoin="round"
-                            className="fill-series-3 stroke-card text-[12px] font-semibold"
-                        >
-                            mean = {fixed(mx, xAxis.digits + 1)}
-                        </text>
-                        <text
-                            x={f.right}
-                            y={f.y(my) - 6}
-                            textAnchor="end"
-                            paintOrder="stroke"
-                            strokeWidth={4}
-                            strokeLinejoin="round"
-                            className="fill-series-3 stroke-card text-[12px] font-semibold"
-                        >
-                            mean = {fixed(my, yAxis.digits + 1)}
-                        </text>
+                        {label(
+                            `mean = ${fixed(mx, xAxis.digits + 1)}`,
+                            f.x(mx) + 6,
+                            f.bottom - 8,
+                            'start',
+                            'fill-series-3',
+                        )}
+                        {label(
+                            `mean = ${fixed(my, yAxis.digits + 1)}`,
+                            f.right - 4,
+                            f.y(my) - 6,
+                            'end',
+                            'fill-series-3',
+                        )}
+                    </g>
+                )}
+
+                {focus && guides && (
+                    <g aria-hidden="true">
+                        <Sketch
+                            drawable={sketch.line(f.x(focus.x), f.y(focus.y), f.x(focus.x), f.bottom, {
+                                strokeWidth: 1.2,
+                                roughness: 0.3,
+                            })}
+                            stroke="ink-3"
+                            dash="3 4"
+                        />
+                        <Sketch
+                            drawable={sketch.line(f.left, f.y(focus.y), f.x(focus.x), f.y(focus.y), {
+                                strokeWidth: 1.2,
+                                roughness: 0.3,
+                            })}
+                            stroke="ink-3"
+                            dash="3 4"
+                        />
+                        {label(fixed(focus.x, xAxis.digits), f.x(focus.x), f.bottom - 6, 'middle', 'fill-ink')}
+                        {label(fixed(focus.y, yAxis.digits), f.left + 6, f.y(focus.y) - 5, 'start', 'fill-ink')}
+                    </g>
+                )}
+
+                {focus && arrows && (
+                    <g aria-hidden="true">
+                        <Arrow
+                            from={[f.x(mx), f.y(focus.y)]}
+                            to={[f.x(focus.x), f.y(focus.y)]}
+                            tone={focus.x >= mx ? 'series-1' : 'red'}
+                        />
+                        <Arrow
+                            from={[f.x(focus.x), f.y(my)]}
+                            to={[f.x(focus.x), f.y(focus.y)]}
+                            tone={focus.y >= my ? 'series-1' : 'red'}
+                        />
+                        {label(
+                            signed(focus.x - mx, xAxis.digits + 1),
+                            (f.x(mx) + f.x(focus.x)) / 2,
+                            f.y(focus.y) + (focus.y >= my ? 16 : -8),
+                            'middle',
+                            focus.x >= mx ? 'fill-series-1' : 'fill-red',
+                        )}
+                        {label(
+                            signed(focus.y - my, yAxis.digits + 1),
+                            f.x(focus.x) + (focus.x >= mx ? 8 : -8),
+                            (f.y(my) + f.y(focus.y)) / 2 + 4,
+                            focus.x >= mx ? 'start' : 'end',
+                            focus.y >= my ? 'fill-series-1' : 'fill-red',
+                        )}
                     </g>
                 )}
 
@@ -180,11 +268,11 @@ export function PairPlot(props: Props) {
                         height={Math.max(0, f.bottom - f.top)}
                     />
                 </clipPath>
-                {line && (
-                    <g clipPath={`url(#${clip})`}>
+                {shown && (
+                    <g clipPath={`url(#${clip})`} className={draft ? undefined : 'opacity-60'}>
                         <Sketch
-                            drawable={sketch.line(atX(0), atY(lineAt(line, 0)), atX(1), atY(lineAt(line, 1)), {
-                                strokeWidth: 2.2,
+                            drawable={sketch.line(atX(0), atY(lineAt(shown, 0)), atX(1), atY(lineAt(shown, 1)), {
+                                strokeWidth: draft ? 2.6 : 2,
                                 roughness: 0.5,
                             })}
                             stroke="series-2"
@@ -194,25 +282,26 @@ export function PairPlot(props: Props) {
 
                 {pairs.map((pair, i) => {
                     const isSelected = i === selected;
-                    const x = f.x(pair.x);
-                    const y = f.y(pair.y);
+                    const faded = selected !== undefined && !isSelected && (guides || arrows);
 
                     return (
                         <g
                             key={i}
                             onClick={onSelect && (() => onSelect(i))}
-                            className={onSelect ? 'cursor-pointer' : undefined}
+                            className={`${onSelect ? 'cursor-pointer' : ''} ${faded ? 'opacity-40' : ''} transition-transform duration-500 ease-out motion-reduce:transition-none`}
+                            style={{ transform: `translate(${f.x(pair.x)}px, ${f.y(pair.y)}px)` }}
                         >
                             {pictured ? (
-                                <g transform={`translate(${x} ${y + 9}) scale(${isSelected ? 0.75 : 0.6})`}>
+                                <g transform={`translate(0 9) scale(${isSelected ? 0.75 : 0.6})`}>
                                     <Critter id={xAxis.id} />
                                 </g>
                             ) : (
-                                <circle cx={x} cy={y} r={isSelected ? 5 : 3.5} className="fill-ink stroke-card" />
+                                <circle r={isSelected ? 5 : compact ? 2.5 : 3.5} className="fill-ink stroke-card" />
                             )}
                         </g>
                     );
                 })}
+
                 {onDraw && (
                     <rect
                         x={f.left}
@@ -227,9 +316,17 @@ export function PairPlot(props: Props) {
                         onPointerMove={(event) => {
                             if (!start.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
                             const next = lineThrough(start.current, fractionAt(event));
-                            if (next) onDraw(next);
+                            if (next) setDraft(next);
                         }}
-                        onPointerUp={() => (start.current = null)}
+                        onPointerUp={() => {
+                            start.current = null;
+                            if (draft) onDraw(draft);
+                            setDraft(null);
+                        }}
+                        onPointerCancel={() => {
+                            start.current = null;
+                            setDraft(null);
+                        }}
                     />
                 )}
             </svg>
@@ -258,5 +355,35 @@ export function PairPlot(props: Props) {
                 </div>
             )}
         </figure>
+    );
+}
+
+const signed = (value: number, places: number) => (value > 0 ? `+${fixed(value, places)}` : fixed(value, places));
+
+// A sketched arrow from one point to another, in pixels.
+function Arrow({ from, to, tone }: { from: [number, number]; to: [number, number]; tone: string }) {
+    const [x1, y1] = from;
+    const [x2, y2] = to;
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    if (length < 4) return null;
+    const ux = (x2 - x1) / length;
+    const uy = (y2 - y1) / length;
+    const head = Math.min(8, length / 2);
+
+    return (
+        <>
+            <Sketch drawable={sketch.line(x1, y1, x2, y2, { strokeWidth: 2.2, roughness: 0.4 })} stroke={tone} />
+            <Sketch
+                drawable={sketch.path(
+                    [
+                        [x2 - ux * head - uy * head * 0.6, y2 - uy * head + ux * head * 0.6],
+                        [x2, y2],
+                        [x2 - ux * head + uy * head * 0.6, y2 - uy * head - ux * head * 0.6],
+                    ],
+                    { strokeWidth: 2.2, roughness: 0.4 },
+                )}
+                stroke={tone}
+            />
+        </>
     );
 }

@@ -29,7 +29,7 @@ export interface CovarianceState {
     seed: number;
 }
 
-export const COVARIANCE_STEPS = 4;
+export const COVARIANCE_STEPS = 8;
 export const COVARIANCE_STATE_VERSION = 1;
 
 // A critter's first two measures: the horizontal and vertical axes.
@@ -39,16 +39,16 @@ export function axesOf(id: CritterId): [Critter, Critter] {
     return [critterOf(id, x.id), critterOf(id, y.id)];
 }
 
+// A drawn line, as its height (0 to 1) at the left and right edges of the plot.
+export type DrawnLine = { left: number; right: number };
+
 // The line's height (0 to 1) at a horizontal position (0 to 1).
 export const lineAt = (state: Pick<CovarianceState, 'left' | 'right'>, u: number) =>
     state.left + (state.right - state.left) * u;
 
 // A line through two points given as fractions of the plot, extended to both
 // edges. A nearly vertical stroke keeps the line as it was.
-export function lineThrough(
-    from: { u: number; v: number },
-    to: { u: number; v: number },
-): { left: number; right: number } | null {
+export function lineThrough(from: { u: number; v: number }, to: { u: number; v: number }): DrawnLine | null {
     if (Math.abs(to.u - from.u) < 0.04) return null;
     const slope = (to.v - from.v) / (to.u - from.u);
     const clamp = (v: number) => Math.min(1.5, Math.max(-0.5, v));
