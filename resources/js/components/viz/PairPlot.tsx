@@ -20,6 +20,8 @@ interface Props {
     means?: boolean;
     // Shades the quadrants where a point's two deviations agree (blue) or disagree (red) in sign.
     quadrants?: boolean;
+    // Labels the quadrants I to IV, counterclockwise from the upper right.
+    numbered?: boolean;
     // Draws each point's rectangle of deviations, shaded by the sign of their product.
     rectangles?: boolean;
     // Highlights one point: `guides` runs lines from it to both axes, and `arrows` draws its
@@ -45,6 +47,7 @@ interface Props {
 export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
+    const { numbered = false } = props;
     const { square = false, compact = false } = props;
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
@@ -204,6 +207,23 @@ export function PairPlot(props: Props) {
                             'end',
                             'fill-series-3',
                         )}
+                    </g>
+                )}
+
+                {numbered && (
+                    <g aria-hidden="true" className="fill-ink-3 font-mono text-[15px] font-bold">
+                        <text x={f.right - 10} y={f.top + 20} textAnchor="end">
+                            I
+                        </text>
+                        <text x={f.left + 10} y={f.top + 20}>
+                            II
+                        </text>
+                        <text x={f.left + 10} y={f.bottom - 10}>
+                            III
+                        </text>
+                        <text x={f.right - 10} y={f.bottom - 10} textAnchor="end">
+                            IV
+                        </text>
                     </g>
                 )}
 

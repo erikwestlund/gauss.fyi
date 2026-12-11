@@ -338,7 +338,10 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="flex flex-col gap-6">
-                    {plot({ means: true, rectangles: true }, `with each ${one}'s rectangle of deviations`)}
+                    {plot(
+                        { means: true, rectangles: true, numbered: true },
+                        `with each ${one}'s rectangle of deviations`,
+                    )}
                     <Field heading="Full calculation">
                         <Derivation
                             lines={[
