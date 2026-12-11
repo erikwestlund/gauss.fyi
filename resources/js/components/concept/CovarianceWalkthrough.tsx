@@ -326,13 +326,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         {String.raw`\text{Cov}(x, y) = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})`}
                     </Tex>
                     <p>
-                        When the blue rectangles outweigh the red ones, the covariance is positive: the measures tend to
-                        rise together. When red outweighs blue, it is negative. When the two balance, it is near zero.
+                        When the sum of the areas in quadrants I and III (the blue rectangles below) is larger than the
+                        areas in quadrants II and IV (the red rectangles below), the covariance is positive. This means
+                        two measures have a positive relationship: when one goes up, the other typically goes up.
                     </p>
                     <p>
-                        Covariance is in the two units multiplied together (here, {productUnit}), so its size is hard to
-                        judge on its own. Dividing it by both standard deviations gives the <strong>correlation</strong>
-                        , which runs from −1 to 1.
+                        When the reverse is true (the sums of quadrants II and IV outnumber those in I and III), the
+                        covariance is negative. Such measures have a negative relationship: when one goes up, the other
+                        goes down, or vice versa.
                     </p>
                 </>
             ),
@@ -349,8 +350,43 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                                 `&= ${tex(covariance * n, productPlaces)}\\text{ ${productUnit}}`,
                                 `\\text{Cov}(x, y) &= \\frac{${tex(covariance * n, productPlaces)}}{${n}}`,
                                 `&= ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
-                                `r &= \\frac{\\text{Cov}(x, y)}{\\text{SD}_x\\,\\text{SD}_y}`,
-                                `&= \\frac{${tex(covariance, productPlaces)}}{${tex(sdx, xPlaces)} \\times ${tex(sdy, yPlaces)}}`,
+                            ]}
+                        />
+                    </Field>
+                </div>
+            ),
+        },
+        {
+            label: 'Covariance to correlation',
+            title: 'Covariance to correlation',
+            body: (
+                <>
+                    <p>
+                        Covariance, because it is an average of products, is unbounded. This makes the covariance on its
+                        own hard to interpret.
+                    </p>
+                    <p>
+                        Dividing the covariance by both standard deviations gives the <strong>correlation</strong>,
+                        which runs from −1 to 1:
+                    </p>
+                    <Tex display className="overflow-x-auto text-ink">
+                        {String.raw`r = \frac{\text{Cov}(x, y)}{\text{SD}_x \, \text{SD}_y}`}
+                    </Tex>
+                </>
+            ),
+            figure: (
+                <div className="flex flex-col gap-6">
+                    {plot(
+                        { means: true, note: `r = ${fixed(correlation, 2)}` },
+                        `with a correlation of ${fixed(correlation, 2)}`,
+                    )}
+                    <Field heading="Full calculation">
+                        <Derivation
+                            lines={[
+                                `\\text{Cov}(x, y) &= ${tex(covariance, productPlaces)}\\text{ ${productUnit}}`,
+                                `\\text{SD}_x &= ${tex(sdx, xPlaces)}\\text{ ${xAxis.unit}}`,
+                                `\\text{SD}_y &= ${tex(sdy, yPlaces)}\\text{ ${yAxis.unit}}`,
+                                `r &= \\frac{${tex(covariance, productPlaces)}}{${tex(sdx, xPlaces)} \\times ${tex(sdy, yPlaces)}}`,
                                 `&= ${tex(correlation, 2)}`,
                             ]}
                         />
@@ -359,8 +395,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
         },
         {
-            label: 'Covariance with itself',
-            title: 'The covariance of a measure with itself is its variance',
+            label: 'Covariance to variance',
+            title: 'Covariance to variance',
             body: (
                 <>
                     <p>

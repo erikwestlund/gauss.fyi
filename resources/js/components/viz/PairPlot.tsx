@@ -22,6 +22,8 @@ interface Props {
     quadrants?: boolean;
     // Labels the quadrants I to IV, counterclockwise from the upper right.
     numbered?: boolean;
+    // A short annotation in the upper left of the plot, such as "r = 0.82".
+    note?: string;
     // Draws each point's rectangle of deviations, shaded by the sign of their product.
     rectangles?: boolean;
     // Highlights one point: `guides` runs lines from it to both axes, and `arrows` draws its
@@ -47,7 +49,7 @@ interface Props {
 export function PairPlot(props: Props) {
     const { xAxis, yAxis, pairs, selected, onSelect, line, onDraw, description } = props;
     const { means = false, quadrants = false, rectangles = false, guides = false, arrows = false } = props;
-    const { numbered = false } = props;
+    const { numbered = false, note } = props;
     const { square = false, compact = false } = props;
     // The first of the two picked points, and the line previewed through it and the pointer.
     const [anchor, setAnchor] = useState<{ u: number; v: number } | null>(null);
@@ -208,6 +210,19 @@ export function PairPlot(props: Props) {
                             'fill-series-3',
                         )}
                     </g>
+                )}
+
+                {note && (
+                    <text
+                        x={f.left + 14}
+                        y={f.top + 30}
+                        paintOrder="stroke"
+                        strokeWidth={5}
+                        strokeLinejoin="round"
+                        className="fill-series-2 stroke-card text-[26px] font-bold"
+                    >
+                        {note}
+                    </text>
                 )}
 
                 {numbered && (
