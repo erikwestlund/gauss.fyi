@@ -26,12 +26,12 @@ pub async fn index() -> laravel::Result<Page> {
     head::merge(
         Head::new()
             .title("Tags")
-            .description("Browse gauss.fyi topics by tag.")
+            .description("Browse gauss.fyi questions by tag.")
             .canonical_url("/tags")
             .meta("og:url", url::to("/tags"))
             .schema(
                 Breadcrumbs::new()
-                    .item("Topics", url::to("/"))
+                    .item("Questions", url::to("/"))
                     .item("Tags", url::to("/tags")),
             ),
     );
@@ -61,7 +61,7 @@ pub async fn show(Params(params): Params<TagParams>) -> laravel::Result<Page> {
             .meta("og:url", url::to(&path))
             .schema(
                 Breadcrumbs::new()
-                    .item("Topics", url::to("/"))
+                    .item("Questions", url::to("/"))
                     .item("Tags", url::to("/tags"))
                     .item(&label, url::to(&path)),
             ),

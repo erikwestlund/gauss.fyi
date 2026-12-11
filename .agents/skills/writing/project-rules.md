@@ -24,7 +24,7 @@ Use social-science statistical terminology where fields differ:
 - **Dependent variable** (or **outcome**) and **independent variable** (or **predictor**).
 - **Controlling for** or **adjusting for** when adding a variable to a model.
 
-## Topic titles and summaries
+## Questions, titles, and summaries
 
-- Frame topic titles around what a reader who does not yet know the technical term would look up. Do not narrow a general concept to one study design or lead with jargon when plain terms name the idea.
-- Keep topic summaries concise (two short sentences, about 150–230 characters) so topic cards stay balanced and page introductions stay scannable.
+- **Every page is a question.** The site is organized as questions, not topics: navigation, headings, and breadcrumbs say "Questions", and every page title is a question a reader who doesn't yet know the technical term would ask or search for ("What is a standard deviation?", "Why do normal distributions show up in nature?"). Don't narrow a general idea to one study design or lead with jargon when plain terms name it.
+- **Summaries are one short sentence** (about 70–110 characters) that answers the question. They appear on question cards and in search and sharing descriptions, not on the page itself, so the page opens straight into the walkthrough.

@@ -13,7 +13,7 @@ export default function Index({ tags }: Props) {
             <div className="flex max-w-4xl flex-col gap-3">
                 <p className="text-sm text-ink-2">
                     <Link href="/" className="hover:text-ink hover:underline">
-                        Topics
+                        Questions
                     </Link>
                 </p>
                 <h1 className="text-4xl leading-[1.05] font-bold tracking-tight text-ink sm:text-5xl">Tags</h1>
@@ -28,7 +28,7 @@ export default function Index({ tags }: Props) {
                         >
                             <span className="text-lg font-bold tracking-tight text-ink">{tag.label}</span>
                             <span className="font-mono text-xs text-ink-3">
-                                {tag.count} {tag.count === 1 ? 'topic' : 'topics'}
+                                {tag.count} {tag.count === 1 ? 'question' : 'questions'}
                             </span>
                         </Link>
                     </li>

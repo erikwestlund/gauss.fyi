@@ -20,7 +20,7 @@ export default function Show({ tag, concepts, tags }: Props) {
                 <div className="flex max-w-4xl flex-col gap-2">
                     <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-ink-2">
                         <Link href="/" className="hover:text-ink hover:underline">
-                            Topics
+                            Questions
                         </Link>
                         <span aria-hidden="true">/</span>
                         <Link href="/tags" className="hover:text-ink hover:underline">
@@ -31,7 +31,8 @@ export default function Show({ tag, concepts, tags }: Props) {
                         {tag.label}
                     </h1>
                     <p className="text-lg text-ink-2">
-                        {concepts.length} {concepts.length === 1 ? 'topic' : 'topics'} tagged {tag.label.toLowerCase()}.
+                        {concepts.length} {concepts.length === 1 ? 'question' : 'questions'} tagged{' '}
+                        {tag.label.toLowerCase()}.
                     </p>
                 </div>
 

@@ -34,6 +34,8 @@ for (const { card, image } of cards) {
             '--force-device-scale-factor=1',
             '--window-size=1200,630',
             '--virtual-time-budget=4000',
+            // The cards are always light, whatever this machine's appearance.
+            '--blink-settings=preferredColorScheme=1',
             `--screenshot=${out}`,
             `${base}${card}`,
         ],

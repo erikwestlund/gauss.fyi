@@ -60,7 +60,7 @@ async fn the_bayes_rule_simulation_has_search_and_sharing_tags(app: Application)
     app.get(path)
         .await
         .assert_head()
-        .title("Librarian or farmer: Updating probabilities with Bayes' rule · gauss.fyi")
+        .title("Librarian or farmer: How does Bayes' rule update a probability? · gauss.fyi")
         .link("canonical", &url::to(path))
         .meta("og:image", &url::to("/og/bayes-rule/librarian-or-farmer.png"));
 

@@ -29,7 +29,7 @@ export default function Error({ error }: Props) {
                 <p className="text-lg text-ink-2">{error.message}</p>
                 <p>
                     <Link href="/" className="btn btn-primary">
-                        Browse topics
+                        Browse questions
                     </Link>
                 </p>
             </div>

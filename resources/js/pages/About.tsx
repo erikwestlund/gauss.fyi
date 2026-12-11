@@ -12,8 +12,8 @@ export default function About() {
                     About gauss.fyi
                 </h1>
                 <p>
-                    gauss.fyi is a set of interactive walkthroughs and explainers of statistical concepts. Each topic
-                    explains one idea in steps. It combines statistical computation that runs in the browser with
+                    gauss.fyi is a set of interactive walkthroughs and explainers of statistical concepts. Each page
+                    answers one question in steps. It combines statistical computation that runs in the browser with
                     visualizations built with D3.js.
                 </p>
                 <p>

@@ -9,10 +9,7 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .assert_inertia()
         .component("Concepts/Index")
         .first("concepts", |concept| {
-            concept
-                .equals("slug", "standard-deviation")
-                .equals("position", 0)
-                .etc()
+            concept.equals("slug", "standard-deviation").equals("position", 0).etc()
         })
         .equals("concepts.1.slug", "normal-distributions-in-nature")
         .equals("concepts.1.position", 1);
@@ -122,7 +119,7 @@ async fn the_bayes_rule_concept_renders_its_own_page(app: Application) {
         .assert_ok()
         .assert_inertia()
         .component("Concepts/BayesRule")
-        .equals("concept.title", "Updating probabilities with Bayes' rule")
+        .equals("concept.title", "How does Bayes' rule update a probability?")
         .equals("concept.position", 8)
         .equals("concept.simulations", json!(["librarian-or-farmer"]))
         .equals("simulation", serde_json::Value::Null)

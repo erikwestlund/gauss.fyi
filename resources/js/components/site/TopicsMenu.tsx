@@ -10,7 +10,7 @@ interface Topic {
 
 const ITEM = 'block rounded-lg px-2 py-1.5 text-[15px] leading-snug font-semibold';
 
-// A "Topics" button fixed in the top-left corner that opens a drawer listing
+// A "Questions" button fixed in the top-left corner that opens a drawer listing
 // every topic and its simulations, available on every page.
 export function TopicsMenu() {
     const { props, url } = usePage<{ topics?: Topic[] }>();
@@ -45,13 +45,13 @@ export function TopicsMenu() {
                 onClick={() => setOpen(true)}
                 aria-expanded={open}
                 aria-controls="topics-menu"
-                aria-label="Topics"
+                aria-label="Questions"
                 className="fixed top-2 left-2 z-40 flex items-center gap-2 p-2 text-sm font-semibold text-ink-2 hover:text-ink"
             >
                 <svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true" className="stroke-current">
                     <path d="M1 1h14M1 6h14M1 11h14" strokeWidth="1.8" strokeLinecap="round" />
                 </svg>
-                <span className="hidden 2xl:inline">Topics</span>
+                <span className="hidden 2xl:inline">Questions</span>
             </button>
 
             {open && (
@@ -59,18 +59,18 @@ export function TopicsMenu() {
                     <div className="absolute inset-0 bg-ink/25" onClick={() => setOpen(false)} aria-hidden="true" />
                     <nav
                         id="topics-menu"
-                        aria-label="Topics"
+                        aria-label="Questions"
                         className="absolute inset-y-0 left-0 flex w-[min(22rem,88vw)] flex-col gap-6 overflow-y-auto bg-card px-6 py-6 shadow-[8px_0_40px_-16px_rgba(43,33,24,0.45)]"
                     >
                         <div className="flex items-center justify-between">
                             <Link href="/" className="text-lg font-bold tracking-tight text-ink hover:underline">
-                                All topics
+                                All questions
                             </Link>
                             <button
                                 ref={close}
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                aria-label="Close the topics menu"
+                                aria-label="Close the questions menu"
                                 className="grid size-8 place-items-center rounded-full text-ink-2 hover:bg-paper-2 hover:text-ink"
                             >
                                 <svg

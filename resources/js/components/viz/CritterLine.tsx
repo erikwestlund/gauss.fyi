@@ -75,21 +75,21 @@ export function CritterLine({ critter, values, onMove, note, headroom = 0, under
     const x = (value: number) => left + ((value - lo) / (hi - lo)) * (right - left);
     const pixels = values.map(x);
 
-    // Critters are drawn larger on wide screens. The figure keeps a fixed
-    // height for each data size, so it does not jump as values move; when a
-    // stack would rise past it, every critter shrinks until the stack fits.
+    // Critters are drawn larger on wide screens. The figure is only as tall as
+    // its tallest stack, up to a cap for each data size; a stack that would
+    // rise past the cap shrinks every critter until it fits.
     const fullSize = width >= 560 ? 1.5 : 1.15;
-    const reserve = (values.length <= 5 ? 2 : values.length <= 10 ? 4 : values.length <= 25 ? 6 : 8) * 31 * fullSize;
+    const cap = (values.length <= 5 ? 2 : values.length <= 10 ? 4 : values.length <= 25 ? 6 : 8) * 31 * fullSize;
     let size = fullSize;
     let levels = levelsOf(pixels, 26 * size);
-    while (size > 0.3 && (Math.max(0, ...levels) + 1) * 31 * size > reserve) {
+    while (size > 0.3 && (Math.max(0, ...levels) + 1) * 31 * size > cap) {
         size *= 0.9;
         levels = levelsOf(pixels, 26 * size);
     }
     const level = 31 * size;
     const tallest = Math.max(0, ...levels) + 1;
     const top = (note ? 40 : 12) + headroom;
-    const baseline = top + Math.max(reserve, tallest * level) + 8;
+    const baseline = top + tallest * level + 8;
     const noteAt = baseline - tallest * level - 12;
     const height = baseline + 44;
     const scale: LineScale = { x, baseline, top, left, right };

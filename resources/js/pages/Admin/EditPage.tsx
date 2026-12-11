@@ -520,7 +520,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             </label>
 
                             <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                Series summary
+                                Series summary (question cards and search descriptions)
                                 <textarea
                                     rows={3}
                                     style={AUTO_GROW_STYLE}
@@ -577,7 +577,7 @@ export default function AdminEditPage({ concept, visibleInProduction, page, bloc
                             </label>
 
                             <label className="flex flex-col gap-1 text-xs font-medium text-ink-2">
-                                Page intro override
+                                Page description override (search and sharing)
                                 <textarea
                                     rows={3}
                                     style={AUTO_GROW_STYLE}

@@ -44,7 +44,7 @@ impl Concept {
         let description = intro.unwrap_or(&self.summary);
         let image = format!("/og/{}/{simulation}.png", self.slug);
 
-        let mut breadcrumbs = Breadcrumbs::new().item("Topics", url::to("/"));
+        let mut breadcrumbs = Breadcrumbs::new().item("Questions", url::to("/"));
         if let Some(first) = self.simulations.first() {
             breadcrumbs = breadcrumbs.item(&self.title, url::to(&format!("/concepts/{}/{first}", self.slug)));
         }
