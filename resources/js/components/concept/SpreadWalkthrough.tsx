@@ -135,7 +135,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                       ? 'Squared deviations'
                       : 'Deviations from the mean'
             }
-            hint={band ? undefined : `Select any ${critter.one} to ${squared ? 'square' : 'calculate'} its deviation.`}
+            hint={band ? undefined : `Select any point to ${squared ? 'square' : 'calculate'} its deviation.`}
         >
             <DeviationChart
                 sorted={sortRows}
@@ -245,7 +245,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(false)}
-                        <Field heading={`Deviation of ${critter.one} ${chosen + 1}`}>
+                        <Field heading={`Deviation of point ${chosen + 1}`}>
                             <Derivation lines={deviationLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>
@@ -293,7 +293,7 @@ export function SpreadWalkthrough({ state, update }: Props) {
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
                         {rowsChart(true)}
-                        <Field heading={`Squared deviation of ${critter.one} ${chosen + 1}`}>
+                        <Field heading={`Squared deviation of point ${chosen + 1}`}>
                             <Derivation lines={squareLines(critter, values, center, chosen, places)} />
                         </Field>
                     </div>

@@ -37,7 +37,8 @@ export function CovarianceWalkthrough({ state, update }: Props) {
     const correlation = sdx > 0 && sdy > 0 ? covariance / (sdx * sdy) : 0;
     const xPlaces = xAxis.digits + 1;
     const yPlaces = yAxis.digits + 1;
-    const productPlaces = xPlaces + yPlaces;
+    // Products keep as many decimal places as the more precise deviation.
+    const productPlaces = Math.max(xPlaces, yPlaces);
     const productUnit = `${xAxis.unit}·${yAxis.unit}`;
     const one = xAxis.one;
     const many = xAxis.many;
@@ -196,14 +197,14 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                    <Field heading="Both means" hint={`Select any ${one} to read its coordinates.`}>
+                    <Field heading="Both means" hint="Select any point to read its coordinates.">
                         {plot(
                             { ...pick, means: true, guides: true },
                             `with both means and ${one} ${chosen + 1} marked`,
                         )}
                     </Field>
                     <div className="flex flex-col gap-5">
-                        <Field heading={`${capitalize(one)} ${chosen + 1}`}>
+                        <Field heading={`Point ${chosen + 1}`}>
                             <Derivation
                                 lines={[
                                     `x_{${chosen + 1}} &= ${tex(focus.x, xAxis.digits)}\\text{ ${xAxis.unit}}`,
@@ -233,7 +234,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
                         negative.
                     </p>
                     <p>
-                        Two measures move together when a {one} above average on one tends to be above average on the
+                        Two measures move together when a point above average on one tends to be above average on the
                         other. Points in the upper-right and lower-left quadrants agree, which happens when paired
                         deviations have the same sign. Points in the opposite quadrants disagree.
                     </p>
@@ -241,15 +242,15 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             ),
             figure: (
                 <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                    <Field heading="Deviations from both means" hint={`Select any ${one} to see its deviations.`}>
+                    <Field heading="Deviations from both means" hint="Select any point to see its deviations.">
                         {plot(
                             { ...pick, means: true, quadrants: true, arrows: true },
                             `with ${agreeing} points agreeing in sign, ${n - agreeing} disagreeing, and ${one} ${chosen + 1}'s deviations drawn as arrows`,
                         )}
                     </Field>
-                    <Field heading={`${capitalize(one)} ${chosen + 1}`}>
+                    <Field heading={`Point ${chosen + 1}`}>
                         <p className="text-[15px] text-ink-2">
-                            {capitalize(one)} {chosen + 1} {xWords} and {yWords} than average.
+                            Point {chosen + 1} {xWords} and {yWords} than average.
                         </p>
                         <Derivation
                             lines={[
@@ -267,23 +268,23 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        Multiplying a {one}’s two deviations keeps the sign rule: the product is positive when they
-                        agree and negative when they disagree. It also weighs each {one} by how far it sits from the
+                        Multiplying a point’s two deviations keeps the sign rule: the product is positive when they
+                        agree and negative when they disagree. It also weighs each point by how far it sits from the
                         center on both measures.
                     </p>
-                    <p>The product is the area of the rectangle from the {one} to where the two means cross.</p>
+                    <p>The product is the area of the rectangle from the point to where the two means cross.</p>
                 </>
             ),
             figure: (
                 <div className="flex flex-col gap-8">
                     <div className="grid gap-6 lg:grid-cols-[minmax(0,2.2fr)_minmax(0,1fr)] lg:items-start">
-                        <Field heading="Products of deviations" hint={`Select any ${one} to multiply its deviations.`}>
+                        <Field heading="Products of deviations" hint="Select any point to multiply its deviations.">
                             {plot(
                                 { ...pick, means: true, rectangles: true },
                                 `with each ${one}'s rectangle of deviations`,
                             )}
                         </Field>
-                        <Field heading={`Product for ${one} ${chosen + 1}`}>
+                        <Field heading={`Product for point ${chosen + 1}`}>
                             <Derivation lines={productLines(xAxis, yAxis, focus, mx, my, chosen)} />
                         </Field>
                     </div>
@@ -352,7 +353,7 @@ export function CovarianceWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        Pair {xAxis.measure} with itself. Every {one} lands on the diagonal, its two deviations are the
+                        Pair {xAxis.measure} with itself. Every point lands on the diagonal, its two deviations are the
                         same number, and each rectangle becomes a square.
                     </p>
                     <p>
@@ -448,13 +449,13 @@ function productLines(xAxis: Critter, yAxis: Critter, pair: Pair, mx: number, my
     const dy = pair.y - my;
     const xPlaces = xAxis.digits + 1;
     const yPlaces = yAxis.digits + 1;
-    const paren = (value: string) => (value.startsWith('-') ? `(${value})` : value);
+    const paren = (value: string) => `(${value})`;
 
     return [
-        `x_{${i}} - \\bar{x} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
-        `y_{${i}} - \\bar{y} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
-        `\\text{product} &= ${paren(tex(dx, xPlaces))} \\times ${paren(tex(dy, yPlaces))}`,
-        `&= ${tex(dx * dy, xPlaces + yPlaces)}\\text{ ${xAxis.unit}·${yAxis.unit}}`,
+        `d_{x,${i}} &= ${tex(dx, xPlaces)}\\text{ ${xAxis.unit}}`,
+        `d_{y,${i}} &= ${tex(dy, yPlaces)}\\text{ ${yAxis.unit}}`,
+        `d_{x,${i}}\\, d_{y,${i}} &= ${paren(tex(dx, xPlaces))}${paren(tex(dy, yPlaces))}`,
+        `&= ${tex(dx * dy, Math.max(xPlaces, yPlaces))}\\text{ ${xAxis.unit}·${yAxis.unit}}`,
     ];
 }
 
