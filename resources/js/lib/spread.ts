@@ -1,5 +1,5 @@
 // State, data, and arithmetic for the standard deviation page. The data set is
-// small (at most 25 values), so the sums run here in the browser.
+// small (at most 100 values), so the sums run here in the browser.
 import { cleanHeight } from '@/lib/populations';
 
 export type CritterId = 'people' | 'lobsters' | 'cats' | 'snails' | 'cacti';
@@ -83,9 +83,9 @@ export function critterOf(id: CritterId, measureId: string): Critter {
     return { ...subject, ...measure, id: subject.id, measureId: measure.id };
 }
 
-export const SIZES = [1, 5, 10, 25];
+export const SIZES = [1, 5, 10, 25, 50, 100];
 export const DEFAULT_SIZE = 5;
-export const MAX_SIZE = 25;
+export const MAX_SIZE = 100;
 
 // The drawn distribution: bar heights from 0 to 1 across the number line.
 export const BINS = 20;

@@ -135,9 +135,19 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     Draw at random picks new values from your shape. Space evenly starts over with a flat shape.
                 </p>
             </div>
-            <p className="font-mono text-xs text-ink-2">
-                Your {n === 1 ? critter.one : critter.many} ({critter.unit}): <span className="text-ink">{listed}</span>
-            </p>
+            {n <= 25 ? (
+                <p className="font-mono text-xs text-ink-2">
+                    Your {n === 1 ? critter.one : critter.many} ({critter.unit}):{' '}
+                    <span className="text-ink">{listed}</span>
+                </p>
+            ) : (
+                <details className="font-mono text-xs text-ink-2">
+                    <summary className="cursor-pointer">
+                        All {n} {critter.many} ({critter.unit})
+                    </summary>
+                    <p className="mt-1 text-ink">{listed}</p>
+                </details>
+            )}
         </div>
     );
 

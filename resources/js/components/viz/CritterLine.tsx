@@ -77,10 +77,10 @@ export function CritterLine({ critter, values, onMove, note, under, over, descri
     // height for each data size, so it does not jump as values move; when a
     // stack would rise past it, every critter shrinks until the stack fits.
     const fullSize = width >= 560 ? 1.5 : 1.15;
-    const reserve = (values.length <= 5 ? 2 : values.length <= 10 ? 4 : 6) * 31 * fullSize;
+    const reserve = (values.length <= 5 ? 2 : values.length <= 10 ? 4 : values.length <= 25 ? 6 : 8) * 31 * fullSize;
     let size = fullSize;
     let levels = levelsOf(pixels, 26 * size);
-    while (size > 0.55 && (Math.max(0, ...levels) + 1) * 31 * size > reserve) {
+    while (size > 0.3 && (Math.max(0, ...levels) + 1) * 31 * size > reserve) {
         size *= 0.9;
         levels = levelsOf(pixels, 26 * size);
     }
