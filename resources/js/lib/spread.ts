@@ -84,7 +84,7 @@ export function critterOf(id: CritterId, measureId: string): Critter {
 }
 
 export const SIZES = [1, 5, 10, 25, 50, 100];
-export const DEFAULT_SIZE = 5;
+export const DEFAULT_SIZE = 10;
 export const MAX_SIZE = 100;
 
 // The drawn distribution: bar heights from 0 to 1 across the number line.

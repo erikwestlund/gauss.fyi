@@ -3,6 +3,7 @@
 These add to Erik's global writing rules.
 
 - **Whimsy is visual, never verbal.** Hand-drawn charts, paper colors, and illustrations carry the personality. The text is plain and matter-of-fact: no jokes, puns, exclamation points, cute names, or playful labels.
+- **Write in the first person plural.** The walkthroughs are something we work through together with the reader: "we need some values", "let's make a small data set", "we can see the mean sits in the middle". Use "you" only for what the reader alone does with the controls, and keep "I" out. On this site this replaces the global rules' preference for the third person and their advice against "let's" and "we can now see".
 - **Name things plainly.** Seeds are plain numbers. Annotations state facts ("normal curve", "each dot is a sighting", "latest person, 176 cm"). Buttons are short verb phrases ("Add 50", "Take another sighting", "New seed").
 - **Explain before showing.** Each walkthrough step states one idea in two or three short sentences, then the figure shows it.
 - **Accuracy beats smoothness.** Keep dates, names, numbers, and units exact (Piazzi 1801, Gauss 1809, Hagen 1837, de Moivre 1733; arcseconds written ″). Say when a simulation simplifies the real phenomenon.
