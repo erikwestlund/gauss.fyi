@@ -179,14 +179,9 @@ export function SpreadWalkthrough({ state, update }: Props) {
             body: (
                 <>
                     <p>
-                        A <strong>deviation</strong> is a value’s signed distance from the mean:{' '}
+                        A <strong>deviation</strong> is a value’s distance from the mean of a collection of values:{' '}
                         <Tex>{String.raw`d_i = x_i - \bar{x}`}</Tex>. Values above the mean have positive deviations,
-                        and values below it have negative ones.
-                    </p>
-                    <p>
-                        Added up, the deviations always come to exactly zero: the mean sits where the distances above it
-                        and below it balance. So their sum can’t measure spread, and we need another way to combine
-                        them.
+                        and values below it have negative ones. The deviations always sum to exactly zero.
                     </p>
                 </>
             ),
