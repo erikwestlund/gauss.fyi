@@ -24,6 +24,8 @@ export const sketch = {
     path: (points: [number, number][], options?: Options) => generator.linearPath(points, marked(options)),
     circle: (x: number, y: number, diameter: number, options?: Options) =>
         generator.circle(x, y, diameter, marked(options)),
+    ellipse: (x: number, y: number, width: number, height: number, options?: Options) =>
+        generator.ellipse(x, y, width, height, marked(options)),
     rectangle: (x: number, y: number, width: number, height: number, options?: Options) =>
         generator.rectangle(x, y, width, height, marked(options)),
     polygon: (points: [number, number][], options?: Options) => generator.polygon(points, marked(options)),

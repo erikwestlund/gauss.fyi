@@ -6,14 +6,14 @@ use laravel::url;
 const HEIGHTS: &str = "/concepts/linear-regression/heights";
 
 #[laravel::test]
-async fn the_index_lists_linear_regression_third(app: Application) {
+async fn the_index_lists_linear_regression_after_the_two_normal_distribution_questions(app: Application) {
     app.get("/")
         .await
         .assert_ok()
         .assert_inertia()
         .component("Concepts/Index")
-        .equals("concepts.2.slug", "linear-regression")
-        .equals("concepts.2.position", 3);
+        .equals("concepts.3.slug", "linear-regression")
+        .equals("concepts.3.position", 3);
 }
 
 #[laravel::test]

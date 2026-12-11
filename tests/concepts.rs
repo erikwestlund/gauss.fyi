@@ -10,12 +10,12 @@ async fn the_index_lists_concepts_in_order(app: Application) {
         .component("Concepts/Index")
         .first("concepts", |concept| {
             concept
-                .equals("slug", "normal-distributions-in-nature")
-                .equals("position", 1)
+                .equals("slug", "standard-deviation")
+                .equals("position", 0)
                 .etc()
         })
-        .equals("concepts.1.slug", "sampling-distributions")
-        .equals("concepts.1.position", 2);
+        .equals("concepts.1.slug", "normal-distributions-in-nature")
+        .equals("concepts.1.position", 1);
 }
 
 #[laravel::test]
@@ -110,9 +110,9 @@ async fn every_page_shares_the_topics_menu(app: Application) {
     app.get("/concepts/normal-distributions-in-nature/genetics")
         .await
         .assert_inertia()
-        .equals("topics.0.slug", "normal-distributions-in-nature")
-        .equals("topics.0.simulations.0.label", "Genetics")
-        .equals("topics.1.slug", "sampling-distributions");
+        .equals("topics.0.slug", "standard-deviation")
+        .equals("topics.1.slug", "normal-distributions-in-nature")
+        .equals("topics.1.simulations.0.label", "Genetics");
 }
 
 #[laravel::test]
@@ -231,4 +231,29 @@ async fn the_log_odds_simulation_has_its_own_url(app: Application) {
         .component("Concepts/Logit")
         .equals("simulation", "log-odds");
     app.get("/concepts/logit/averages").await.assert_not_found();
+}
+
+#[laravel::test]
+async fn the_standard_deviation_concept_renders_its_own_page(app: Application) {
+    app.get("/concepts/standard-deviation")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/StandardDeviation")
+        .equals("concept.title", "What is a standard deviation?")
+        .equals("concept.simulations", json!(["spread"]))
+        .equals("simulation", serde_json::Value::Null);
+}
+
+#[laravel::test]
+async fn the_spread_simulation_has_its_own_url(app: Application) {
+    app.get("/concepts/standard-deviation/spread")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("Concepts/StandardDeviation")
+        .equals("simulation", "spread");
+    app.get("/concepts/standard-deviation/log-odds")
+        .await
+        .assert_not_found();
 }
