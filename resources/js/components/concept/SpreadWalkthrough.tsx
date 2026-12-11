@@ -136,11 +136,17 @@ export function SpreadWalkthrough({ state, update, actions }: Props) {
                     caption={`${n} ${n === 1 ? critter.one : critter.many}, by ${critter.measure} in ${critter.unit}`}
                     rows={values}
                     columns={[
-                        { name: columnName(critter.one, 'id'), value: (_, i) => i + 1, muted: true },
+                        {
+                            name: columnName(critter.one, 'id'),
+                            value: (_, i) => i + 1,
+                            muted: true,
+                            sortBy: (_, i) => i,
+                        },
                         {
                             name: columnName(critter.measure, critter.unit),
                             value: (value) => fixed(value, critter.digits),
                             align: 'right',
+                            sortBy: (value) => value,
                         },
                     ]}
                 />

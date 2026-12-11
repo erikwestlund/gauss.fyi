@@ -8,6 +8,8 @@ export interface Column<Row> {
     align?: 'left' | 'right';
     // Draws the column in a lighter ink, as for row IDs.
     muted?: boolean;
+    // Makes the column sortable by this key.
+    sortBy?: (row: Row, index: number) => number | string;
 }
 
 interface Props<Row> {
@@ -21,18 +23,46 @@ interface Props<Row> {
 
 const ALL = 0;
 
+type Sort = { column: string; direction: 'ascending' | 'descending' } | null;
+
 // A table printed like a data frame: monospace, column names in data style,
 // one row per observation. Long tables split into pages, with a choice of how
-// many rows to show at once.
+// many rows to show at once. Sortable columns sort on a click of their name:
+// ascending, then descending, then back to the original order.
 export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50] }: Props<Row>) {
     const [pageSize, setPageSize] = useState(pageSizes[0]);
     const [page, setPage] = useState(0);
+    const [sort, setSort] = useState<Sort>(null);
+
+    // Each row keeps its original index, which IDs and values are computed from.
+    const indexed = rows.map((row, index) => ({ row, index }));
+    const sorter = sort && columns.find((column) => column.name === sort.column)?.sortBy;
+    if (sort && sorter) {
+        const sign = sort.direction === 'ascending' ? 1 : -1;
+        indexed.sort((a, b) => {
+            const x = sorter(a.row, a.index);
+            const y = sorter(b.row, b.index);
+
+            return (x < y ? -1 : x > y ? 1 : a.index - b.index) * sign;
+        });
+    }
+
+    const toggleSort = (name: string) => {
+        setPage(0);
+        setSort((current) =>
+            current?.column !== name
+                ? { column: name, direction: 'ascending' }
+                : current.direction === 'ascending'
+                  ? { column: name, direction: 'descending' }
+                  : null,
+        );
+    };
 
     const size = pageSize === ALL ? rows.length : pageSize;
     const pages = Math.max(1, Math.ceil(rows.length / Math.max(1, size)));
     const current = Math.min(page, pages - 1);
     const first = current * size;
-    const shown = rows.slice(first, first + size);
+    const shown = indexed.slice(first, first + size);
     const paged = rows.length > pageSizes[0];
     const sizes = [...pageSizes.filter((option) => option < rows.length), ALL];
 
@@ -54,19 +84,37 @@ export function DataFrame<Row>({ columns, rows, caption, pageSizes = [10, 25, 50
                                 <th
                                     key={column.name}
                                     scope="col"
+                                    aria-sort={sort?.column === column.name ? sort.direction : undefined}
                                     className={`px-4 py-1.5 font-semibold ${column.align === 'right' ? 'text-right' : 'text-left'}`}
                                 >
-                                    {column.name}
+                                    {column.sortBy ? (
+                                        <button
+                                            type="button"
+                                            onClick={() => toggleSort(column.name)}
+                                            className="inline-flex items-center gap-1 rounded hover:text-ink-2"
+                                        >
+                                            {column.name}
+                                            <span aria-hidden="true" className="w-[1ch] text-ink-3">
+                                                {sort?.column === column.name
+                                                    ? sort.direction === 'ascending'
+                                                        ? '↑'
+                                                        : '↓'
+                                                    : '↕'}
+                                            </span>
+                                        </button>
+                                    ) : (
+                                        column.name
+                                    )}
                                 </th>
                             ))}
                         </tr>
                     </thead>
                     <tbody>
-                        {shown.map((row, i) => (
-                            <tr key={first + i} className="border-t border-rule">
+                        {shown.map(({ row, index }) => (
+                            <tr key={index} className="border-t border-rule">
                                 {columns.map((column) => (
                                     <td key={column.name} className={cell(column)}>
-                                        {column.value(row, first + i)}
+                                        {column.value(row, index)}
                                     </td>
                                 ))}
                             </tr>
