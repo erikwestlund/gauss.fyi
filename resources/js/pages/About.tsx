@@ -30,10 +30,22 @@ export default function About() {
                 <h2 id="ai-statement" className="mt-4 scroll-mt-6 text-2xl font-bold tracking-tight text-ink">
                     AI statement
                 </h2>
-                <p>Large language models were used to write the code.</p>
                 <p>
-                    I try to have every factual claim outside statistical methodology cite a source. If I have made
-                    mistakes, please{' '}
+                    Large language models were used to write the code for this web site and all the simulations and
+                    explorations in it. AI tools made creating complex and interactive visuals possible. Without them, I
+                    would personally never have the time to produce them; in some cases, I question whether I’d have the
+                    ability. A goal of this web site is to show that AI tools can allow teachers to create ambitious,
+                    interactive, and fun explorations of topics that would otherwise be out of reach.
+                </p>
+                <p>
+                    AI was used to generate the starting point for some of the writing on this site. In all cases, I
+                    have carefully reviewed this text. In nearly all cases the text itself is edited and reworked to
+                    meet my standards.
+                </p>
+                <p>
+                    I try to cite a source for every factual claim outside statistical methodology. These sources are
+                    all systematically verified. If I have made a mistake when citing a source or misinterpreted any
+                    paper, please{' '}
                     <a href="mailto:erik@pequod.sh" className={LINK}>
                         let me know
                     </a>
