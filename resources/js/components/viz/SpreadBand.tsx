@@ -29,21 +29,21 @@ export function SpreadBand({ scale, center, spread, label }: Props) {
                 width={Math.max(0, to - from)}
                 height={scale.baseline - scale.top + 6}
                 rx={6}
-                className="fill-series-1 opacity-15"
+                className="fill-series-3 opacity-15"
             />
             <Sketch
                 drawable={sketch.line(from, scale.top - 6, from, scale.baseline, { strokeWidth: 1.4, roughness: 0.4 })}
-                stroke="series-1"
+                stroke="series-3"
             />
             <Sketch
                 drawable={sketch.line(to, scale.top - 6, to, scale.baseline, { strokeWidth: 1.4, roughness: 0.4 })}
-                stroke="series-1"
+                stroke="series-3"
             />
             {to - middle > 24 && (
                 <>
                     <Sketch
                         drawable={sketch.line(middle + 4, arrowY, to - 4, arrowY, { strokeWidth: 1.6, roughness: 0.4 })}
-                        stroke="series-1"
+                        stroke="series-3"
                     />
                     <Sketch
                         drawable={sketch.path(
@@ -54,7 +54,7 @@ export function SpreadBand({ scale, center, spread, label }: Props) {
                             ],
                             { strokeWidth: 1.6, roughness: 0.4 },
                         )}
-                        stroke="series-1"
+                        stroke="series-3"
                     />
                     <text
                         x={(middle + to) / 2}
@@ -63,7 +63,7 @@ export function SpreadBand({ scale, center, spread, label }: Props) {
                         paintOrder="stroke"
                         strokeWidth={4}
                         strokeLinejoin="round"
-                        className="fill-series-1 stroke-card text-[12px] font-semibold"
+                        className="fill-series-3 stroke-card text-[12px] font-semibold"
                     >
                         {label}
                     </text>
