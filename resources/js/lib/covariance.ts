@@ -48,17 +48,31 @@ export const lineAt = (state: Pick<CovarianceState, 'left' | 'right'>, u: number
     state.left + (state.right - state.left) * u;
 
 // A line through two points given as fractions of the plot, extended to both
-// edges. A nearly vertical stroke keeps the line as it was.
+// edges. Two points straight above each other have no slope, so they give no line.
 export function lineThrough(from: { u: number; v: number }, to: { u: number; v: number }): DrawnLine | null {
-    if (Math.abs(to.u - from.u) < 0.04) return null;
+    if (Math.abs(to.u - from.u) < 0.002) return null;
     const slope = (to.v - from.v) / (to.u - from.u);
-    const clamp = (v: number) => Math.min(1.5, Math.max(-0.5, v));
 
-    return { left: clamp(from.v - slope * from.u), right: clamp(from.v + slope * (1 - from.u)) };
+    return { left: from.v - slope * from.u, right: from.v + slope * (1 - from.u) };
+}
+
+// The stretch of the horizontal range where the line is on the plot, so steep
+// lines get their points where the line actually is.
+function visibleSpan(line: DrawnLine): [number, number] {
+    const slope = line.right - line.left;
+    let [lo, hi] = [0.03, 0.97];
+    if (Math.abs(slope) > 1e-9) {
+        const a = (0 - line.left) / slope;
+        const b = (1 - line.left) / slope;
+        lo = Math.max(lo, Math.min(a, b));
+        hi = Math.min(hi, Math.max(a, b));
+    }
+
+    return lo < hi ? [lo, hi] : [0.03, 0.97];
 }
 
 // `n` pairs scattered around the drawn line. Horizontal positions cluster in
-// the middle of the range; each point sits above or below the line by a random
+// the middle of the stretch where the line is on the plot; each point sits above or below the line by a random
 // amount that grows with `scatter`.
 export function pairsOf(state: CovarianceState): { x: number; y: number }[] {
     const [xAxis, yAxis] = axesOf(state.critter);
@@ -75,8 +89,12 @@ export function pairsOf(state: CovarianceState): { x: number; y: number }[] {
         return snap(axis, lo + Math.min(1, Math.max(0, fraction)) * (hi - lo));
     };
 
+    const [lo, hi] = visibleSpan(state);
+    const middle = (lo + hi) / 2;
+    const width = hi - lo;
+
     return Array.from({ length: state.n }, () => {
-        const u = Math.min(0.97, Math.max(0.03, 0.5 + 0.2 * normal()));
+        const u = Math.min(hi, Math.max(lo, middle + 0.21 * width * normal()));
         // A point that would fall off the plot is drawn again rather than
         // clamped to the edge, which would pile points up along it.
         let v = lineAt(state, u) + state.scatter * normal();
@@ -120,8 +138,8 @@ export function parseCovarianceState(saved: unknown): CovarianceState {
         step: Math.round(Math.min(COVARIANCE_STEPS - 1, Math.max(0, number(record.step, 0)))),
         critter: subject.id,
         n: PAIR_SIZES.includes(n) ? n : defaults.n,
-        left: Math.min(1.5, Math.max(-0.5, number(record.left, defaults.left))),
-        right: Math.min(1.5, Math.max(-0.5, number(record.right, defaults.right))),
+        left: Math.min(1e6, Math.max(-1e6, number(record.left, defaults.left))),
+        right: Math.min(1e6, Math.max(-1e6, number(record.right, defaults.right))),
         scatter: Math.min(SCATTER.max, Math.max(SCATTER.min, number(record.scatter, defaults.scatter))),
         seed: Math.round(Math.max(0, number(record.seed, defaults.seed))),
     };
